@@ -551,6 +551,43 @@ binary = "definitely-nonexistent-cbash-binary-999"
     assert_eq!(sdoc["remote_enabled"], false);
 }
 
+fn read_http_request(stream: &mut std::net::TcpStream) -> String {
+    let mut raw = Vec::new();
+    let mut chunk = [0u8; 1024];
+    let mut header_end: Option<usize> = None;
+    let mut content_len: usize = 0;
+
+    loop {
+        match stream.read(&mut chunk) {
+            Ok(0) => break,
+            Ok(n) => {
+                raw.extend_from_slice(&chunk[..n]);
+                if header_end.is_none() {
+                    if let Some(pos) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+                        let end = pos + 4;
+                        header_end = Some(end);
+                        let headers = String::from_utf8_lossy(&raw[..end]);
+                        for line in headers.lines() {
+                            if let Some((k, v)) = line.split_once(':') {
+                                if k.trim().eq_ignore_ascii_case("content-length") {
+                                    content_len = v.trim().parse().unwrap_or(0);
+                                }
+                            }
+                        }
+                    }
+                }
+                if let Some(end) = header_end {
+                    if raw.len() >= end + content_len {
+                        break;
+                    }
+                }
+            }
+            Err(_) => break,
+        }
+    }
+    String::from_utf8_lossy(&raw).into_owned()
+}
+
 #[test]
 fn local_openai_http_transport_success_and_rate_limit() {
     let tmp = TempDir::new().unwrap();
@@ -562,9 +599,7 @@ fn local_openai_http_transport_success_and_rate_limit() {
     let server = thread::spawn(move || {
         for idx in 0..2 {
             let (mut stream, _) = listener.accept().unwrap();
-            let mut buf = [0u8; 4096];
-            let n = stream.read(&mut buf).unwrap_or(0);
-            let req = String::from_utf8_lossy(&buf[..n]).into_owned();
+            let req = read_http_request(&mut stream);
             if idx == 0 {
                 assert!(req.contains("Authorization: Bearer local-test-secret"));
                 let body = r#"{"choices":[{"message":{"content":"hello from mock http"}}],"usage":{"total_tokens":7}}"#;
@@ -574,6 +609,7 @@ fn local_openai_http_transport_success_and_rate_limit() {
                     body
                 );
                 let _ = stream.write_all(resp.as_bytes());
+                let _ = stream.flush();
             } else {
                 let body = r#"{"error":{"message":"rate limit exceeded"}}"#;
                 let resp = format!(
@@ -582,7 +618,9 @@ fn local_openai_http_transport_success_and_rate_limit() {
                     body
                 );
                 let _ = stream.write_all(resp.as_bytes());
+                let _ = stream.flush();
             }
+            let _ = stream.shutdown(std::net::Shutdown::Both);
         }
     });
 
