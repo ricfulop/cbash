@@ -94,6 +94,8 @@ pub struct OAuthClientConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub authorize_url: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device_code_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token_url: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub userinfo_url: Option<String>,

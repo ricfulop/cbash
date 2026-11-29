@@ -67,7 +67,7 @@ pub enum Command {
     Init(InitArgs),
     /// Guided onboarding wizard with auto-detection, OAuth sign-in, and shareable rig card
     Setup(SetupArgs),
-    /// Authenticate a provider via OAuth 2.0 PKCE or isolated vendor CLI login
+    /// Authenticate a provider via OAuth 2.0 PKCE, Device Flow, or isolated vendor CLI login
     Login(LoginArgs),
     /// Show signed-in user name, email, and account tier for configured profiles
     Whoami(WhoamiArgs),
@@ -368,6 +368,10 @@ pub struct LoginArgs {
     pub client_id: Option<String>,
     #[arg(long = "authorize-url")]
     pub authorize_url: Option<String>,
+    #[arg(long = "device-code-url")]
+    pub device_code_url: Option<String>,
+    #[arg(long = "device-flow")]
+    pub device_flow: bool,
     #[arg(long = "token-url")]
     pub token_url: Option<String>,
     #[arg(long = "userinfo-url")]
@@ -2001,6 +2005,8 @@ fn handle_setup(args: SetupArgs, config_path: &Path, state_dir: &Path) -> ExitCo
             explicit_tier: None,
             client_id: None,
             authorize_url: None,
+            device_code_url: None,
+            device_flow: false,
             token_url: None,
             userinfo_url: None,
             scope: None,
@@ -2103,6 +2109,8 @@ fn handle_login(args: LoginArgs, config_path: &Path, state_dir: &Path) -> ExitCo
         explicit_tier: args.tier,
         client_id: args.client_id,
         authorize_url: args.authorize_url,
+        device_code_url: args.device_code_url,
+        device_flow: args.device_flow,
         token_url: args.token_url,
         userinfo_url: args.userinfo_url,
         scope: args.scope,
@@ -2143,6 +2151,9 @@ fn handle_login(args: LoginArgs, config_path: &Path, state_dir: &Path) -> ExitCo
             }
             if let Some(url) = &plan.authorize_url {
                 let _ = writeln!(out, "  authorize_url: {url}");
+            }
+            if let Some(url) = &plan.device_code_url {
+                let _ = writeln!(out, "  device_code_url: {url}");
             }
             if let Some(url) = &plan.token_url {
                 let _ = writeln!(out, "  token_url: {url}");

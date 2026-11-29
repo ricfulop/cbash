@@ -1706,3 +1706,249 @@ exit 1
     assert!(missing_or.stderr.contains("[oauth.open-research]"));
     assert!(missing_or.stderr.contains("docs/oauth-app-setup.md"));
 }
+
+#[test]
+fn github_device_flow_loopback_captures_name_email_and_infers_edu_tier() {
+    let tmp = TempDir::new().unwrap();
+    let cfg = tmp.path().join("config.toml");
+
+    let mock_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let mock_addr = mock_listener.local_addr().unwrap();
+    let verification_uri = format!("http://{mock_addr}/login/device");
+    let verification_uri_srv = verification_uri.clone();
+
+    let mock_server = thread::spawn(move || {
+        let mut token_polls = 0u32;
+        for _ in 0..5 {
+            let (mut stream, _) = mock_listener.accept().unwrap();
+            let req = read_http_request(&mut stream);
+            let first_line = req.lines().next().unwrap_or("");
+            let body = req.split_once("\r\n\r\n").map(|(_, b)| b).unwrap_or("");
+
+            let resp_body = if first_line.starts_with("POST /login/device/code ") {
+                let params = parse_simple_query(body);
+                assert_eq!(
+                    params.get("client_id").map(String::as_str),
+                    Some("Iv1.cbashpublictest")
+                );
+                assert!(
+                    !params.contains_key("client_secret"),
+                    "device flow must be secretless"
+                );
+                assert_eq!(
+                    params.get("scope").map(String::as_str),
+                    Some("read:user user:email")
+                );
+                format!(
+                    r#"{{"device_code":"dev_code_999","user_code":"CBA-4242","verification_uri":"{verification_uri_srv}","expires_in":60,"interval":0}}"#
+                )
+            } else if first_line.starts_with("POST /login/oauth/access_token ") {
+                let params = parse_simple_query(body);
+                assert_eq!(
+                    params.get("client_id").map(String::as_str),
+                    Some("Iv1.cbashpublictest")
+                );
+                assert_eq!(
+                    params.get("device_code").map(String::as_str),
+                    Some("dev_code_999")
+                );
+                assert_eq!(
+                    params.get("grant_type").map(String::as_str),
+                    Some("urn:ietf:params:oauth:grant-type:device_code")
+                );
+                assert!(
+                    !params.contains_key("client_secret"),
+                    "device token poll must be secretless"
+                );
+                token_polls += 1;
+                if token_polls == 1 {
+                    r#"{"error":"authorization_pending"}"#.to_string()
+                } else {
+                    r#"{"access_token":"gho_device_test_token","token_type":"bearer"}"#.to_string()
+                }
+            } else if first_line.starts_with("GET /user ") {
+                assert!(
+                    req.contains("Authorization: Bearer gho_device_test_token"),
+                    "missing bearer token in /user: {req}"
+                );
+                r#"{"login":"ricfulop","name":"Ric Fulop","email":null,"id":77}"#.to_string()
+            } else if first_line.starts_with("GET /user/emails ") {
+                assert!(
+                    req.contains("Authorization: Bearer gho_device_test_token"),
+                    "missing bearer token in /user/emails: {req}"
+                );
+                r#"[{"email":"ricfulop@mit.edu","primary":true,"verified":true}]"#.to_string()
+            } else {
+                panic!("unexpected mock device flow request: {first_line}");
+            };
+
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                resp_body.len(),
+                resp_body
+            );
+            let _ = stream.write_all(resp.as_bytes());
+            let _ = stream.flush();
+            let _ = stream.shutdown(std::net::Shutdown::Both);
+        }
+        assert_eq!(
+            token_polls, 2,
+            "expected 1 pending poll then 1 success poll"
+        );
+    });
+
+    let device_code_url = format!("http://{mock_addr}/login/device/code");
+    let token_url = format!("http://{mock_addr}/login/oauth/access_token");
+    let userinfo_url = format!("http://{mock_addr}/user");
+
+    let login = run_cbash(
+        &cfg,
+        &[
+            "login",
+            "open-research",
+            "--no-browser",
+            "--device-code-url",
+            &device_code_url,
+            "--token-url",
+            &token_url,
+            "--userinfo-url",
+            &userinfo_url,
+            "--client-id",
+            "Iv1.cbashpublictest",
+            "--timeout",
+            "15",
+            "--json",
+        ],
+        &[],
+        None,
+    );
+    mock_server.join().unwrap();
+
+    assert_eq!(login.code, 0, "stderr: {}", login.stderr);
+    assert!(
+        login.stderr.contains("CBASH_DEVICE_CODE=CBA-4242"),
+        "missing machine-readable device code on stderr: {}",
+        login.stderr
+    );
+    assert!(
+        login
+            .stderr
+            .contains(&format!("CBASH_VERIFICATION_URI={verification_uri}")),
+        "missing machine-readable verification URI on stderr: {}",
+        login.stderr
+    );
+
+    let login_doc: Value = serde_json::from_str(&login.stdout).unwrap();
+    assert_eq!(login_doc["profile"], "open-research-default");
+    assert_eq!(login_doc["provider"], "open-research");
+    assert_eq!(login_doc["auth_method"], "device_flow");
+    assert_eq!(login_doc["user_name"], "Ric Fulop");
+    assert_eq!(login_doc["user_email"], "ricfulop@mit.edu");
+    assert_eq!(login_doc["account_tier"], "edu");
+    assert_eq!(login_doc["subject"], "77");
+    assert_eq!(login_doc["token_storage"], "token_file");
+
+    let raw_cfg = fs::read_to_string(&cfg).unwrap();
+    assert!(
+        !raw_cfg.contains("gho_device_test_token"),
+        "access token leaked into config.toml"
+    );
+
+    let tok_file = tmp.path().join("tokens").join("open-research-default.json");
+    assert!(tok_file.is_file(), "expected token file at {:?}", tok_file);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(&tok_file).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+    }
+
+    let whoami = run_cbash(&cfg, &["whoami", "--json"], &[], None);
+    assert_eq!(whoami.code, 0, "stderr: {}", whoami.stderr);
+    let wdoc: Value = serde_json::from_str(&whoami.stdout).unwrap();
+    let profiles = wdoc["profiles"].as_array().unwrap();
+    assert_eq!(profiles.len(), 1);
+    assert_eq!(profiles[0]["user_name"], "Ric Fulop");
+    assert_eq!(profiles[0]["user_email"], "ricfulop@mit.edu");
+    assert_eq!(profiles[0]["account_tier"], "edu");
+    assert_eq!(profiles[0]["auth_method"], "device_flow");
+
+    let card = run_cbash(&cfg, &["card", "--json"], &[], None);
+    assert_eq!(card.code, 0, "stderr: {}", card.stderr);
+    assert!(
+        !card.stdout.contains("ricfulop@mit.edu"),
+        "raw email leaked into default card --json"
+    );
+    let cdoc: Value = serde_json::from_str(&card.stdout).unwrap();
+    assert_eq!(cdoc["accounts"][0]["user_email"], "r***@mit.edu");
+    assert_eq!(cdoc["accounts"][0]["email_masked"], true);
+}
+
+#[test]
+fn github_device_flow_access_denied_exits_with_auth_error() {
+    let tmp = TempDir::new().unwrap();
+    let cfg = tmp.path().join("config.toml");
+
+    let mock_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let mock_addr = mock_listener.local_addr().unwrap();
+    let verification_uri = format!("http://{mock_addr}/login/device");
+
+    let mock_server = thread::spawn(move || {
+        for _ in 0..2 {
+            let (mut stream, _) = mock_listener.accept().unwrap();
+            let req = read_http_request(&mut stream);
+            let first_line = req.lines().next().unwrap_or("");
+            let (status, resp_body) = if first_line.starts_with("POST /login/device/code ") {
+                (
+                    "200 OK",
+                    format!(
+                        r#"{{"device_code":"dev_code_deny","user_code":"DENY-0001","verification_uri":"{verification_uri}","expires_in":60,"interval":0}}"#
+                    ),
+                )
+            } else if first_line.starts_with("POST /login/oauth/access_token ") {
+                (
+                    "400 Bad Request",
+                    r#"{"error":"access_denied","error_description":"user denied authorization"}"#
+                        .to_string(),
+                )
+            } else {
+                panic!("unexpected mock request: {first_line}");
+            };
+            let resp = format!(
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                resp_body.len(),
+                resp_body
+            );
+            let _ = stream.write_all(resp.as_bytes());
+            let _ = stream.flush();
+            let _ = stream.shutdown(std::net::Shutdown::Both);
+        }
+    });
+
+    let device_code_url = format!("http://{mock_addr}/login/device/code");
+    let token_url = format!("http://{mock_addr}/login/oauth/access_token");
+
+    let login = run_cbash(
+        &cfg,
+        &[
+            "login",
+            "open-research",
+            "--no-browser",
+            "--device-code-url",
+            &device_code_url,
+            "--token-url",
+            &token_url,
+            "--client-id",
+            "Iv1.cbashpublictest",
+            "--timeout",
+            "15",
+            "--json",
+        ],
+        &[],
+        None,
+    );
+    mock_server.join().unwrap();
+
+    assert_eq!(login.code, 11, "stderr: {}", login.stderr);
+    assert!(login.stderr.contains("access_denied"));
+}

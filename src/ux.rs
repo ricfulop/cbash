@@ -159,6 +159,9 @@ pub fn login_quip(method: AuthMethod, tier: AccountTier) -> &'static str {
         (AuthMethod::OAuthPkce, _) => {
             "Signed in with PKCE S256 without pasting a single token into shell history."
         }
+        (AuthMethod::DeviceFlow, _) => {
+            "Signed in via RFC 8628 device flow with zero client secret."
+        }
         (AuthMethod::VendorCli, _) => {
             "Isolated vendor login complete. Your other profiles remain blissfully untouched."
         }

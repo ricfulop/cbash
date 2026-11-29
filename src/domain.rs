@@ -673,6 +673,8 @@ pub struct PlatformInfo {
 pub enum AuthMethod {
     #[serde(rename = "oauth_pkce")]
     OAuthPkce,
+    #[serde(rename = "device_flow")]
+    DeviceFlow,
     #[serde(rename = "vendor_cli")]
     VendorCli,
     #[serde(rename = "env_token")]
@@ -683,6 +685,7 @@ impl AuthMethod {
     pub const fn as_str(self) -> &'static str {
         match self {
             AuthMethod::OAuthPkce => "oauth_pkce",
+            AuthMethod::DeviceFlow => "device_flow",
             AuthMethod::VendorCli => "vendor_cli",
             AuthMethod::EnvToken => "env_token",
         }

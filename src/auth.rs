@@ -133,6 +133,14 @@ fn value_as_id(val: Option<&Value>) -> Option<String> {
     }
 }
 
+fn value_as_u64(val: Option<&Value>) -> Option<u64> {
+    match val? {
+        Value::Number(n) => n.as_u64(),
+        Value::String(s) => s.trim().parse::<u64>().ok(),
+        _ => None,
+    }
+}
+
 fn decode_base64url(segment: &str) -> Option<Vec<u8>> {
     let trimmed = segment.trim().trim_end_matches('=');
     URL_SAFE_NO_PAD
@@ -182,6 +190,7 @@ fn non_empty_static(raw: Option<&'static str>) -> Option<&'static str> {
 pub struct OAuthEndpointSpec {
     pub provider: ProviderKind,
     pub authorize_url: String,
+    pub device_code_url: Option<String>,
     pub token_url: String,
     pub userinfo_url: Option<String>,
     pub emails_url: Option<String>,
@@ -196,6 +205,7 @@ pub fn default_oauth_spec(provider: ProviderKind) -> Option<OAuthEndpointSpec> {
         ProviderKind::Gemini => Some(OAuthEndpointSpec {
             provider,
             authorize_url: "https://accounts.google.com/o/oauth2/v2/auth".to_string(),
+            device_code_url: None,
             token_url: "https://oauth2.googleapis.com/token".to_string(),
             userinfo_url: Some("https://openidconnect.googleapis.com/v1/userinfo".to_string()),
             emails_url: None,
@@ -207,6 +217,7 @@ pub fn default_oauth_spec(provider: ProviderKind) -> Option<OAuthEndpointSpec> {
         ProviderKind::Huggingface => Some(OAuthEndpointSpec {
             provider,
             authorize_url: "https://huggingface.co/oauth/authorize".to_string(),
+            device_code_url: None,
             token_url: "https://huggingface.co/oauth/token".to_string(),
             userinfo_url: Some("https://huggingface.co/oauth/userinfo".to_string()),
             emails_url: None,
@@ -218,6 +229,7 @@ pub fn default_oauth_spec(provider: ProviderKind) -> Option<OAuthEndpointSpec> {
         ProviderKind::OpenResearch => Some(OAuthEndpointSpec {
             provider,
             authorize_url: "https://github.com/login/oauth/authorize".to_string(),
+            device_code_url: Some("https://github.com/login/device/code".to_string()),
             token_url: "https://github.com/login/oauth/access_token".to_string(),
             userinfo_url: Some("https://api.github.com/user".to_string()),
             emails_url: Some("https://api.github.com/user/emails".to_string()),
@@ -229,6 +241,7 @@ pub fn default_oauth_spec(provider: ProviderKind) -> Option<OAuthEndpointSpec> {
         ProviderKind::Openrouter => Some(OAuthEndpointSpec {
             provider,
             authorize_url: "https://openrouter.ai/auth".to_string(),
+            device_code_url: None,
             token_url: "https://openrouter.ai/api/v1/auth/keys".to_string(),
             userinfo_url: None,
             emails_url: None,
@@ -255,6 +268,8 @@ pub struct LoginOptions {
     pub explicit_tier: Option<AccountTier>,
     pub client_id: Option<String>,
     pub authorize_url: Option<String>,
+    pub device_code_url: Option<String>,
+    pub device_flow: bool,
     pub token_url: Option<String>,
     pub userinfo_url: Option<String>,
     pub scope: Option<String>,
@@ -291,6 +306,8 @@ pub struct LoginDryRunPlan {
     pub client_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub authorize_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub device_code_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub token_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -679,14 +696,7 @@ fn exchange_code_for_token(
         .into_string()
         .map_err(|err| SpecError::Network(format!("failed to read token response: {err}")))?;
 
-    let val: Value = serde_json::from_str(&raw_body).unwrap_or_else(|_| {
-        let parsed = parse_query_params(&raw_body);
-        let mut map = serde_json::Map::new();
-        for (k, v) in parsed {
-            map.insert(k, Value::String(v));
-        }
-        Value::Object(map)
-    });
+    let val = parse_oauth_response_body(&raw_body);
 
     if let Some(err_code) = non_empty_str(val.get("error")) {
         let desc = non_empty_str(val.get("error_description")).unwrap_or_default();
@@ -695,6 +705,21 @@ fn exchange_code_for_token(
         )));
     }
 
+    parse_token_response(&val)
+}
+
+fn parse_oauth_response_body(raw_body: &str) -> Value {
+    serde_json::from_str(raw_body).unwrap_or_else(|_| {
+        let parsed = parse_query_params(raw_body);
+        let mut map = serde_json::Map::new();
+        for (k, v) in parsed {
+            map.insert(k, Value::String(v));
+        }
+        Value::Object(map)
+    })
+}
+
+fn parse_token_response(val: &Value) -> Result<TokenResponse, SpecError> {
     let access_token = non_empty_str(val.get("access_token"))
         .or_else(|| non_empty_str(val.get("key")))
         .ok_or_else(|| SpecError::Auth("OAuth token response missing access_token".to_string()))?;
@@ -708,6 +733,228 @@ fn exchange_code_for_token(
         id_token,
         token_type,
     })
+}
+
+struct DeviceCodeResponse {
+    device_code: Zeroizing<String>,
+    user_code: String,
+    verification_uri: String,
+    verification_uri_complete: Option<String>,
+    expires_in: u64,
+    interval: Duration,
+}
+
+fn device_poll_interval(raw_secs: Option<u64>) -> Duration {
+    match raw_secs {
+        Some(0) => Duration::from_millis(20),
+        Some(secs) => Duration::from_secs(secs.max(1)),
+        None => Duration::from_secs(5),
+    }
+}
+
+fn next_slow_down_interval(current: Duration, server_secs: Option<u64>) -> Duration {
+    match server_secs {
+        Some(0) => Duration::from_millis(20),
+        Some(secs) => Duration::from_secs(secs.max(1)),
+        None => Duration::from_secs(current.as_secs().saturating_add(5)),
+    }
+}
+
+fn request_device_code(
+    device_code_url: &str,
+    client_id: &str,
+    scope: &str,
+    timeout_secs: u64,
+) -> Result<DeviceCodeResponse, SpecError> {
+    let agent = ureq::AgentBuilder::new()
+        .timeout(Duration::from_secs(timeout_secs.clamp(1, 30)))
+        .build();
+    let user_agent = format!("cbash/{TOOL_VERSION}");
+
+    let mut form: Vec<(&str, &str)> = vec![("client_id", client_id)];
+    if !scope.trim().is_empty() {
+        form.push(("scope", scope));
+    }
+
+    let response = match agent
+        .post(device_code_url)
+        .set("Accept", "application/json")
+        .set("User-Agent", &user_agent)
+        .send_form(&form)
+    {
+        Ok(r) => r,
+        Err(ureq::Error::Status(status, r)) => {
+            let body = r.into_string().unwrap_or_default();
+            return Err(SpecError::Auth(format!(
+                "device authorization request failed with HTTP {status}: {}",
+                body.trim()
+            )));
+        }
+        Err(ureq::Error::Transport(err)) => {
+            return Err(SpecError::Network(format!(
+                "device authorization transport error: {err}"
+            )));
+        }
+    };
+
+    let raw_body = response.into_string().map_err(|err| {
+        SpecError::Network(format!(
+            "failed to read device authorization response: {err}"
+        ))
+    })?;
+    let val = parse_oauth_response_body(&raw_body);
+
+    if let Some(err_code) = non_empty_str(val.get("error")) {
+        let desc = non_empty_str(val.get("error_description")).unwrap_or_default();
+        return Err(SpecError::Auth(format!(
+            "OAuth device authorization error '{err_code}': {desc}"
+        )));
+    }
+
+    let device_code = non_empty_str(val.get("device_code")).ok_or_else(|| {
+        SpecError::Auth("device authorization response missing device_code".to_string())
+    })?;
+    let user_code = non_empty_str(val.get("user_code")).ok_or_else(|| {
+        SpecError::Auth("device authorization response missing user_code".to_string())
+    })?;
+    let verification_uri = non_empty_str(val.get("verification_uri"))
+        .or_else(|| non_empty_str(val.get("verification_url")))
+        .ok_or_else(|| {
+            SpecError::Auth("device authorization response missing verification_uri".to_string())
+        })?;
+    let verification_uri_complete = non_empty_str(val.get("verification_uri_complete"));
+    let expires_in = value_as_u64(val.get("expires_in")).unwrap_or(900);
+    let interval = device_poll_interval(value_as_u64(val.get("interval")));
+
+    Ok(DeviceCodeResponse {
+        device_code: Zeroizing::new(device_code),
+        user_code,
+        verification_uri,
+        verification_uri_complete,
+        expires_in,
+        interval,
+    })
+}
+
+fn poll_device_token(
+    token_url: &str,
+    client_id: &str,
+    device_auth: &DeviceCodeResponse,
+    timeout_secs: u64,
+) -> Result<TokenResponse, SpecError> {
+    let user_agent = format!("cbash/{TOOL_VERSION}");
+    let started = Instant::now();
+    let timeout_deadline = started + Duration::from_secs(timeout_secs.max(1));
+    let expiry_deadline = started + Duration::from_secs(device_auth.expires_in.max(1));
+    let mut poll_interval = device_auth.interval;
+
+    let initial_remaining = timeout_deadline
+        .min(expiry_deadline)
+        .saturating_duration_since(Instant::now());
+    if poll_interval < initial_remaining {
+        thread::sleep(poll_interval);
+    }
+
+    loop {
+        let now = Instant::now();
+        if now >= timeout_deadline {
+            return Err(SpecError::Timeout(format!(
+                "timed out after {timeout_secs}s waiting for device authorization"
+            )));
+        }
+        if now >= expiry_deadline {
+            return Err(SpecError::Auth(
+                "OAuth device flow error 'expired_token': device code expired before authorization completed"
+                    .to_string(),
+            ));
+        }
+
+        let req_timeout = timeout_deadline
+            .saturating_duration_since(now)
+            .min(Duration::from_secs(30))
+            .max(Duration::from_millis(100));
+        let agent = ureq::AgentBuilder::new().timeout(req_timeout).build();
+
+        let form = [
+            ("client_id", client_id),
+            ("device_code", device_auth.device_code.as_str()),
+            ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
+        ];
+
+        let (status_err, raw_body) = match agent
+            .post(token_url)
+            .set("Accept", "application/json")
+            .set("User-Agent", &user_agent)
+            .send_form(&form)
+        {
+            Ok(r) => (
+                None,
+                r.into_string().map_err(|err| {
+                    SpecError::Network(format!("failed to read device token response: {err}"))
+                })?,
+            ),
+            Err(ureq::Error::Status(status, r)) => {
+                (Some(status), r.into_string().unwrap_or_default())
+            }
+            Err(ureq::Error::Transport(err)) => {
+                if Instant::now() >= timeout_deadline {
+                    return Err(SpecError::Timeout(format!(
+                        "timed out after {timeout_secs}s waiting for device authorization"
+                    )));
+                }
+                return Err(SpecError::Network(format!(
+                    "device token polling transport error: {err}"
+                )));
+            }
+        };
+
+        let val = parse_oauth_response_body(&raw_body);
+        if let Some(err_code) = non_empty_str(val.get("error")) {
+            match err_code.as_str() {
+                "authorization_pending" => {}
+                "slow_down" => {
+                    poll_interval =
+                        next_slow_down_interval(poll_interval, value_as_u64(val.get("interval")));
+                }
+                _ => {
+                    let detail = match non_empty_str(val.get("error_description")) {
+                        Some(desc) => format!("OAuth device flow error '{err_code}': {desc}"),
+                        None => format!("OAuth device flow error '{err_code}'"),
+                    };
+                    return Err(SpecError::Auth(detail));
+                }
+            }
+
+            let after = Instant::now();
+            if after >= timeout_deadline {
+                return Err(SpecError::Timeout(format!(
+                    "timed out after {timeout_secs}s waiting for device authorization"
+                )));
+            }
+            if after >= expiry_deadline {
+                return Err(SpecError::Auth(
+                    "OAuth device flow error 'expired_token': device code expired before authorization completed"
+                        .to_string(),
+                ));
+            }
+            let remaining = timeout_deadline
+                .min(expiry_deadline)
+                .saturating_duration_since(after);
+            if !remaining.is_zero() {
+                thread::sleep(poll_interval.min(remaining));
+            }
+            continue;
+        }
+
+        if let Some(status) = status_err {
+            return Err(SpecError::Auth(format!(
+                "device token polling failed with HTTP {status}: {}",
+                raw_body.trim()
+            )));
+        }
+
+        return parse_token_response(&val);
+    }
 }
 
 fn fetch_json_with_bearer(url: &str, access_token: &str) -> Result<Value, SpecError> {
@@ -909,15 +1156,44 @@ fn non_empty_trimmed(opt: Option<&String>) -> Option<String> {
         .map(str::to_string)
 }
 
-fn resolve_oauth_spec(
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OAuthFlowMode {
+    DeviceFlow,
+    Pkce,
+}
+
+fn wants_device_flow(
     opts: &LoginOptions,
     config: &Config,
-) -> Result<OAuthEndpointSpec, SpecError> {
+    has_default_device_code_url: bool,
+) -> bool {
+    if opts.device_flow || non_empty_trimmed(opts.device_code_url.as_ref()).is_some() {
+        return true;
+    }
+    if non_empty_trimmed(opts.authorize_url.as_ref()).is_some() {
+        return false;
+    }
+    let cfg = config.oauth.get(opts.provider.as_str());
+    if non_empty_trimmed(cfg.and_then(|c| c.device_code_url.as_ref())).is_some() {
+        return true;
+    }
+    if non_empty_trimmed(cfg.and_then(|c| c.authorize_url.as_ref())).is_some() {
+        return false;
+    }
+    has_default_device_code_url
+}
+
+fn resolve_oauth_spec_and_mode(
+    opts: &LoginOptions,
+    config: &Config,
+) -> Result<(OAuthEndpointSpec, OAuthFlowMode), SpecError> {
     let base = default_oauth_spec(opts.provider);
     let cfg = config.oauth.get(opts.provider.as_str());
 
     let authorize_override = non_empty_trimmed(opts.authorize_url.as_ref())
         .or_else(|| non_empty_trimmed(cfg.and_then(|c| c.authorize_url.as_ref())));
+    let device_code_override = non_empty_trimmed(opts.device_code_url.as_ref())
+        .or_else(|| non_empty_trimmed(cfg.and_then(|c| c.device_code_url.as_ref())));
     let token_override = non_empty_trimmed(opts.token_url.as_ref())
         .or_else(|| non_empty_trimmed(cfg.and_then(|c| c.token_url.as_ref())));
     let userinfo_override = non_empty_trimmed(opts.userinfo_url.as_ref())
@@ -925,16 +1201,40 @@ fn resolve_oauth_spec(
     let scope_override = non_empty_trimmed(opts.scope.as_ref())
         .or_else(|| non_empty_trimmed(cfg.and_then(|c| c.scope.as_ref())));
 
-    let has_custom_endpoints = authorize_override.is_some() || token_override.is_some();
+    let has_default_device_url = base
+        .as_ref()
+        .and_then(|b| b.device_code_url.as_ref())
+        .is_some();
+    let mode = if wants_device_flow(opts, config, has_default_device_url) {
+        OAuthFlowMode::DeviceFlow
+    } else {
+        OAuthFlowMode::Pkce
+    };
 
-    let authorize_url = authorize_override
+    let has_custom_endpoints =
+        authorize_override.is_some() || device_code_override.is_some() || token_override.is_some();
+
+    let device_code_url =
+        device_code_override.or_else(|| base.as_ref().and_then(|b| b.device_code_url.clone()));
+    if mode == OAuthFlowMode::DeviceFlow && device_code_url.is_none() {
+        return Err(SpecError::Unsupported(format!(
+            "provider '{}' does not define a default OAuth device code URL; pass --device-code-url and --token-url",
+            opts.provider
+        )));
+    }
+
+    let authorize_url = match authorize_override
         .or_else(|| base.as_ref().map(|b| b.authorize_url.clone()))
-        .ok_or_else(|| {
-            SpecError::Unsupported(format!(
+    {
+        Some(url) => url,
+        None if mode == OAuthFlowMode::DeviceFlow => String::new(),
+        None => {
+            return Err(SpecError::Unsupported(format!(
                 "provider '{}' does not define a default OAuth authorize URL; pass --authorize-url and --token-url",
                 opts.provider
-            ))
-        })?;
+            )));
+        }
+    };
     let token_url = token_override
         .or_else(|| base.as_ref().map(|b| b.token_url.clone()))
         .ok_or_else(|| {
@@ -946,8 +1246,14 @@ fn resolve_oauth_spec(
     let userinfo_url = userinfo_override
         .clone()
         .or_else(|| base.as_ref().and_then(|b| b.userinfo_url.clone()));
-    let emails_url = if userinfo_override.is_some() {
-        None
+    let emails_url = if let Some(ref custom_userinfo) = userinfo_override {
+        if base.as_ref().and_then(|b| b.emails_url.as_ref()).is_some()
+            && custom_userinfo.trim_end_matches('/').ends_with("/user")
+        {
+            Some(format!("{}/emails", custom_userinfo.trim_end_matches('/')))
+        } else {
+            None
+        }
     } else {
         base.as_ref().and_then(|b| b.emails_url.clone())
     };
@@ -962,17 +1268,29 @@ fn resolve_oauth_spec(
     let openrouter_pkce =
         base.as_ref().map(|b| b.openrouter_pkce).unwrap_or(false) && !has_custom_endpoints;
 
-    Ok(OAuthEndpointSpec {
-        provider: opts.provider,
-        authorize_url,
-        token_url,
-        userinfo_url,
-        emails_url,
-        scope,
-        client_id_env,
-        builtin_client_id,
-        openrouter_pkce,
-    })
+    Ok((
+        OAuthEndpointSpec {
+            provider: opts.provider,
+            authorize_url,
+            device_code_url,
+            token_url,
+            userinfo_url,
+            emails_url,
+            scope,
+            client_id_env,
+            builtin_client_id,
+            openrouter_pkce,
+        },
+        mode,
+    ))
+}
+
+#[cfg(test)]
+fn resolve_oauth_spec(
+    opts: &LoginOptions,
+    config: &Config,
+) -> Result<OAuthEndpointSpec, SpecError> {
+    resolve_oauth_spec_and_mode(opts, config).map(|(spec, _)| spec)
 }
 
 fn resolve_client_id_from(
@@ -1161,13 +1479,303 @@ fn missing_client_id_error(provider: ProviderKind, env_var: &str) -> SpecError {
     ))
 }
 
+fn try_save_native_cli_identity(
+    config: &mut Config,
+    config_path: &Path,
+    opts: &LoginOptions,
+) -> Result<Option<LoginOutcome>, SpecError> {
+    let Some((user_name, user_email, subject)) = try_native_cli_identity(opts.provider) else {
+        return Ok(None);
+    };
+
+    let inferred_tier = opts
+        .explicit_tier
+        .or_else(|| user_email.as_deref().map(infer_tier_from_email))
+        .or_else(|| {
+            config
+                .profiles
+                .get(&opts.profile_id)
+                .map(|p| p.account_tier)
+        })
+        .unwrap_or(AccountTier::Personal);
+
+    let identity = ProviderIdentity {
+        user_name: user_name.clone(),
+        user_email: user_email.clone(),
+        subject: subject.clone(),
+        auth_method: AuthMethod::VendorCli,
+        signed_in_at: utc_now_rfc3339(),
+    };
+
+    let entry = config
+        .profiles
+        .entry(opts.profile_id.clone())
+        .or_insert_with(|| ProfileConfig {
+            provider: opts.provider,
+            account_tier: inferred_tier,
+            model: None,
+            binary: None,
+            config_dir: None,
+            endpoint: None,
+            api_key_env: None,
+            secret_ref: None,
+            permission: None,
+            env: BTreeMap::new(),
+            extra_args: Vec::new(),
+            identity: None,
+        });
+    entry.provider = opts.provider;
+    entry.account_tier = inferred_tier;
+    entry.identity = Some(identity);
+
+    if config.default_profile.is_none() {
+        config.default_profile = Some(opts.profile_id.clone());
+    }
+    config.save(config_path)?;
+
+    Ok(Some(LoginOutcome {
+        profile: opts.profile_id.clone(),
+        provider: opts.provider,
+        account_tier: inferred_tier,
+        auth_method: AuthMethod::VendorCli,
+        dry_run: false,
+        user_name,
+        user_email,
+        subject,
+        token_storage: Some("vendor_cli".to_string()),
+        plan: None,
+    }))
+}
+
+fn complete_oauth_login(
+    config: &mut Config,
+    config_path: &Path,
+    state_dir: &Path,
+    opts: &LoginOptions,
+    spec: &OAuthEndpointSpec,
+    token: &TokenResponse,
+    auth_method: AuthMethod,
+) -> Result<LoginOutcome, SpecError> {
+    let (mut user_name, mut user_email, mut subject) = token
+        .id_token
+        .as_deref()
+        .map(extract_identity_from_jwt)
+        .unwrap_or((None, None, None));
+
+    if let Some(userinfo_url) = spec.userinfo_url.as_deref() {
+        let info = fetch_json_with_bearer(userinfo_url, &token.access_token)?;
+        let (u_name, u_email, u_sub) = extract_identity_from_userinfo(&info);
+        if user_name.is_none() {
+            user_name = u_name;
+        }
+        if user_email.is_none() {
+            user_email = u_email;
+        }
+        if subject.is_none() {
+            subject = u_sub;
+        }
+    }
+
+    if user_email.is_none() {
+        if let Some(emails_url) = spec.emails_url.as_deref() {
+            if let Ok(emails_json) = fetch_json_with_bearer(emails_url, &token.access_token) {
+                user_email = extract_github_primary_email(&emails_json);
+            }
+        }
+    }
+
+    let (secret_ref, token_storage) =
+        save_oauth_token(state_dir, &opts.profile_id, opts.provider, token)?;
+
+    let inferred_tier = opts
+        .explicit_tier
+        .or_else(|| user_email.as_deref().map(infer_tier_from_email))
+        .or_else(|| {
+            config
+                .profiles
+                .get(&opts.profile_id)
+                .map(|p| p.account_tier)
+        })
+        .unwrap_or(AccountTier::Personal);
+
+    let identity = ProviderIdentity {
+        user_name: user_name.clone(),
+        user_email: user_email.clone(),
+        subject: subject.clone(),
+        auth_method,
+        signed_in_at: utc_now_rfc3339(),
+    };
+
+    let entry = config
+        .profiles
+        .entry(opts.profile_id.clone())
+        .or_insert_with(|| ProfileConfig {
+            provider: opts.provider,
+            account_tier: inferred_tier,
+            model: None,
+            binary: None,
+            config_dir: None,
+            endpoint: None,
+            api_key_env: None,
+            secret_ref: None,
+            permission: None,
+            env: BTreeMap::new(),
+            extra_args: Vec::new(),
+            identity: None,
+        });
+    entry.provider = opts.provider;
+    entry.account_tier = inferred_tier;
+    if let Some(sref) = secret_ref {
+        entry.secret_ref = Some(sref);
+    }
+    entry.identity = Some(identity);
+
+    if config.default_profile.is_none() {
+        config.default_profile = Some(opts.profile_id.clone());
+    }
+    config.save(config_path)?;
+
+    Ok(LoginOutcome {
+        profile: opts.profile_id.clone(),
+        provider: opts.provider,
+        account_tier: inferred_tier,
+        auth_method,
+        dry_run: false,
+        user_name,
+        user_email,
+        subject,
+        token_storage: Some(token_storage),
+        plan: None,
+    })
+}
+
+fn run_device_flow(
+    config: &mut Config,
+    config_path: &Path,
+    state_dir: &Path,
+    opts: &LoginOptions,
+    spec: OAuthEndpointSpec,
+) -> Result<LoginOutcome, SpecError> {
+    let device_code_url = spec.device_code_url.clone().ok_or_else(|| {
+        SpecError::Unsupported(format!(
+            "provider '{}' does not define a default OAuth device code URL; pass --device-code-url and --token-url",
+            opts.provider
+        ))
+    })?;
+    let client_id = resolve_client_id(opts, &spec, config);
+
+    if opts.dry_run {
+        let tier = opts
+            .explicit_tier
+            .or_else(|| {
+                config
+                    .profiles
+                    .get(&opts.profile_id)
+                    .map(|p| p.account_tier)
+            })
+            .unwrap_or(AccountTier::Personal);
+        return Ok(LoginOutcome {
+            profile: opts.profile_id.clone(),
+            provider: opts.provider,
+            account_tier: tier,
+            auth_method: AuthMethod::DeviceFlow,
+            dry_run: true,
+            user_name: None,
+            user_email: None,
+            subject: None,
+            token_storage: None,
+            plan: Some(LoginDryRunPlan {
+                method: AuthMethod::DeviceFlow,
+                client_id,
+                authorize_url: None,
+                device_code_url: Some(device_code_url),
+                token_url: Some(spec.token_url),
+                userinfo_url: spec.userinfo_url,
+                scope: if spec.scope.is_empty() {
+                    None
+                } else {
+                    Some(spec.scope)
+                },
+                redirect_uri_pattern: None,
+                pkce_method: None,
+                command: None,
+                env: BTreeMap::new(),
+            }),
+        });
+    }
+
+    let Some(client_id) = client_id else {
+        let no_custom_urls = opts.authorize_url.is_none()
+            && opts.device_code_url.is_none()
+            && opts.token_url.is_none();
+        if no_custom_urls && !opts.device_flow {
+            if let Some(outcome) = try_save_native_cli_identity(config, config_path, opts)? {
+                return Ok(outcome);
+            }
+        }
+        return Err(missing_client_id_error(opts.provider, spec.client_id_env));
+    };
+
+    let device_auth =
+        request_device_code(&device_code_url, &client_id, &spec.scope, opts.timeout_secs)?;
+
+    let browser_url = device_auth
+        .verification_uri_complete
+        .as_deref()
+        .unwrap_or(&device_auth.verification_uri);
+    {
+        let mut stderr = io::stderr().lock();
+        if opts.no_browser {
+            let _ = writeln!(stderr, "CBASH_DEVICE_CODE={}", device_auth.user_code);
+            let _ = writeln!(
+                stderr,
+                "CBASH_VERIFICATION_URI={}",
+                device_auth.verification_uri
+            );
+            let _ = writeln!(
+                stderr,
+                "Open {} and enter code: {}",
+                device_auth.verification_uri, device_auth.user_code
+            );
+        } else {
+            let opened = open_browser(browser_url);
+            if opened {
+                let _ = writeln!(
+                    stderr,
+                    "Opened browser for {} sign-in. Open {} and enter code: {}",
+                    opts.provider, device_auth.verification_uri, device_auth.user_code
+                );
+            } else {
+                let _ = writeln!(
+                    stderr,
+                    "Open {} and enter code: {}",
+                    device_auth.verification_uri, device_auth.user_code
+                );
+            }
+        }
+        let _ = stderr.flush();
+    }
+
+    let token = poll_device_token(&spec.token_url, &client_id, &device_auth, opts.timeout_secs)?;
+
+    complete_oauth_login(
+        config,
+        config_path,
+        state_dir,
+        opts,
+        &spec,
+        &token,
+        AuthMethod::DeviceFlow,
+    )
+}
+
 fn run_oauth_pkce_login(
     config: &mut Config,
     config_path: &Path,
     state_dir: &Path,
     opts: &LoginOptions,
+    spec: OAuthEndpointSpec,
 ) -> Result<LoginOutcome, SpecError> {
-    let spec = resolve_oauth_spec(opts, config)?;
     let client_id = resolve_client_id(opts, &spec, config);
 
     if opts.dry_run {
@@ -1200,6 +1808,7 @@ fn run_oauth_pkce_login(
                 method: AuthMethod::OAuthPkce,
                 client_id,
                 authorize_url: Some(spec.authorize_url),
+                device_code_url: None,
                 token_url: Some(spec.token_url),
                 userinfo_url: spec.userinfo_url,
                 scope: if spec.scope.is_empty() {
@@ -1216,66 +1825,12 @@ fn run_oauth_pkce_login(
     }
 
     if !spec.openrouter_pkce && client_id.is_none() {
-        let no_custom_urls = opts.authorize_url.is_none() && opts.token_url.is_none();
+        let no_custom_urls = opts.authorize_url.is_none()
+            && opts.device_code_url.is_none()
+            && opts.token_url.is_none();
         if no_custom_urls {
-            if let Some((user_name, user_email, subject)) = try_native_cli_identity(opts.provider) {
-                let inferred_tier = opts
-                    .explicit_tier
-                    .or_else(|| user_email.as_deref().map(infer_tier_from_email))
-                    .or_else(|| {
-                        config
-                            .profiles
-                            .get(&opts.profile_id)
-                            .map(|p| p.account_tier)
-                    })
-                    .unwrap_or(AccountTier::Personal);
-
-                let identity = ProviderIdentity {
-                    user_name: user_name.clone(),
-                    user_email: user_email.clone(),
-                    subject: subject.clone(),
-                    auth_method: AuthMethod::VendorCli,
-                    signed_in_at: utc_now_rfc3339(),
-                };
-
-                let entry = config
-                    .profiles
-                    .entry(opts.profile_id.clone())
-                    .or_insert_with(|| ProfileConfig {
-                        provider: opts.provider,
-                        account_tier: inferred_tier,
-                        model: None,
-                        binary: None,
-                        config_dir: None,
-                        endpoint: None,
-                        api_key_env: None,
-                        secret_ref: None,
-                        permission: None,
-                        env: BTreeMap::new(),
-                        extra_args: Vec::new(),
-                        identity: None,
-                    });
-                entry.provider = opts.provider;
-                entry.account_tier = inferred_tier;
-                entry.identity = Some(identity);
-
-                if config.default_profile.is_none() {
-                    config.default_profile = Some(opts.profile_id.clone());
-                }
-                config.save(config_path)?;
-
-                return Ok(LoginOutcome {
-                    profile: opts.profile_id.clone(),
-                    provider: opts.provider,
-                    account_tier: inferred_tier,
-                    auth_method: AuthMethod::VendorCli,
-                    dry_run: false,
-                    user_name,
-                    user_email,
-                    subject,
-                    token_storage: Some("vendor_cli".to_string()),
-                    plan: None,
-                });
+            if let Some(outcome) = try_save_native_cli_identity(config, config_path, opts)? {
+                return Ok(outcome);
             }
         }
         return Err(missing_client_id_error(opts.provider, spec.client_id_env));
@@ -1333,97 +1888,15 @@ fn run_oauth_pkce_login(
         &pkce.verifier,
     )?;
 
-    let (mut user_name, mut user_email, mut subject) = token
-        .id_token
-        .as_deref()
-        .map(extract_identity_from_jwt)
-        .unwrap_or((None, None, None));
-
-    if let Some(userinfo_url) = spec.userinfo_url.as_deref() {
-        let info = fetch_json_with_bearer(userinfo_url, &token.access_token)?;
-        let (u_name, u_email, u_sub) = extract_identity_from_userinfo(&info);
-        if user_name.is_none() {
-            user_name = u_name;
-        }
-        if user_email.is_none() {
-            user_email = u_email;
-        }
-        if subject.is_none() {
-            subject = u_sub;
-        }
-    }
-
-    if user_email.is_none() {
-        if let Some(emails_url) = spec.emails_url.as_deref() {
-            if let Ok(emails_json) = fetch_json_with_bearer(emails_url, &token.access_token) {
-                user_email = extract_github_primary_email(&emails_json);
-            }
-        }
-    }
-
-    let (secret_ref, token_storage) =
-        save_oauth_token(state_dir, &opts.profile_id, opts.provider, &token)?;
-
-    let inferred_tier = opts
-        .explicit_tier
-        .or_else(|| user_email.as_deref().map(infer_tier_from_email))
-        .or_else(|| {
-            config
-                .profiles
-                .get(&opts.profile_id)
-                .map(|p| p.account_tier)
-        })
-        .unwrap_or(AccountTier::Personal);
-
-    let identity = ProviderIdentity {
-        user_name: user_name.clone(),
-        user_email: user_email.clone(),
-        subject: subject.clone(),
-        auth_method: AuthMethod::OAuthPkce,
-        signed_in_at: utc_now_rfc3339(),
-    };
-
-    let entry = config
-        .profiles
-        .entry(opts.profile_id.clone())
-        .or_insert_with(|| ProfileConfig {
-            provider: opts.provider,
-            account_tier: inferred_tier,
-            model: None,
-            binary: None,
-            config_dir: None,
-            endpoint: None,
-            api_key_env: None,
-            secret_ref: None,
-            permission: None,
-            env: BTreeMap::new(),
-            extra_args: Vec::new(),
-            identity: None,
-        });
-    entry.provider = opts.provider;
-    entry.account_tier = inferred_tier;
-    if let Some(sref) = secret_ref {
-        entry.secret_ref = Some(sref);
-    }
-    entry.identity = Some(identity);
-
-    if config.default_profile.is_none() {
-        config.default_profile = Some(opts.profile_id.clone());
-    }
-    config.save(config_path)?;
-
-    Ok(LoginOutcome {
-        profile: opts.profile_id.clone(),
-        provider: opts.provider,
-        account_tier: inferred_tier,
-        auth_method: AuthMethod::OAuthPkce,
-        dry_run: false,
-        user_name,
-        user_email,
-        subject,
-        token_storage: Some(token_storage),
-        plan: None,
-    })
+    complete_oauth_login(
+        config,
+        config_path,
+        state_dir,
+        opts,
+        &spec,
+        &token,
+        AuthMethod::OAuthPkce,
+    )
 }
 
 fn vendor_cli_login_spec(
@@ -1548,6 +2021,7 @@ fn run_vendor_cli_login(
                 method: AuthMethod::VendorCli,
                 client_id: None,
                 authorize_url: None,
+                device_code_url: None,
                 token_url: None,
                 userinfo_url: None,
                 scope: None,
@@ -1669,11 +2143,22 @@ pub fn login_provider(
 ) -> Result<LoginOutcome, SpecError> {
     let config_oauth = config.oauth.get(opts.provider.as_str()).is_some_and(|c| {
         non_empty_trimmed(c.authorize_url.as_ref()).is_some()
+            || non_empty_trimmed(c.device_code_url.as_ref()).is_some()
             || non_empty_trimmed(c.token_url.as_ref()).is_some()
     });
-    let explicit_oauth = opts.authorize_url.is_some() || opts.token_url.is_some() || config_oauth;
+    let explicit_oauth = opts.authorize_url.is_some()
+        || opts.device_code_url.is_some()
+        || opts.device_flow
+        || opts.token_url.is_some()
+        || config_oauth;
     if explicit_oauth || default_oauth_spec(opts.provider).is_some() {
-        run_oauth_pkce_login(config, config_path, state_dir, opts)
+        let (spec, mode) = resolve_oauth_spec_and_mode(opts, config)?;
+        match mode {
+            OAuthFlowMode::DeviceFlow => {
+                run_device_flow(config, config_path, state_dir, opts, spec)
+            }
+            OAuthFlowMode::Pkce => run_oauth_pkce_login(config, config_path, state_dir, opts, spec),
+        }
     } else if supports_vendor_cli_login(opts.provider) {
         run_vendor_cli_login(config, config_path, opts)
     } else {
@@ -1890,6 +2375,7 @@ mod tests {
             OAuthClientConfig {
                 client_id: Some("cfg-google-id".to_string()),
                 authorize_url: Some("https://idp.example/auth".to_string()),
+                device_code_url: None,
                 token_url: Some("https://idp.example/token".to_string()),
                 userinfo_url: Some("https://idp.example/userinfo".to_string()),
                 scope: Some("openid email".to_string()),
@@ -1902,6 +2388,8 @@ mod tests {
             explicit_tier: None,
             client_id: None,
             authorize_url: None,
+            device_code_url: None,
+            device_flow: false,
             token_url: None,
             userinfo_url: None,
             scope: None,
@@ -1956,18 +2444,110 @@ mod tests {
     fn default_oauth_specs_name_exact_env_vars_and_openrouter_requires_no_client_id() {
         let gemini = default_oauth_spec(ProviderKind::Gemini).unwrap();
         assert_eq!(gemini.client_id_env, "CBASH_GOOGLE_CLIENT_ID");
+        assert!(gemini.device_code_url.is_none());
         assert!(!gemini.openrouter_pkce);
 
         let hf = default_oauth_spec(ProviderKind::Huggingface).unwrap();
         assert_eq!(hf.client_id_env, "CBASH_HF_CLIENT_ID");
+        assert!(hf.device_code_url.is_none());
         assert!(!hf.openrouter_pkce);
 
         let or = default_oauth_spec(ProviderKind::OpenResearch).unwrap();
         assert_eq!(or.client_id_env, "CBASH_GITHUB_CLIENT_ID");
+        assert_eq!(
+            or.device_code_url.as_deref(),
+            Some("https://github.com/login/device/code")
+        );
         assert!(!or.openrouter_pkce);
 
         let openrouter = default_oauth_spec(ProviderKind::Openrouter).unwrap();
+        assert!(openrouter.device_code_url.is_none());
         assert!(openrouter.openrouter_pkce);
+    }
+
+    #[test]
+    fn open_research_resolves_to_device_flow_by_default_and_falls_back_to_pkce_with_authorize_url()
+    {
+        let mut cfg = Config::default();
+        let dummy_path = PathBuf::from("/tmp/cbash-unit-unused.toml");
+        let dummy_state = PathBuf::from("/tmp");
+
+        let default_opts = LoginOptions {
+            provider: ProviderKind::OpenResearch,
+            profile_id: "open-research-default".to_string(),
+            explicit_tier: None,
+            client_id: Some("Iv1.testclientid".to_string()),
+            authorize_url: None,
+            device_code_url: None,
+            device_flow: false,
+            token_url: None,
+            userinfo_url: None,
+            scope: None,
+            redirect_port: 0,
+            timeout_secs: 60,
+            no_browser: true,
+            dry_run: true,
+            json_output: true,
+        };
+
+        let device_outcome =
+            login_provider(&mut cfg, &dummy_path, &dummy_state, &default_opts).unwrap();
+        assert_eq!(device_outcome.auth_method, AuthMethod::DeviceFlow);
+        assert_eq!(device_outcome.auth_method.as_str(), "device_flow");
+        assert!(device_outcome.dry_run);
+        let device_plan = device_outcome.plan.expect("device dry-run plan");
+        assert_eq!(device_plan.method, AuthMethod::DeviceFlow);
+        assert_eq!(
+            device_plan.device_code_url.as_deref(),
+            Some("https://github.com/login/device/code")
+        );
+        assert_eq!(
+            device_plan.token_url.as_deref(),
+            Some("https://github.com/login/oauth/access_token")
+        );
+        assert_eq!(
+            device_plan.userinfo_url.as_deref(),
+            Some("https://api.github.com/user")
+        );
+        assert_eq!(device_plan.client_id.as_deref(), Some("Iv1.testclientid"));
+        assert!(device_plan.authorize_url.is_none());
+        assert!(device_plan.pkce_method.is_none());
+        assert!(device_plan.redirect_uri_pattern.is_none());
+
+        let mut pkce_opts = default_opts;
+        pkce_opts.authorize_url = Some("https://oidc.example/authorize".to_string());
+        let pkce_outcome = login_provider(&mut cfg, &dummy_path, &dummy_state, &pkce_opts).unwrap();
+        assert_eq!(pkce_outcome.auth_method, AuthMethod::OAuthPkce);
+        let pkce_plan = pkce_outcome.plan.expect("pkce dry-run plan");
+        assert_eq!(pkce_plan.method, AuthMethod::OAuthPkce);
+        assert_eq!(
+            pkce_plan.authorize_url.as_deref(),
+            Some("https://oidc.example/authorize")
+        );
+        assert!(pkce_plan.device_code_url.is_none());
+        assert_eq!(pkce_plan.pkce_method.as_deref(), Some("S256"));
+        assert!(pkce_plan.redirect_uri_pattern.is_some());
+    }
+
+    #[test]
+    fn device_flow_interval_and_slow_down_helpers() {
+        assert_eq!(device_poll_interval(None), Duration::from_secs(5));
+        assert_eq!(device_poll_interval(Some(0)), Duration::from_millis(20));
+        assert_eq!(device_poll_interval(Some(1)), Duration::from_secs(1));
+        assert_eq!(device_poll_interval(Some(7)), Duration::from_secs(7));
+
+        assert_eq!(
+            next_slow_down_interval(Duration::from_secs(5), None),
+            Duration::from_secs(10)
+        );
+        assert_eq!(
+            next_slow_down_interval(Duration::from_secs(5), Some(12)),
+            Duration::from_secs(12)
+        );
+        assert_eq!(
+            next_slow_down_interval(Duration::from_millis(20), None),
+            Duration::from_secs(5)
+        );
     }
 
     #[test]
