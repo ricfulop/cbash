@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run unit and integration tests
+        run: cargo test --locked
+
+      - name: Run CBASH-1 self-conformance suite (Unix)
+        if: runner.os != 'Windows'
+        run: ./target/debug/cbash conformance ./target/debug/cbash
+
+      - name: Run CBASH-1 self-conformance suite (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\target\debug\cbash.exe conformance .\target\debug\cbash.exe
