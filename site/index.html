@@ -1,0 +1,2843 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>cbash | Super fast Rust POSIX hub for every AI CLI, free model, and compute cluster</title>
+  <meta name="description" content="Tired of playing flag roulette across every AI CLI and 4 logins? You are not alone. cbash is a 100% open source (MIT), super fast Rust binary putting one POSIX CLI contract in front of 11 AI backends, 4 built-in free open models, 9 compute backends, and an Argon2id local vault." />
+  <link rel="canonical" href="https://cbash.ai" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://cbash.ai" />
+  <meta property="og:title" content="cbash | Super fast Rust POSIX hub for every AI CLI, free model, and compute cluster" />
+  <meta property="og:description" content="Tired of playing flag roulette across every AI CLI and 4 logins? You are not alone. 100% open source (MIT), super fast, written in Rust." />
+  <meta property="og:image" content="https://cbash.ai/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="cbash | Super fast Rust POSIX hub for every AI CLI, free model, and compute cluster" />
+  <meta name="twitter:description" content="Tired of playing flag roulette across every AI CLI and 4 logins? You are not alone. 100% open source (MIT), super fast, written in Rust." />
+  <meta name="twitter:image" content="https://cbash.ai/og-card.png" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <style>
+    @font-face {
+      font-family: "CBASH Terminal";
+      src:
+        url("data:font/woff2;base64,d09GMgABAAAAAAkAAAoAAAAAFowAAAizAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgSYKnRiUFwE2AiQDgQ4LgQ4ABCAFg0sHhVYbxRBRVHIWhPi6eFf4Xior5YpnamEMB7LgQBvium0tet70i0xMWN0ISWb9/+be7ptJ0v55SQEx/QX6RBIaKGeBwRKoPXv86qr6VWjkriKhSmCe39aSVqGAg8BuPBHOwDwn6fJU357gEtp5+Nz9N+x2uwmodKUolV9S8aaao1DIdxTHPDWxnZtkVvPo/7Q5ogJTKyn1djOVdIDTnpIe4E+Q27m/zOL9/58rbbKbW152VbhgK+yoGl2j8l6SHx7IFJJZpmwxU0A1s+tKqHt8z8pMgVSrCJXh42tEhXKkc4hRxtw+eVItVJXBdOqlEgJlev0ZIUWGXkGHhs22BDkurWSPB6t8EAJEL/ZM82Lf2ayXbXyDABo2Lq1bNLyxa4BN/8NpyxI2HXLHg2agh21F0pbD7jbj4C0cnISD9QAINYAJwAIgBiCMiUhKSctYtWhJwrRhE4bYRoyaM2XWuKx5MxbETYpaFrYiBgByAOAZ4AjIn6CPBQAAZlNc0YwrCdAcIhNVSjdWVRchEKeHPrng6BAJTTP1kGE04ICpmsa9wTIsValuLCYLOhrD1TWpNEM3a6+tbC9eVVUtjxgH+RDUzBvbbPlQqLReqfpjgRmqO59EoUo/c2PF6+vP0sxAWDJguFORCSV9BxZ5geWi+MDZAXiNyuvCMwXsQlGsX0SJ42g44cnPFo8kLCkZtWDiRhTzQhE9sKUtXUQRH6E4jIUlWVPSqTaUYJjEUp1l7YmIoSdZ2Rbj2A+16Wpn5Ihd/+Ck7ihPyzobKO5mNRqw6+4LU5+SQCULs85RIvIsNXZvr9Ersbs9KDagNpW3z3xLkUy7RoZtRJhpSVP6nLLuwlUKnrjxEYt1tRmw8InhslrlObwfwvqLcoG2FAHcZcmhenhZHDsw6aRJfuhFsWzAyM9nrUPsotZ3lxqv3YpycwI5FxTYLvrVpwxUuK65kQvDtk5ukN28HYEJPrNWJjdi91M0qBp4tNd81GvwY6jFctzeIhJ8JVKyLWBBx7WW+z5TZ8Nx0ILJk0UZQcDOtaFIEZ/lUyrg04tsRIdx6PSEdxZOeXSEjlpBCXOCtmqDZgrOdDEcZSa5JZ0kzkhMYTRrU+SRT8llJqQZ4HG37Kqx7uLG9UVGWbXlD7CPYgTKWXtI5gD8cqCrB0WO51tuRA77sRZqrfLXENtulQ6ZQ6k+Svzk4VTL54CjEYkbmA6eUie5R73zcIKYvWqNkbgMHI+v446fIJYQwduXDg3GoftVsAIj6MUa0JjguTzxFckVwn8Nr+G9mJpPHLiHl+ASvbd/wdAn5VDe0AKOcgk5tnLlQaEwm4QfviEVJXVd78QdT5KCjf6SfCo6siVSjTJLmD1iht7Ea+BJycu7j2UphP/6QkV1Re5LriA9oY/6pyhe2TzOmMJ6QEgGtWTrWPcyMdiIz407vSnvwQrVltWmkvpdZS0ppIpbsf91Pwp0skijPKNs6tjywEulKX9SKlVd5L7IU7WUBMpU6wkqDGmDCOJUQheG5nHuLrSG7NGTLBgsvPf1BmNTmNDCbnFCzhAhGG7345+6wTKY74HLVy+sXDl52H+Z2vR0xVJPz+agZXy2z1MtFRs4xk5t9VUoJDuxhMV8OsOsC0i5FkT7ZsrOuZJumRoXoGAcaVabrWPabWRV+LWBB7GvdLZIhM662L3gvC24JXruUUn7KB8WlzyDeLHqTvednqrUetGoWZ6DI8JbDWOWuEV/im5+xI+vVl+e/8o14ZRd8CYxtsBm17F1bCHa1tISImjHUmwfnwwMXMe3EW+KV0a7HSSz7JluuPnI8uXHkrJvBuvETpbmxDSOaof2S+gVOgBIW3kuosJ+NPiDHkytaDS810LDH/x8rJZSp3VsXzoyNqU6WvJrDeRkZsJENQK3MDalbN2Ye8E7ISIKEzx+mBafSKyAF6aYCtNGMb5HTsfceli01w+LJ/baTlnSDNGbY0rRUBqmgcsEV5j8yAnRzL1Tw97e6w2wXH7yDuBJqe8e4VyEvHBu2lFsAxwe7YJuuBsueqhPhQnPsf51PT6H7eFK1glwh7Yb10rjIba4cWMxrCSpzdCXg4VyDFg+6jvTliwPwPLIyBWBgSE4uAxW4/XLrBV7dqxbIo1yG4duIfQIwembJUkcReaYzySE56SmpiQmGvewvqJyJBd3dAAv0S/EAdPcqu1QOxfepeKKtlCT2I7QDlNJlRWaOBzCKUzkI1nCmvOQ6hJwaWZqm+05n4kYjovO/Fv5eAD8eOfYxgyD7jR2YxnE2OrFUOGpfObpgWcf28/2uV/tTOs878sJxZyKzL6nrDFvf3s+MKx3JTOztaeMH93g6DMpGk1w9fX27SZkRR4JT9xHNNDVOy9Ze3J1nQszX172xhI80fo9PHwH/tJhx1usm9kjJeT9u/VS5VLV1bDypmyfa2Xiw9R+iyJ/g+VvAH5hX8UHh3uP2MsfICEC9VfFeZERrBK+XBCgqVgeAaxaFiP61fbDDolUTygzn+r9s74d2yKu+EdM9gXbuOezj9Ebn+xWz+wrQjDFzTkD9DMIXHpNfGhIC6FKL7YLVKCqXaJNY7uGJtPtOixkbUNkl8UtpIV6O5yctQtU4Wm7xJzX7RomfGnX0eb/AwyMDTqdSq4V/rUM43eunkJv/CMWV2F/aDTejrFPEWAtFpj8fUBaStKagh6O464477QLDjun7LiTrjvnMOdqPevbr4dtykyY67nIV+2LQ4BcZLOBTr3KNLlE8aZOvBH6A5EgSRrpZFAFVVKIFDGZZFEVVVMNkUSmUGl0BpPF5nB5fIFQJJZIZXKFUqXWmJiamVtYWlnb2NrZOzg6aXV6g5GSlKI0ZShLuYrrF07bNoHYIAgCQ6AwOAKJQuPgYpS/QQEIAkOgMDgCqVQDAxAEhkBhcISSDTTKaeDy2wQUXetfSvj9OxMhoguUk3VojH+maAGBULLBW7jAFWow8AcKg/JZhEBFqh0A") format("woff2"),
+        url("fonts/CBASH-Terminal-Regular.woff2") format("woff2"),
+        url("fonts/CBASH-Terminal-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #ffffff;
+      --bg-elev: #ffffff;
+      --bg-subtle: #fafafa;
+      --card: #ffffff;
+      --card-hover: #fafafa;
+      --code-bg: #0a0a0a;
+      --code-border: #262626;
+      --ink: #0a0a0a;
+      --ink-muted: #525252;
+      --ink-faint: #737373;
+      --hairline: #e5e5e5;
+      --hairline-strong: #d4d4d4;
+      --frame-shadow: none;
+      --brand-blue: #0d8a43;
+      --brand-blue-deep: #0a7a3a;
+      --brand-blue-hover: #08632f;
+      --brand-blue-tint: #f0fdf4;
+      --brand-red: #b45309;
+      --brand-red-deep: #b45309;
+      --brand-red-hover: #92400e;
+      --brand-red-tint: #fffbeb;
+      --btn-on-accent: #ffffff;
+      --btn-solid-bg: #0a0a0a;
+      --btn-solid-ink: #ffffff;
+      --btn-solid-hover: #262626;
+      --ok: #0d8a43;
+      --ok-tint: #f0fdf4;
+      --warn: #b45309;
+      --display: "CBASH Terminal", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: "Inter", "Helvetica Neue", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius: 4px;
+      --max-w: 1180px;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #000000;
+      --bg-elev: #000000;
+      --bg-subtle: #0a0a0a;
+      --card: #000000;
+      --card-hover: #0d0d0d;
+      --code-bg: #050505;
+      --code-border: #262626;
+      --ink: #f5f5f5;
+      --ink-muted: #a3a3a3;
+      --ink-faint: #737373;
+      --hairline: #1f1f1f;
+      --hairline-strong: #2e2e2e;
+      --frame-shadow: none;
+      --brand-blue: #00e676;
+      --brand-blue-deep: #00e676;
+      --brand-blue-hover: #2eff96;
+      --brand-blue-tint: rgba(0, 230, 118, 0.09);
+      --brand-red: #ffb000;
+      --brand-red-deep: #ffb000;
+      --brand-red-hover: #ffc43d;
+      --brand-red-tint: rgba(255, 176, 0, 0.09);
+      --btn-on-accent: #000000;
+      --btn-solid-bg: #f5f5f5;
+      --btn-solid-ink: #000000;
+      --btn-solid-hover: #ffffff;
+      --ok: #00e676;
+      --ok-tint: rgba(0, 230, 118, 0.10);
+      --warn: #ffb000;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15.5px;
+      line-height: 1.6;
+      overflow-x: hidden;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    a {
+      color: var(--brand-blue);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    code, pre, kbd {
+      font-family: var(--mono);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Swiss architectural header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 60px;
+      padding: 10px 0;
+      flex-wrap: wrap;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .brand-link:hover {
+      text-decoration: none;
+    }
+
+    .nav-logo {
+      display: block;
+      width: 118px;
+      height: auto;
+    }
+
+    .spec-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border: 1px solid var(--hairline-strong);
+      border-radius: var(--radius);
+      color: var(--ink-muted);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      letter-spacing: -0.01em;
+    }
+
+    .nav-links a:hover {
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg-elev);
+      color: var(--ink);
+      line-height: 1.2;
+      transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--brand-blue);
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--btn-solid-bg);
+      border-color: var(--btn-solid-bg);
+      color: var(--btn-solid-ink);
+    }
+
+    .btn-primary:hover {
+      background: var(--btn-solid-hover);
+      border-color: var(--btn-solid-hover);
+      color: var(--btn-solid-ink);
+    }
+
+    .btn-crimson {
+      background: var(--brand-red-deep);
+      border-color: var(--brand-red-deep);
+      color: var(--btn-on-accent);
+    }
+
+    .btn-crimson:hover {
+      background: var(--brand-red-hover);
+      border-color: var(--brand-red-hover);
+      color: var(--btn-on-accent);
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .btn-sm {
+      font-size: 12px;
+      padding: 6px 11px;
+    }
+
+    /* Editorial Hero Grid */
+    .hero {
+      padding: 64px 0 56px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.96fr);
+      gap: 38px;
+      align-items: start;
+    }
+
+    .eyebrow-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border: 1.5px solid var(--hairline);
+      border-radius: var(--radius);
+      background: var(--bg-elev);
+      color: var(--ink-muted);
+    }
+
+    .tag-blue {
+      border-color: var(--brand-blue);
+      background: var(--brand-blue-tint);
+      color: var(--brand-blue);
+    }
+
+    .tag-red {
+      border-color: var(--brand-red);
+      background: var(--brand-red-tint);
+      color: var(--brand-red);
+    }
+
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(2.35rem, 4.5vw, 3.85rem);
+      font-weight: 850;
+      line-height: 1.03;
+      letter-spacing: -0.038em;
+    }
+
+    h1 .accent-red {
+      color: var(--brand-red);
+    }
+
+    h1 .accent-blue {
+      color: var(--brand-blue);
+    }
+
+    /* Clean 4-column What It Does strip */
+    .proof-ribbon {
+      background: var(--bg);
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .proof-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--hairline);
+    }
+
+    .proof-cell {
+      background: var(--bg);
+      padding: 24px 20px;
+      text-align: left;
+    }
+
+    .proof-val {
+      font-family: var(--display);
+      font-size: 17px;
+      font-weight: 400;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .proof-val.blue { color: var(--brand-blue); }
+    .proof-val.red { color: var(--brand-red); }
+
+    .proof-lbl {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+      margin-top: 0;
+      font-weight: 400;
+    }
+
+    .proof-lbl code {
+      font-size: 12px;
+      color: var(--ink);
+      background: var(--bg-subtle);
+      border: 1px solid var(--hairline);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .hero-demo-card {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .hero-demo-block {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .hero-demo-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--display);
+      font-size: 13px;
+      letter-spacing: 0.07em;
+      margin-bottom: 10px;
+    }
+
+    .hero-demo-label.before { color: var(--brand-red); }
+    .hero-demo-label.after { color: var(--brand-blue); }
+
+    .hero-demo-pre {
+      margin: 0;
+      background: var(--code-bg);
+      border: 1px solid var(--code-border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.6;
+      color: #e5e5e5;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .hero-demo-pre .dim { color: #737373; }
+    .hero-demo-pre .amb { color: #ffb000; }
+    .hero-demo-pre .grn { color: #00e676; font-weight: 700; }
+
+    .eyebrow-clean {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--display);
+      font-size: 13.5px;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-bottom: 18px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--brand-blue);
+      flex-shrink: 0;
+    }
+
+    .hero-lead {
+      margin: 0 0 26px;
+      font-size: 17px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+      max-width: 62ch;
+    }
+
+    .hero-lead strong {
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    .hero-lead code {
+      white-space: nowrap;
+      font-size: 0.9em;
+      background: var(--bg-elev);
+      border: 1px solid var(--hairline);
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: var(--ink);
+    }
+
+    .install-card {
+      background: var(--code-bg);
+      color: #e2e8f0;
+      border: 1px solid var(--code-border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--frame-shadow);
+    }
+
+    .install-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #222222;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .install-body {
+      padding: 12px 14px;
+      overflow-x: auto;
+    }
+
+    .install-body pre {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #f8fafc;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border: 1px solid #333333;
+      border-radius: var(--radius);
+      background: #171717;
+      color: #e2e8f0;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--brand-blue);
+      color: #ffffff;
+    }
+
+    .copy-btn.copied {
+      border-color: var(--ok);
+      color: #86efac;
+    }
+
+    .hero-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      margin-top: 20px;
+      background: var(--hairline);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .hero-meta-cell {
+      background: var(--bg-elev);
+      padding: 12px 14px;
+    }
+
+    .hero-meta-val {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .hero-meta-lbl {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    /* Weekly Shell Incident Log + Rust Spec Strip */
+    .incident-card {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--frame-shadow);
+    }
+
+    .incident-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 18px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--hairline);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .incident-stamp {
+      padding: 3px 8px;
+      border-radius: 3px;
+      border: 1px solid var(--brand-red);
+      background: var(--brand-red-tint);
+      color: var(--brand-red);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+    }
+
+    .incident-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .incident-list li {
+      display: grid;
+      grid-template-columns: 46px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--hairline);
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+    }
+
+    .incident-list li code {
+      font-size: 12px;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .incident-day {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--brand-red);
+      padding: 3px 6px;
+      text-align: center;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 3px;
+      background: var(--bg);
+    }
+
+    .rust-spec-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--hairline);
+    }
+
+    .rust-spec-cell {
+      background: var(--bg-elev);
+      padding: 12px 16px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    .rust-spec-cell strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .rust-spec-cell code {
+      font-size: 11px;
+      color: var(--brand-blue);
+    }
+
+    .card-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--hairline);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    /* Section Architecture */
+    .section {
+      padding: 72px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .section-header {
+      display: grid;
+      grid-template-columns: 136px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+      margin-bottom: 30px;
+    }
+
+    .section-idx {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand-red);
+      padding-top: 8px;
+      border-top: 2px solid var(--brand-red);
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: clamp(1.65rem, 2.8vw, 2.35rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+
+    .section-desc {
+      margin: 0;
+      color: var(--ink-muted);
+      max-width: 68ch;
+      font-size: 16px;
+    }
+
+    .section-desc code {
+      font-size: 0.9em;
+      color: var(--ink);
+      background: var(--bg-elev);
+      border: 1px solid var(--hairline);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    /* Collapser Widget */
+    .collapser-shell {
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      background: var(--card);
+      overflow: hidden;
+      box-shadow: var(--frame-shadow);
+    }
+
+    .roulette-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .roulette-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .dodged-badge {
+      padding: 3px 8px;
+      border-radius: 3px;
+      border: 1px solid var(--brand-blue);
+      background: var(--brand-blue-tint);
+      color: var(--brand-blue);
+    }
+
+    .collapser-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .ctrl-group {
+      background: var(--bg-elev);
+      padding: 16px;
+      transition: box-shadow 0.14s ease, background 0.14s ease;
+    }
+
+    .ctrl-group.rolling {
+      box-shadow: inset 0 2px 0 var(--brand-red);
+      background: var(--card-hover);
+    }
+
+    .ctrl-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pill-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .seg-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: var(--radius);
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg);
+      color: var(--ink-muted);
+      transition: all 0.12s ease;
+    }
+
+    .seg-btn:hover {
+      border-color: var(--brand-blue);
+      color: var(--ink);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--brand-blue-deep);
+      border-color: var(--brand-blue-deep);
+      color: var(--btn-on-accent);
+    }
+
+    .seg-btn.task-btn[aria-pressed="true"] {
+      background: var(--brand-red-deep);
+      border-color: var(--brand-red-deep);
+      color: var(--btn-on-accent);
+    }
+
+    .collapser-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1px;
+      background: var(--hairline);
+    }
+
+    .stage-pane {
+      background: var(--card);
+      padding: 20px;
+      min-width: 0;
+    }
+
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .pane-head.before {
+      color: var(--brand-red);
+    }
+
+    .pane-head.after {
+      color: var(--brand-blue);
+    }
+
+    .cmd-box {
+      background: var(--code-bg);
+      color: #f8fafc;
+      border: 1px solid var(--code-border);
+      border-radius: var(--radius);
+      padding: 14px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .cmd-box .env {
+      color: #ffb000;
+    }
+
+    .cmd-box .flag {
+      color: #00e676;
+      white-space: nowrap;
+    }
+
+    .cmd-box .bin {
+      color: #00e676;
+      font-weight: 700;
+    }
+
+    .cmd-box .cbash-b {
+      color: #ffb000;
+      font-weight: 700;
+    }
+
+    .collapser-foot {
+      padding: 16px 20px;
+      background: var(--bg-elev);
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .foot-facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .foot-facts code {
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+
+    .dry-run-panel {
+      display: none;
+      padding: 16px 20px;
+      border-top: 1px solid var(--hairline);
+      background: var(--code-bg);
+    }
+
+    .dry-run-panel.open {
+      display: block;
+    }
+
+    .dry-run-panel pre {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Fatigue Checker */
+    .fatigue-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .symptom-list {
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--card);
+      box-shadow: var(--frame-shadow);
+    }
+
+    .symptom-item {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: start;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--hairline);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .symptom-item:last-child {
+      border-bottom: none;
+    }
+
+    .symptom-item:hover {
+      background: var(--card-hover);
+    }
+
+    .symptom-item input {
+      margin: 3px 0 0;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--brand-red-deep);
+      cursor: pointer;
+    }
+
+    .symptom-text {
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .symptom-text code {
+      font-size: 12.5px;
+      color: var(--brand-blue);
+    }
+
+    .symptom-pts {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      padding: 2px 6px;
+      border: 1px solid var(--hairline);
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .slider-card {
+      background: var(--card);
+      border: 1px solid var(--hairline-strong);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .slider-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .slider-val {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--brand-blue);
+    }
+
+    .slider-card input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--brand-blue-deep);
+      cursor: pointer;
+    }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-faint);
+    }
+
+    .diagnosis-card {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--frame-shadow);
+    }
+
+    .score-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .score-num {
+      font-family: var(--mono);
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .score-max {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .meter-track {
+      height: 10px;
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--brand-blue), var(--brand-red));
+      transition: width 0.2s ease;
+    }
+
+    .diag-tier {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0 0 6px;
+      letter-spacing: -0.02em;
+    }
+
+    .diag-body {
+      margin: 0 0 12px;
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    .diag-rx {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--brand-blue);
+      background: var(--brand-blue-tint);
+      border: 1px solid var(--brand-blue);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      margin-bottom: 14px;
+      word-break: break-word;
+    }
+
+    .share-preview {
+      background: var(--code-bg);
+      border: 1px solid var(--code-border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin-bottom: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .diag-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Rosetta Stone Matrix */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .matrix-block {
+      margin-bottom: 28px;
+    }
+
+    .matrix-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .matrix-block[hidden] {
+      display: none;
+    }
+
+    .matrix-title {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin: 0 0 10px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      background: var(--card);
+      box-shadow: var(--frame-shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 10px 11px;
+      border-bottom: 1px solid var(--hairline);
+      vertical-align: top;
+    }
+
+    th {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      background: var(--bg-subtle);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    td code {
+      font-size: 11.5px;
+      color: var(--brand-blue);
+    }
+
+    tr.highlight-row td {
+      background: var(--brand-red-tint);
+    }
+
+    tr.highlight-row td:first-child code {
+      color: var(--brand-red);
+      font-weight: 700;
+    }
+
+    /* Security & Exit Codes Split */
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+
+    .spec-card {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 22px;
+      min-width: 0;
+      box-shadow: var(--frame-shadow);
+    }
+
+    .spec-card h3 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .spec-card p {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    .kv-list {
+      margin: 0 0 18px;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .kv-list li {
+      display: grid;
+      grid-template-columns: 140px minmax(0, 1fr);
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--hairline);
+      font-size: 13px;
+    }
+
+    .kv-key {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .kv-val {
+      color: var(--ink-muted);
+    }
+
+    /* Open Source Banner */
+    .oss-banner {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+      gap: 28px;
+      align-items: center;
+      padding: 28px;
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      box-shadow: var(--frame-shadow);
+    }
+
+    .oss-banner h3 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .oss-banner p {
+      margin: 0 0 16px;
+      color: var(--ink-muted);
+      font-size: 15px;
+    }
+
+    .oss-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Footer */
+    footer {
+      padding: 30px 0 44px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .footer-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 960px) {
+      .hero-grid,
+      .collapser-controls,
+      .collapser-stage,
+      .fatigue-grid,
+      .split-grid,
+      .oss-banner {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .section-header {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      .section-idx {
+        width: fit-content;
+        padding-top: 4px;
+      }
+
+      .proof-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .wrap {
+        padding: 0 16px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .hero {
+        padding: 28px 0 32px;
+      }
+
+      .proof-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .rust-spec-strip,
+      .slider-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .kv-list li {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+      }
+
+      .section {
+        padding: 40px 0;
+      }
+
+      .oss-banner {
+        padding: 20px;
+      }
+    }
+
+    /* CBASH Terminal custom display typeface (single weight 400, disable faux bold) */
+    .dispatch-bar,
+    .spec-pill,
+    .tag,
+    h1,
+    h2,
+    .spec-card h3,
+    .oss-banner h3,
+    .proof-val,
+    .section-idx,
+    .incident-head,
+    .incident-stamp,
+    .incident-day,
+    .roulette-meta,
+    .dodged-badge,
+    .ctrl-label,
+    .pane-head,
+    .card-kicker,
+    .score-num,
+    .diag-tier,
+    .slider-val,
+    .matrix-title,
+    th {
+      font-family: var(--display);
+      font-weight: 400;
+      font-synthesis: none;
+    }
+
+    .dispatch-bar {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+    }
+
+    .spec-pill {
+      font-size: 12.5px;
+      letter-spacing: 0.08em;
+      padding: 4px 8px;
+    }
+
+    .tag {
+      font-size: 12.5px;
+      letter-spacing: 0.06em;
+      padding: 5px 10px;
+    }
+
+    h1 {
+      font-size: clamp(2.35rem, 4.4vw, 3.85rem);
+      line-height: 1.08;
+      letter-spacing: 0.015em;
+    }
+
+    .proof-val {
+      font-size: 17px;
+      letter-spacing: 0.05em;
+    }
+
+    .section-idx {
+      font-size: 14px;
+      letter-spacing: 0.07em;
+    }
+
+    h2 {
+      font-size: clamp(1.75rem, 3vw, 2.55rem);
+      line-height: 1.12;
+      letter-spacing: 0.02em;
+    }
+
+    .spec-card h3,
+    .oss-banner h3 {
+      font-size: 24px;
+      line-height: 1.16;
+      letter-spacing: 0.02em;
+    }
+
+    .incident-head,
+    .roulette-meta,
+    .ctrl-label,
+    .pane-head,
+    .card-kicker,
+    .matrix-title {
+      font-size: 13px;
+      letter-spacing: 0.07em;
+    }
+
+    .incident-day {
+      font-size: 13px;
+      letter-spacing: 0.06em;
+    }
+
+    .incident-stamp,
+    .dodged-badge {
+      font-size: 12px;
+      letter-spacing: 0.06em;
+    }
+
+    .score-num {
+      font-size: 48px;
+      letter-spacing: 0.02em;
+    }
+
+    .diag-tier {
+      font-size: 22px;
+      letter-spacing: 0.02em;
+    }
+
+    .slider-val {
+      font-size: 18px;
+    }
+
+    th {
+      font-size: 12.5px;
+      letter-spacing: 0.06em;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand-link" href="#top" aria-label="CBASH home">
+        <svg class="nav-logo" viewBox="0 0 1303 349" role="img" aria-label="CBASH logo">
+          <path fill="currentColor" fill-rule="evenodd" d="M51 0 L0 52 L0 296 L52 348 L177 348 L227 297 L227 245 L177 245 L176 273 L153 297 L76 296 L51 270 L51 78 L77 52 L153 52 L176 76 L176 104 L227 104 L227 51 L177 0 Z M263 0 L263 348 L444 348 L495 296 L495 205 L466 176 L495 146 L495 50 L446 0 Z M313 53 L418 52 L443 77 L443 120 L419 145 L314 145 Z M313 200 L418 199 L443 224 L443 271 L419 296 L314 296 Z M625 0 L625 23 L535 114 L535 348 L585 348 L586 247 L714 247 L714 347 L764 348 L765 113 L675 23 L675 0 Z M585 136 L650 70 L715 136 L715 195 L586 196 Z M854 0 L802 53 L802 144 L854 197 L953 197 L977 221 L977 272 L953 297 L878 297 L854 273 L853 245 L803 245 L803 296 L854 348 L976 348 L1027 296 L1027 197 L976 145 L878 145 L854 121 L854 76 L877 52 L953 52 L977 76 L977 104 L1027 104 L1027 52 L976 0 Z M1063 0 L1063 348 L1113 347 L1114 197 L1252 197 L1253 348 L1302 348 L1302 0 L1253 0 L1252 146 L1114 145 L1113 1 Z" />
+        </svg>
+        <span class="spec-pill">CBASH-1</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary sections">
+        <a href="#collapser">Collapser</a>
+        <a href="#fatigue">Diagnose</a>
+        <a href="#matrix">Matrix</a>
+        <a href="#security">Contract</a>
+        <a href="#open-source">Open Source</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="themeToggle" class="btn btn-sm" type="button" aria-pressed="false">
+          Black
+        </button>
+        <a class="btn btn-primary btn-sm" href="https://github.com/ricfulop/cbash" target="_blank" rel="noopener noreferrer">
+          Star on GitHub
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow-clean">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>100% OPEN SOURCE (MIT) / SUPER FAST / WRITTEN IN RUST</span>
+          </div>
+
+          <h1><span class="accent-blue">One CLI</span> for every AI model, account, and <span class="accent-red">GPU</span>.</h1>
+
+          <p class="hero-lead">
+            <code>cbash</code> puts one super fast, 100% open source Rust command in front of Claude, Codex, Gemini, Grok, free open models, and 9 GPU clusters. Tired of memorizing different flags and logging out to switch between personal, <code>.edu</code>, and work accounts? <strong>You are not alone.</strong>
+          </p>
+
+          <div class="install-card">
+            <div class="install-head">
+              <span>Install from source (Rust 1.78+, thin LTO, stripped)</span>
+              <button class="copy-btn" type="button" data-copy-target="installCmd">Copy</button>
+            </div>
+            <div class="install-body">
+              <pre id="installCmd">git clone https://github.com/ricfulop/cbash.git
+cd cbash &amp;&amp; cargo install --path . &amp;&amp; cbash init</pre>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;">
+            <a class="btn btn-primary" href="#collapser">Try Live Collapser</a>
+            <a class="btn" href="#fatigue">Take Sanity Test</a>
+            <a class="btn" href="https://github.com/ricfulop/cbash/blob/main/spec/CBASH-1.md" target="_blank" rel="noopener noreferrer">CBASH-1 Spec</a>
+          </div>
+        </div>
+
+        <aside class="hero-demo-card" aria-label="Before and after cbash side-by-side example">
+          <div class="hero-demo-block">
+            <div class="hero-demo-label before">
+              <span>WITHOUT CBASH</span>
+              <span>DIFFERENT FLAGS + LOGOUTS</span>
+            </div>
+            <pre class="hero-demo-pre"><span class="amb">CLAUDE_CONFIG_DIR=~/.work</span> claude -p --output-format stream-json "Review diff"
+<span class="amb">CODEX_HOME=~/.work</span> codex exec --json --sandbox read-only "Review diff"
+<span class="amb">GEMINI_CLI_HOME=~/.edu</span> gemini -p --approval-mode default "Review diff"
+srun --partition=gpu --gres=gpu:a100:1 python train.py</pre>
+          </div>
+
+          <div class="hero-demo-block">
+            <div class="hero-demo-label after">
+              <span>WITH CBASH</span>
+              <span>ONE COMMAND / ZERO LOGOUTS</span>
+            </div>
+            <pre class="hero-demo-pre">git diff | <span class="grn">cbash</span> run <span class="grn">-P</span> claude-work      "Review diff"
+git diff | <span class="grn">cbash</span> run <span class="grn">-P</span> claude-edu       "Review diff"
+git diff | <span class="grn">cbash</span> run <span class="grn">-P</span> codex-work       "Review diff"
+git diff | <span class="grn">cbash</span> run <span class="grn">-P</span> free-huggingface "Review diff"
+<span class="grn">cbash</span> compute run <span class="grn">-C</span> slurm-lab -- python train.py</pre>
+          </div>
+
+          <div class="rust-spec-strip" aria-label="Verified Rust build specifications">
+            <div class="rust-spec-cell">
+              <strong>Connect editors once</strong>
+              <code>cbash capabilities --json</code> exposes every CLI, free model, and cluster.
+            </div>
+            <div class="rust-spec-cell">
+              <strong>Super fast Rust binary</strong>
+              <code>opt-level = 3</code>, thin LTO, stripped symbols. Zero daemon or runtime boot.
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <div class="proof-ribbon" aria-label="What cbash does">
+      <div class="wrap">
+        <div class="proof-grid">
+          <div class="proof-cell">
+            <div class="proof-val blue">01 / ONE GRAMMAR</div>
+            <div class="proof-lbl">Use the exact same <code>-P</code>, <code>-m</code>, <code>-f ndjson</code>, and <code>--permission readonly</code> flags across 11 AI backends.</div>
+          </div>
+          <div class="proof-cell">
+            <div class="proof-val red">02 / ZERO LOGOUTS</div>
+            <div class="proof-lbl">Keep personal, <code>.edu</code>, business, and free accounts signed in side by side with isolated config dirs and exit-12 failover.</div>
+          </div>
+          <div class="proof-cell">
+            <div class="proof-val blue">03 / FREE MODELS + 9 GPUS</div>
+            <div class="proof-lbl">Built-in <code>cbash free</code> open models (Open Research, Hugging Face, OpenRouter, Ollama) plus <code>cbash compute</code> for Slurm, Modal, Ray, K8s, and HF Jobs.</div>
+          </div>
+          <div class="proof-cell">
+            <div class="proof-val">04 / ENCRYPTED VAULT</div>
+            <div class="proof-lbl">Store keys locally in <code>cbash vault</code> with Argon2id + XChaCha20-Poly1305 and 0 ms overhead on normal runs. 100% open source (MIT).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section id="collapser" class="section">
+      <div class="wrap">
+        <div class="section-header">
+          <div class="section-idx">01 / LIVE</div>
+          <div>
+            <h2>Live Command Collapser</h2>
+            <p class="section-desc">
+              Pick any provider, isolated account tier, and task, or spin Flag Roulette to roll random terminal chaos. Watch vendor flags and environment variables collapse into one POSIX command backed by <code>src/providers.rs</code> and <code>src/compute.rs</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="collapser-shell">
+          <div class="roulette-bar">
+            <div class="roulette-meta">
+              <span>Flag Roulette Engine</span>
+              <span class="dodged-badge" id="flagsDodgedBadge">FLAGS DODGED: 3</span>
+            </div>
+            <button class="btn btn-crimson btn-sm" type="button" id="spinRouletteBtn">
+              Spin Flag Roulette
+            </button>
+          </div>
+
+          <div class="collapser-controls">
+            <div class="ctrl-group" id="ctrlProvider">
+              <div class="ctrl-label">
+                <span>1. Provider</span>
+                <span id="providerKindBadge">AI CLI</span>
+              </div>
+              <div class="pill-grid" id="providerPills">
+                <button class="seg-btn" type="button" data-provider="claude" aria-pressed="true">claude</button>
+                <button class="seg-btn" type="button" data-provider="codex" aria-pressed="false">codex</button>
+                <button class="seg-btn" type="button" data-provider="gemini" aria-pressed="false">gemini</button>
+                <button class="seg-btn" type="button" data-provider="opencode" aria-pressed="false">opencode</button>
+                <button class="seg-btn" type="button" data-provider="huggingface" aria-pressed="false">huggingface</button>
+                <button class="seg-btn" type="button" data-provider="slurm" aria-pressed="false">slurm</button>
+                <button class="seg-btn" type="button" data-provider="modal" aria-pressed="false">modal</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group" id="ctrlAccount">
+              <div class="ctrl-label">
+                <span>2. Account tier</span>
+                <span id="accountBadge">isolated dir</span>
+              </div>
+              <div class="pill-grid" id="accountPills">
+                <button class="seg-btn" type="button" data-account="personal" aria-pressed="false">personal</button>
+                <button class="seg-btn" type="button" data-account="edu" aria-pressed="true">edu</button>
+                <button class="seg-btn" type="button" data-account="work" aria-pressed="false">work</button>
+                <button class="seg-btn" type="button" data-account="free" aria-pressed="false">free</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group" id="ctrlTask">
+              <div class="ctrl-label">
+                <span>3. Task</span>
+                <span id="taskBadge">stdin pipe</span>
+              </div>
+              <div class="pill-grid" id="taskPills">
+                <button class="seg-btn task-btn" type="button" data-task="review" aria-pressed="true">Review diff</button>
+                <button class="seg-btn task-btn" type="button" data-task="ndjson" aria-pressed="false">Stream NDJSON</button>
+                <button class="seg-btn task-btn" type="button" data-task="readonly" aria-pressed="false">Read-only audit</button>
+                <button class="seg-btn task-btn" type="button" data-task="gpu" aria-pressed="false">Run GPU job</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="collapser-stage">
+            <div class="stage-pane">
+              <div class="pane-head before">
+                <span>Without cbash (vendor syntax + manual auth state)</span>
+                <span id="beforeCharCount">0 chars</span>
+              </div>
+              <div class="cmd-box" id="beforeCmd"></div>
+            </div>
+
+            <div class="stage-pane">
+              <div class="pane-head after">
+                <span>With cbash (uniform POSIX contract)</span>
+                <button class="copy-btn" type="button" id="copyAfterBtn">Copy command</button>
+              </div>
+              <div class="cmd-box" id="afterCmd"></div>
+            </div>
+          </div>
+
+          <div class="collapser-foot">
+            <div class="foot-facts" id="collapserFacts"></div>
+            <button class="btn btn-sm" type="button" id="dryRunToggle" aria-expanded="false">
+              Inspect --dry-run output
+            </button>
+          </div>
+
+          <div class="dry-run-panel" id="dryRunPanel">
+            <pre id="dryRunJson"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="fatigue" class="section">
+      <div class="wrap">
+        <div class="section-header">
+          <div class="section-idx">02 / DIAGNOSE</div>
+          <div>
+            <h2>Multi-CLI Fatigue Symptom Checker</h2>
+            <p class="section-desc">
+              Check every workaround living in your dotfiles or shell history, dial in your account and cluster counts, and share your diagnosis on X.
+            </p>
+          </div>
+        </div>
+
+        <div class="fatigue-grid">
+          <div>
+            <div class="symptom-list" id="symptomList">
+              <label class="symptom-item">
+                <input type="checkbox" value="15" data-short="typed --output-format stream-json into codex" checked />
+                <span class="symptom-text">You typed <code>--output-format stream-json</code> into <code>codex exec</code> and wondered why nothing streamed.</span>
+                <span class="symptom-pts">+15</span>
+              </label>
+              <label class="symptom-item">
+                <input type="checkbox" value="15" data-short="logged out of personal Claude to burn .edu credits" checked />
+                <span class="symptom-text">You logged out of your personal Claude account to use your <code>.edu</code> credits, then forgot to switch back before work.</span>
+                <span class="symptom-pts">+15</span>
+              </label>
+              <label class="symptom-item">
+                <input type="checkbox" value="15" data-short="four numbered API keys in ~/.zshrc" />
+                <span class="symptom-text">Running <code>grep</code> on your <code>~/.zshrc</code> reveals four <code>OPENAI_API_KEY_*</code> exports with numbers at the end.</span>
+                <span class="symptom-pts">+15</span>
+              </label>
+              <label class="symptom-item">
+                <input type="checkbox" value="15" data-short="scraped stderr strings for rate limits" />
+                <span class="symptom-text">Your automation script scraped vendor stderr text for "rate limit" and broke when a CLI reworded one error line.</span>
+                <span class="symptom-pts">+15</span>
+              </label>
+              <label class="symptom-item">
+                <input type="checkbox" value="10" data-short="passed --sandbox read-only to gemini" />
+                <span class="symptom-text">You wanted a safe read-only audit, passed <code>--sandbox read-only</code> to <code>gemini</code>, and hit an unknown flag error.</span>
+                <span class="symptom-pts">+10</span>
+              </label>
+              <label class="symptom-item">
+                <input type="checkbox" value="10" data-short="plaintext tokens inside dotfiles" />
+                <span class="symptom-text">You stored a Hugging Face or OpenRouter key in plaintext inside a config file and had to rotate tokens on a Friday.</span>
+                <span class="symptom-pts">+10</span>
+              </label>
+              <label class="symptom-item">
+                <input type="checkbox" value="10" data-short="mixed up Modal --env, Slurm --gres, and HF --flavor" />
+                <span class="symptom-text">You burned twenty minutes checking whether Modal takes <code>--env</code>, Slurm takes <code>--gres</code>, or HF Jobs takes <code>--flavor</code>.</span>
+                <span class="symptom-pts">+10</span>
+              </label>
+              <label class="symptom-item">
+                <input type="checkbox" value="10" data-short="waited on an interpreted wrapper just to print --help" />
+                <span class="symptom-text">Your wrapper CLI boots an interpreted Node or Python runtime just to print <code>--help</code> before making one network call.</span>
+                <span class="symptom-pts">+10</span>
+              </label>
+            </div>
+
+            <div class="slider-grid">
+              <div class="slider-card">
+                <div class="slider-top">
+                  <label for="acctSlider">AI accounts juggled</label>
+                  <span class="slider-val" id="acctVal">4</span>
+                </div>
+                <input type="range" id="acctSlider" min="1" max="10" value="4" />
+                <div class="slider-scale"><span>1 account</span><span>+3 pts / extra</span><span>10 accounts</span></div>
+              </div>
+
+              <div class="slider-card">
+                <div class="slider-top">
+                  <label for="computeSlider">Compute backends touched</label>
+                  <span class="slider-val" id="computeVal">3</span>
+                </div>
+                <input type="range" id="computeSlider" min="0" max="9" value="3" />
+                <div class="slider-scale"><span>0 clusters</span><span>+3 pts / backend</span><span>9 backends</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="diagnosis-card" aria-live="polite">
+            <div class="card-kicker">
+              <span>Live diagnosis</span>
+              <span id="checkedCount">2 / 8 symptoms</span>
+            </div>
+
+            <div class="score-row">
+              <span class="score-num" id="fatigueScore">48</span>
+              <span class="score-max">/ 154 fatigue index</span>
+            </div>
+
+            <div class="meter-track">
+              <div class="meter-fill" id="fatigueMeter"></div>
+            </div>
+
+            <h3 class="diag-tier" id="diagTitle">Chronic Profile Whiplash</h3>
+            <p class="diag-body" id="diagDesc"></p>
+            <div class="diag-rx" id="diagRx"></div>
+
+            <div class="share-preview" id="sharePreview"></div>
+
+            <div class="diag-actions">
+              <button class="btn btn-primary btn-sm" type="button" id="copyDiagBtn">Copy diagnosis</button>
+              <a class="btn btn-crimson btn-sm" id="postToXBtn" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer">Post to X</a>
+              <button class="btn btn-sm" type="button" id="resetDiagBtn">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="matrix" class="section">
+      <div class="wrap">
+        <div class="section-header">
+          <div class="section-idx">03 / ROSETTA</div>
+          <div>
+            <h2>The Rosetta Stone Matrix</h2>
+            <p class="section-desc">
+              Every flag translation across 11 AI backends, 4 built-in free open-model endpoints, and 9 compute backends in one reference view.
+            </p>
+          </div>
+        </div>
+
+        <div class="filter-bar" role="tablist" aria-label="Filter reference tables">
+          <button class="seg-btn" type="button" data-matrix-filter="all" aria-pressed="true">All tables</button>
+          <button class="seg-btn" type="button" data-matrix-filter="clis" aria-pressed="false">11 AI backends</button>
+          <button class="seg-btn" type="button" data-matrix-filter="free" aria-pressed="false">4 Free open models</button>
+          <button class="seg-btn" type="button" data-matrix-filter="compute" aria-pressed="false">9 Compute backends</button>
+        </div>
+
+        <div class="matrix-block" data-matrix-group="clis">
+          <h3 class="matrix-title">11 AI Backends (claude, codex, gemini, opencode, grok, ollama, local, posix, open-research, huggingface, openrouter)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Concept</th>
+                  <th>cbash (CBASH-1)</th>
+                  <th>claude</th>
+                  <th>codex</th>
+                  <th>gemini</th>
+                  <th>opencode</th>
+                  <th>HTTP free routers (3)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>One-shot prompt</td>
+                  <td><code>cbash run "&lt;prompt&gt;"</code></td>
+                  <td><code>claude -p "&lt;prompt&gt;"</code></td>
+                  <td><code>codex exec -- "&lt;prompt&gt;"</code></td>
+                  <td><code>gemini -p "&lt;prompt&gt;"</code></td>
+                  <td><code>opencode run "&lt;prompt&gt;"</code></td>
+                  <td><code>POST /v1/chat/completions</code></td>
+                </tr>
+                <tr>
+                  <td>Model select</td>
+                  <td><code>-m &lt;id&gt;</code></td>
+                  <td><code>--model &lt;id&gt;</code></td>
+                  <td><code>-m &lt;id&gt;</code></td>
+                  <td><code>-m &lt;id&gt;</code></td>
+                  <td><code>-m &lt;id&gt;</code></td>
+                  <td><code>"model": "&lt;id&gt;"</code></td>
+                </tr>
+                <tr>
+                  <td>Structured stream</td>
+                  <td><code>-f ndjson</code></td>
+                  <td><code>--output-format stream-json --verbose</code></td>
+                  <td><code>--json</code></td>
+                  <td><code>--output-format stream-json</code></td>
+                  <td><code>--format json</code></td>
+                  <td>Wrapped in <code>cbash/v1</code></td>
+                </tr>
+                <tr>
+                  <td>Read-only policy</td>
+                  <td><code>--permission readonly</code></td>
+                  <td><code>--permission-mode plan</code></td>
+                  <td><code>--sandbox read-only</code></td>
+                  <td><code>--approval-mode default</code></td>
+                  <td>Exit <code>13</code> (fail-closed)</td>
+                  <td>Exit <code>13</code> (fail-closed)</td>
+                </tr>
+                <tr>
+                  <td>Account isolation</td>
+                  <td><code>-P &lt;profile&gt;</code></td>
+                  <td><code>CLAUDE_CONFIG_DIR</code></td>
+                  <td><code>CODEX_HOME</code></td>
+                  <td><code>GEMINI_CLI_HOME</code></td>
+                  <td><code>XDG_CONFIG_HOME</code> + <code>XDG_DATA_HOME</code></td>
+                  <td><code>api_key_env</code> or <code>vault:&lt;KEY&gt;</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="matrix-block" data-matrix-group="free">
+          <h3 class="matrix-title">4 Built-in Free Open-Model Endpoints (cbash free)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Catalog Entry</th>
+                  <th>Provider</th>
+                  <th>Default Model</th>
+                  <th>Auth Env Var</th>
+                  <th>Ready Profile from cbash init</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>open-research-deepseek</code></td>
+                  <td><code>open-research</code></td>
+                  <td><code>deepseek-ai/DeepSeek-R1</code></td>
+                  <td><code>OPEN_RESEARCH_API_KEY</code></td>
+                  <td><code>cbash run -P free-open-research "..."</code></td>
+                </tr>
+                <tr>
+                  <td><code>hf-qwen-coder</code></td>
+                  <td><code>huggingface</code></td>
+                  <td><code>Qwen/Qwen2.5-Coder-32B-Instruct</code></td>
+                  <td><code>HF_TOKEN</code></td>
+                  <td><code>cbash run -P free-huggingface "..."</code></td>
+                </tr>
+                <tr>
+                  <td><code>openrouter-free</code></td>
+                  <td><code>openrouter</code></td>
+                  <td><code>openrouter/free</code></td>
+                  <td><code>OPENROUTER_API_KEY</code></td>
+                  <td><code>cbash run -P free-openrouter "..."</code></td>
+                </tr>
+                <tr>
+                  <td><code>ollama-local</code></td>
+                  <td><code>ollama</code></td>
+                  <td><code>llama3.2</code> / <code>qwen2.5-coder:32b</code></td>
+                  <td>None (<code>OLLAMA_HOST</code>)</td>
+                  <td>Zero-cost local binary on <code>127.0.0.1:11434</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="matrix-block" data-matrix-group="compute">
+          <h3 class="matrix-title">9 Compute and Sandbox Backends (cbash compute)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Backend</th>
+                  <th>Category</th>
+                  <th>CLI or Transport</th>
+                  <th>Auth and Isolation</th>
+                  <th>Dry-Run Translation Example</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>modal</code></td>
+                  <td>Serverless</td>
+                  <td><code>modal run</code></td>
+                  <td><code>MODAL_PROFILE</code>, <code>MODAL_TOKEN_ID</code>, <code>MODAL_TOKEN_SECRET</code></td>
+                  <td><code>cbash compute run -C modal-dev --dry-run -- python train.py</code></td>
+                </tr>
+                <tr>
+                  <td><code>tinker</code></td>
+                  <td>Training</td>
+                  <td><code>tinker run</code></td>
+                  <td><code>TINKER_API_KEY</code>, <code>TINKER_BASE_URL</code></td>
+                  <td><code>cbash compute run -C tinker-lab --dry-run -- python rl.py</code></td>
+                </tr>
+                <tr>
+                  <td><code>hf-jobs</code></td>
+                  <td>Serverless</td>
+                  <td><code>hf jobs run</code></td>
+                  <td><code>HF_TOKEN</code> via <code>secret_ref</code> / <code>secret_env</code></td>
+                  <td><code>cbash compute run -C hf-a10g --dry-run -- python eval.py</code></td>
+                </tr>
+                <tr>
+                  <td><code>open-research</code></td>
+                  <td>Cluster</td>
+                  <td>Open Research HTTP API</td>
+                  <td><code>OPEN_RESEARCH_API_KEY</code>, <code>OPEN_RESEARCH_COMPUTE_URL</code></td>
+                  <td><code>cbash compute run -C or-cluster --dry-run -- python run.py</code></td>
+                </tr>
+                <tr>
+                  <td><code>kubernetes</code></td>
+                  <td>Cluster</td>
+                  <td><code>kubectl run</code></td>
+                  <td><code>KUBECONFIG</code>, <code>--context</code>, <code>--namespace</code></td>
+                  <td><code>cbash compute run -C k8s-gpu --dry-run -- python job.py</code></td>
+                </tr>
+                <tr>
+                  <td><code>vercel-sandbox</code></td>
+                  <td>Sandbox</td>
+                  <td><code>vercel sandbox exec</code></td>
+                  <td><code>VERCEL_TOKEN</code>, <code>VERCEL_ORG_ID</code>, <code>VERCEL_PROJECT_ID</code></td>
+                  <td><code>cbash compute run -C vercel-dev --dry-run -- npm test</code></td>
+                </tr>
+                <tr>
+                  <td><code>prime-intellect</code></td>
+                  <td>Sandbox</td>
+                  <td><code>prime pods exec</code></td>
+                  <td><code>PRIME_API_KEY</code></td>
+                  <td><code>cbash compute run -C prime-rl --dry-run -- python train.py</code></td>
+                </tr>
+                <tr>
+                  <td><code>slurm</code></td>
+                  <td>Cluster</td>
+                  <td><code>srun</code> / <code>sbatch</code></td>
+                  <td><code>--partition</code>, <code>--account</code>, <code>--gres gpu:&lt;spec&gt;</code></td>
+                  <td><code>cbash compute run -C slurm-mit --dry-run -- python train.py</code></td>
+                </tr>
+                <tr>
+                  <td><code>ray</code></td>
+                  <td>Cluster</td>
+                  <td><code>ray job submit</code></td>
+                  <td><code>RAY_ADDRESS</code></td>
+                  <td><code>cbash compute run -C ray-cluster --dry-run -- python worker.py</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="security" class="section">
+      <div class="wrap">
+        <div class="section-header">
+          <div class="section-idx">04 / CONTRACT</div>
+          <div>
+            <h2>Encrypted Local Vault and Semantic Exit Codes</h2>
+            <p class="section-desc">
+              Keep keys out of dotfiles without paying a KDF tax on normal CLI invocations, and branch failover logic on exit codes instead of parsing stderr text.
+            </p>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <article class="spec-card">
+            <h3>Argon2id + XChaCha20-Poly1305 Vault</h3>
+            <p>
+              <code>cbash vault</code> encrypts API tokens inside <code>vault.json</code> beside <code>config.toml</code>. Normal commands never open the vault unless a profile sets <code>vault:&lt;KEY&gt;</code>.
+            </p>
+
+            <ul class="kv-list">
+              <li>
+                <span class="kv-key">KDF</span>
+                <span class="kv-val">Argon2id (<code>v0x13</code>): <code>64 MiB</code> memory, <code>3</code> iterations, <code>4</code> lanes, 16-byte <code>OsRng</code> salt</span>
+              </li>
+              <li>
+                <span class="kv-key">AEAD cipher</span>
+                <span class="kv-val"><code>XChaCha20-Poly1305</code> with 256-bit key and 192-bit random nonce per save</span>
+              </li>
+              <li>
+                <span class="kv-key">Tamper check</span>
+                <span class="kv-val">Header metadata is bound via AAD; Poly1305 authenticates both ciphertext and header. Any 1-bit edit fails with exit <code>11</code>.</span>
+              </li>
+              <li>
+                <span class="kv-key">Memory &amp; I/O</span>
+                <span class="kv-val"><code>zeroize::Zeroizing</code> wipes keys on drop. Atomic temp rename with <code>0600</code> Unix mode.</span>
+              </li>
+              <li>
+                <span class="kv-key">Normal-run tax</span>
+                <span class="kv-val"><code>0 ms</code> KDF cost when executing subscription CLIs or env-var profiles.</span>
+              </li>
+            </ul>
+
+            <div class="cmd-box">
+<span class="bin">cbash</span> vault init
+<span class="bin">cbash</span> vault set HF_TOKEN <span class="flag">--from-env</span> HF_TOKEN
+<span class="bin">cbash</span> profile add hf-vault <span class="flag">--provider</span> huggingface <span class="flag">--secret-ref</span> vault:HF_TOKEN
+<span class="bin">cbash</span> run <span class="flag">-P</span> hf-vault <span class="flag">--dry-run</span> "Verify redaction"</div>
+          </article>
+
+          <article class="spec-card">
+            <h3>Semantic POSIX Exit Codes (Failover on 12)</h3>
+            <p>
+              Orchestrators and shell scripts branch deterministically on numeric exit status. When account quota runs out, exit <code>12</code> triggers clean failover to your next profile or free endpoint.
+            </p>
+
+            <div class="table-wrap" style="margin-bottom: 16px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Constant</th>
+                    <th>Orchestrator Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>0</code></td><td><code>OK</code></td><td>Consume stdout</td></tr>
+                  <tr><td><code>2</code></td><td><code>USAGE_ERROR</code></td><td>Fix flags or config; do not retry</td></tr>
+                  <tr><td><code>10</code></td><td><code>PROVIDER_NOT_FOUND</code></td><td>Run <code>cbash doctor</code> or pick another provider</td></tr>
+                  <tr><td><code>11</code></td><td><code>AUTH_ERROR</code></td><td>Re-auth profile or check vault passphrase</td></tr>
+                  <tr class="highlight-row">
+                    <td><code>12</code></td>
+                    <td><code>RATE_LIMITED</code></td>
+                    <td><strong>Fail over immediately to next <code>-P</code> profile</strong></td>
+                  </tr>
+                  <tr><td><code>13</code></td><td><code>UNSUPPORTED</code></td><td>Flag rejected fail-closed by backend</td></tr>
+                  <tr><td><code>14</code></td><td><code>CONTEXT_EXCEEDED</code></td><td>Compact input prompt and retry</td></tr>
+                  <tr><td><code>15</code></td><td><code>PERMISSION_DENIED</code></td><td>Adjust <code>--permission</code> policy</td></tr>
+                  <tr><td><code>16</code></td><td><code>TIMEOUT</code></td><td>Increase <code>--timeout</code> or retry</td></tr>
+                  <tr><td><code>17</code></td><td><code>NETWORK_ERROR</code></td><td>Retry with backoff</td></tr>
+                  <tr><td><code>130</code></td><td><code>INTERRUPTED</code></td><td>Propagate <code>SIGINT</code> cancellation</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="cmd-box">
+git diff | <span class="bin">cbash</span> run <span class="flag">-P</span> claude-work "Review diff"
+rc=$?
+if [ "$rc" -eq 12 ]; then
+  git diff | <span class="bin">cbash</span> run <span class="flag">-P</span> free-openrouter "Review diff"
+fi</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="open-source" class="section">
+      <div class="wrap">
+        <div class="section-header">
+          <div class="section-idx">05 / OPEN SOURCE</div>
+          <div>
+            <h2>100% Open Source Under MIT</h2>
+            <p class="section-desc">
+              Built in the open, compiled to a single stripped Rust binary, and verified by an executable POSIX conformance suite.
+            </p>
+          </div>
+        </div>
+
+        <div class="oss-banner">
+          <div>
+            <div class="eyebrow-row" style="margin-bottom: 12px;">
+              <span class="tag tag-blue">100% open source</span>
+              <span class="tag">MIT License</span>
+              <span class="tag">Rust 1.78+</span>
+            </div>
+            <h3>Built in the open. Built for speed.</h3>
+            <p>
+              <code>cbash</code> is 100% open source under the MIT License with zero proprietary components and zero runtime lock-in. Test your own AI CLI wrapper against the spec using <code>cbash conformance &lt;binary&gt;</code>, or add a provider driver in <code>src/providers.rs</code> and compute adapter in <code>src/compute.rs</code>.
+            </p>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="https://github.com/ricfulop/cbash" target="_blank" rel="noopener noreferrer">Browse source on GitHub</a>
+              <a class="btn" href="https://github.com/ricfulop/cbash/blob/main/spec/CBASH-1.md" target="_blank" rel="noopener noreferrer">Read CBASH-1 spec</a>
+              <a class="btn" href="https://github.com/ricfulop/cbash/blob/main/docs/vault-security.md" target="_blank" rel="noopener noreferrer">Vault security doc</a>
+              <a class="btn" href="fonts/CBASH-Terminal-Regular.ttf" download>Download CBASH Terminal font (.ttf)</a>
+            </div>
+          </div>
+
+          <div class="install-card">
+            <div class="install-head">
+              <span>Quick setup and conformance (MIT)</span>
+              <button class="copy-btn" type="button" data-copy-target="contribCmd">Copy</button>
+            </div>
+            <div class="install-body">
+              <pre id="contribCmd">cbash init
+cbash doctor
+cbash free
+cbash conformance cbash</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <svg viewBox="0 0 1303 349" width="76" height="20" role="img" aria-label="CBASH logo" style="color:var(--ink);">
+          <path fill="currentColor" fill-rule="evenodd" d="M51 0 L0 52 L0 296 L52 348 L177 348 L227 297 L227 245 L177 245 L176 273 L153 297 L76 296 L51 270 L51 78 L77 52 L153 52 L176 76 L176 104 L227 104 L227 51 L177 0 Z M263 0 L263 348 L444 348 L495 296 L495 205 L466 176 L495 146 L495 50 L446 0 Z M313 53 L418 52 L443 77 L443 120 L419 145 L314 145 Z M313 200 L418 199 L443 224 L443 271 L419 296 L314 296 Z M625 0 L625 23 L535 114 L535 348 L585 348 L586 247 L714 247 L714 347 L764 348 L765 113 L675 23 L675 0 Z M585 136 L650 70 L715 136 L715 195 L586 196 Z M854 0 L802 53 L802 144 L854 197 L953 197 L977 221 L977 272 L953 297 L878 297 L854 273 L853 245 L803 245 L803 296 L854 348 L976 348 L1027 296 L1027 197 L976 145 L878 145 L854 121 L854 76 L877 52 L953 52 L977 76 L977 104 L1027 104 L1027 52 L976 0 Z M1063 0 L1063 348 L1113 347 L1114 197 L1252 197 L1253 348 L1302 348 L1302 0 L1253 0 L1252 146 L1114 145 L1113 1 Z" />
+        </svg>
+        <span><strong>cbash.ai</strong>. 100% open source MIT licensed POSIX CLI hub written in Rust.</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/ricfulop/cbash" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://github.com/ricfulop/cbash/blob/main/spec/CBASH-1.md" target="_blank" rel="noopener noreferrer">CBASH-1</a>
+        <a href="https://github.com/ricfulop/cbash/blob/main/docs/compute-and-free-inference.md" target="_blank" rel="noopener noreferrer">Compute &amp; Free Models</a>
+        <a href="https://github.com/ricfulop/cbash/blob/main/docs/vault-security.md" target="_blank" rel="noopener noreferrer">Vault</a>
+        <a href="fonts/CBASH-Terminal-Regular.ttf" download>CBASH Terminal Font</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('themeToggle');
+
+      function readStoredTheme() {
+        try {
+          return localStorage.getItem('cbash_theme');
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function writeStoredTheme(value) {
+        try {
+          localStorage.setItem('cbash_theme', value);
+        } catch (err) {
+          /* ignore restricted storage contexts */
+        }
+      }
+
+      const savedTheme = readStoredTheme();
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        root.setAttribute('data-theme', savedTheme);
+      }
+
+      function syncThemeBtn() {
+        const current = root.getAttribute('data-theme') || 'light';
+        const isDark = current === 'dark';
+        themeBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        themeBtn.textContent = isDark ? 'White' : 'Black';
+      }
+
+      syncThemeBtn();
+      themeBtn.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        writeStoredTheme(next);
+        syncThemeBtn();
+      });
+
+      function flashCopied(btn, defaultLabel) {
+        btn.textContent = 'Copied';
+        btn.classList.add('copied');
+        setTimeout(function () {
+          btn.textContent = defaultLabel;
+          btn.classList.remove('copied');
+        }, 1400);
+      }
+
+      function fallbackCopy(text, btn, defaultLabel) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+        } catch (err) {
+          /* ignore copy failure in restricted contexts */
+        }
+        document.body.removeChild(ta);
+        flashCopied(btn, defaultLabel);
+      }
+
+      function copyText(text, btn, defaultLabel) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            flashCopied(btn, defaultLabel);
+          }).catch(function () {
+            fallbackCopy(text, btn, defaultLabel);
+          });
+        } else {
+          fallbackCopy(text, btn, defaultLabel);
+        }
+      }
+
+      document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+        const label = btn.textContent;
+        btn.addEventListener('click', function () {
+          const el = document.getElementById(btn.getAttribute('data-copy-target'));
+          if (el) copyText(el.textContent.trim(), btn, label);
+        });
+      });
+
+      /* Live Command Collapser + Flag Roulette */
+      const PROVIDER_KEYS = ['claude', 'codex', 'gemini', 'opencode', 'huggingface', 'slurm', 'modal'];
+      const ACCOUNT_KEYS = ['personal', 'edu', 'work', 'free'];
+      const TASK_KEYS = ['review', 'ndjson', 'readonly', 'gpu'];
+
+      const state = {
+        provider: 'claude',
+        account: 'edu',
+        task: 'review'
+      };
+      let flagsDodged = 3;
+      let spinTimer = null;
+
+      const PROVIDERS = {
+        claude: {
+          kind: 'AI CLI',
+          envName: 'CLAUDE_CONFIG_DIR',
+          isolationPath: function (acct) { return '$HOME/.config/cbash/profiles/claude-' + acct; },
+          permissionSupport: true
+        },
+        codex: {
+          kind: 'AI CLI',
+          envName: 'CODEX_HOME',
+          isolationPath: function (acct) { return '$HOME/.config/cbash/profiles/codex-' + acct; },
+          permissionSupport: true
+        },
+        gemini: {
+          kind: 'AI CLI',
+          envName: 'GEMINI_CLI_HOME',
+          isolationPath: function (acct) { return '$HOME/.config/cbash/profiles/gemini-' + acct; },
+          permissionSupport: true
+        },
+        opencode: {
+          kind: 'AI CLI',
+          envName: 'XDG_CONFIG_HOME',
+          isolationPath: function (acct) { return '$HOME/.config/cbash/profiles/opencode-' + acct; },
+          permissionSupport: false
+        },
+        huggingface: {
+          kind: 'Free HTTP / HF Jobs',
+          envName: 'HF_TOKEN',
+          isolationPath: function () { return 'vault:[REDACTED]'; },
+          permissionSupport: false
+        },
+        slurm: {
+          kind: 'Compute cluster',
+          envName: '--account <target>',
+          isolationPath: function (acct) { return 'slurm-' + acct + ' (partition=gpu)'; },
+          permissionSupport: true
+        },
+        modal: {
+          kind: 'Serverless GPU',
+          envName: 'MODAL_PROFILE',
+          isolationPath: function (acct) { return acct + '-modal-profile'; },
+          permissionSupport: true
+        }
+      };
+
+      function esc(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function computeTranslation(p, acct, task) {
+        const meta = PROVIDERS[p];
+        const profile = (acct === 'free' && p === 'huggingface') ? 'free-huggingface' : (p + '-' + acct);
+        const dir = meta.isolationPath(acct);
+
+        if (p === 'slurm' || p === 'modal') {
+          const isSlurm = p === 'slurm';
+          const computeProf = p + '-' + acct;
+          const jobScript = task === 'review' ? 'python eval_diff.py' :
+                            task === 'ndjson' ? 'python stream_eval.py' :
+                            task === 'readonly' ? 'python audit_weights.py --readonly' :
+                            'python train.py --epochs 10';
+          const before = isSlurm
+            ? 'srun <span class="flag">--partition</span> gpu <span class="flag">--account</span> ' + esc(acct) + ' <span class="flag">--gres</span> gpu:a100:1 -- ' + esc(jobScript)
+            : '<span class="env">MODAL_PROFILE="' + esc(acct) + '-profile"</span> modal run <span class="flag">--gpu</span> a10g <span class="flag">--env</span> ' + esc(acct) + '-profile -- ' + esc(jobScript);
+          const jsonFlag = task === 'ndjson' ? ' <span class="flag">--format</span> json' : '';
+          const gpuFlag = task === 'gpu' && !isSlurm ? ' <span class="flag">--gpu</span> a10g' : '';
+          const afterPlain = 'cbash compute run -C ' + computeProf + (task === 'ndjson' ? ' --format json' : '') + (task === 'gpu' && !isSlurm ? ' --gpu a10g' : '') + ' -- ' + jobScript;
+          const afterHtml = '<span class="bin">c</span><span class="cbash-b">b</span><span class="bin">ash</span> compute run <span class="flag">-C</span> ' + esc(computeProf) + jsonFlag + gpuFlag + ' -- ' + esc(jobScript);
+          const plan = {
+            profile: computeProf,
+            backend: p,
+            account_tier: acct,
+            transport: {
+              kind: 'subprocess',
+              program: isSlurm ? 'srun' : 'modal',
+              args: isSlurm
+                ? ['--partition', 'gpu', '--account', acct, '--gres', 'gpu:a100:1', '--'].concat(jobScript.split(' '))
+                : ['run', '--gpu', 'a10g', '--env', acct + '-profile', '--'].concat(jobScript.split(' '))
+            },
+            env: isSlurm ? {} : { MODAL_PROFILE: acct + '-profile' }
+          };
+          return {
+            beforeHtml: before,
+            afterHtml: afterHtml,
+            afterPlain: afterPlain,
+            facts: [
+              'Backend: <code>' + p + '</code>',
+              'Compute profile: <code>' + computeProf + '</code>',
+              isSlurm ? 'Slurm flag: <code>--account ' + esc(acct) + '</code>' : 'Profile env: <code>MODAL_PROFILE</code>'
+            ],
+            dryRunText: JSON.stringify(plan, null, 2)
+          };
+        }
+
+        if (task === 'gpu') {
+          if (p === 'huggingface') {
+            const before = '<span class="env">HF_TOKEN="$HF_TOKEN_' + acct.toUpperCase() + '"</span> hf jobs run <span class="flag">--flavor</span> a10g-small python:3.12 -- python train.py';
+            const afterPlain = 'cbash compute run -C hf-' + acct + ' --gpu a10g-small -- python train.py';
+            const afterHtml = '<span class="bin">c</span><span class="cbash-b">b</span><span class="bin">ash</span> compute run <span class="flag">-C</span> hf-' + esc(acct) + ' <span class="flag">--gpu</span> a10g-small -- python train.py';
+            const computePlan = {
+              profile: 'hf-' + acct,
+              backend: 'hf-jobs',
+              account_tier: acct,
+              transport: {
+                kind: 'subprocess',
+                program: 'hf',
+                args: ['jobs', 'run', '--flavor', 'a10g-small', 'python:3.12', '--', 'python', 'train.py']
+              },
+              secret_ref: 'vault:[REDACTED]',
+              secret_env: 'HF_TOKEN',
+              env: {}
+            };
+            return {
+              beforeHtml: before,
+              afterHtml: afterHtml,
+              afterPlain: afterPlain,
+              facts: [
+                'Backend: <code>hf-jobs</code>',
+                'Secret ref: <code>vault:[REDACTED]</code>',
+                'Injected env: <code>HF_TOKEN</code>'
+              ],
+              dryRunText: JSON.stringify(computePlan, null, 2)
+            };
+          }
+          const before = '# ' + p + ' cannot launch GPU clusters directly; switch CLIs manually:\nsrun <span class="flag">--partition</span> gpu <span class="flag">--account</span> ' + esc(acct) + ' <span class="flag">--gres</span> gpu:a100:1 -- python train.py';
+          const afterPlain = 'cbash compute run -C slurm-' + acct + ' -- python train.py';
+          const afterHtml = '<span class="bin">c</span><span class="cbash-b">b</span><span class="bin">ash</span> compute run <span class="flag">-C</span> slurm-' + esc(acct) + ' -- python train.py';
+          const fallbackPlan = {
+            profile: 'slurm-' + acct,
+            backend: 'slurm',
+            account_tier: acct,
+            transport: {
+              kind: 'subprocess',
+              program: 'srun',
+              args: ['--partition', 'gpu', '--account', acct, '--gres', 'gpu:a100:1', '--', 'python', 'train.py']
+            },
+            env: {}
+          };
+          return {
+            beforeHtml: before,
+            afterHtml: afterHtml,
+            afterPlain: afterPlain,
+            facts: [
+              'Separation: inference uses <code>run</code>, GPUs use <code>compute run</code>',
+              'Discoverable in <code>cbash capabilities --json</code>'
+            ],
+            dryRunText: JSON.stringify(fallbackPlan, null, 2)
+          };
+        }
+
+        const promptText = task === 'review' ? 'Review diff for race conditions' :
+                           task === 'ndjson' ? 'Audit patch' : 'Inspect repo read-only';
+        const pipePrefix = task === 'review' ? 'git diff | ' : '';
+
+        let before = '';
+        let args = [];
+        let program = p;
+        let envObj = {};
+
+        if (p === 'claude') {
+          envObj.CLAUDE_CONFIG_DIR = dir;
+          if (task === 'review') args = ['-p', promptText];
+          if (task === 'ndjson') args = ['-p', promptText, '--output-format', 'stream-json', '--verbose'];
+          if (task === 'readonly') args = ['-p', promptText, '--permission-mode', 'plan'];
+          before = pipePrefix + '<span class="env">CLAUDE_CONFIG_DIR="' + esc(dir) + '"</span> claude ' + args.map(function (a) {
+            return a.startsWith('--') || a === '-p' ? '<span class="flag">' + esc(a) + '</span>' : '"' + esc(a) + '"';
+          }).join(' ');
+        } else if (p === 'codex') {
+          envObj.CODEX_HOME = dir;
+          if (task === 'review') args = ['exec', '--', promptText];
+          if (task === 'ndjson') args = ['exec', '--json', '--', promptText];
+          if (task === 'readonly') args = ['exec', '--sandbox', 'read-only', '--', promptText];
+          before = pipePrefix + '<span class="env">CODEX_HOME="' + esc(dir) + '"</span> codex exec ' +
+            (task === 'ndjson' ? '<span class="flag">--json</span> ' : '') +
+            (task === 'readonly' ? '<span class="flag">--sandbox</span> read-only ' : '') +
+            '-- "' + esc(promptText) + '"';
+        } else if (p === 'gemini') {
+          envObj.GEMINI_CLI_HOME = dir;
+          envObj.XDG_CONFIG_HOME = dir;
+          if (task === 'review') args = ['-p', promptText];
+          if (task === 'ndjson') args = ['--output-format', 'stream-json', '-p', promptText];
+          if (task === 'readonly') args = ['--approval-mode', 'default', '-p', promptText];
+          before = pipePrefix + '<span class="env">GEMINI_CLI_HOME="' + esc(dir) + '" XDG_CONFIG_HOME="' + esc(dir) + '"</span> gemini ' +
+            (task === 'ndjson' ? '<span class="flag">--output-format</span> stream-json ' : '') +
+            (task === 'readonly' ? '<span class="flag">--approval-mode</span> default ' : '') +
+            '<span class="flag">-p</span> "' + esc(promptText) + '"';
+        } else if (p === 'opencode') {
+          envObj.XDG_CONFIG_HOME = dir;
+          envObj.XDG_DATA_HOME = dir + '/data';
+          if (task === 'review') args = ['run', promptText];
+          if (task === 'ndjson') args = ['run', '--format', 'json', promptText];
+          if (task === 'readonly') {
+            args = ['run', promptText];
+            before = '# opencode lacks a CLI permission-mode flag; raw scripts drop your sandbox silently!\n<span class="env">XDG_CONFIG_HOME="' + esc(dir) + '" XDG_DATA_HOME="' + esc(dir) + '/data"</span> opencode run "' + esc(promptText) + '"';
+          } else {
+            before = pipePrefix + '<span class="env">XDG_CONFIG_HOME="' + esc(dir) + '" XDG_DATA_HOME="' + esc(dir) + '/data"</span> opencode run ' +
+              (task === 'ndjson' ? '<span class="flag">--format</span> json ' : '') + '"' + esc(promptText) + '"';
+          }
+        } else if (p === 'huggingface') {
+          program = 'http';
+          if (task === 'readonly') {
+            before = '# Direct HTTP endpoint cannot enforce local filesystem --permission readonly!\ncurl -sS https://router.huggingface.co/v1/chat/completions -H <span class="env">"Authorization: Bearer $HF_TOKEN"</span> ...';
+          } else {
+            before = (task === 'review' ? 'DIFF=$(git diff)\n' : '') +
+              'curl -sS https://router.huggingface.co/v1/chat/completions \\\n' +
+              '  -H <span class="env">"Authorization: Bearer $HF_TOKEN"</span> \\\n' +
+              '  -H "Content-Type: application/json" \\\n' +
+              '  -d \'{"model":"Qwen/Qwen2.5-Coder-32B-Instruct","messages":[{"role":"user","content":"' + esc(promptText) + '"}]}\'' +
+              (task === 'ndjson' ? ' | jq -c ...' : '');
+          }
+        }
+
+        const cbashFlags = task === 'ndjson' ? ' -f ndjson' : task === 'readonly' ? ' --permission readonly' : '';
+        const cbashFlagsHtml = task === 'ndjson' ? ' <span class="flag">-f</span> ndjson' : task === 'readonly' ? ' <span class="flag">--permission</span> readonly' : '';
+        const afterPlain = pipePrefix + 'cbash run -P ' + profile + cbashFlags + ' "' + promptText + '"';
+        const afterHtml = esc(pipePrefix) + '<span class="bin">c</span><span class="cbash-b">b</span><span class="bin">ash</span> run <span class="flag">-P</span> ' + esc(profile) + cbashFlagsHtml + ' "' + esc(promptText) + '"';
+
+        const facts = [
+          'Isolation: <code>' + meta.envName + '</code>',
+          'Profile: <code>' + profile + '</code>'
+        ];
+        if (task === 'readonly' && !meta.permissionSupport) {
+          facts.push('Safety: exits <code>13</code> (<code>UNSUPPORTED</code>) instead of dropping <code>--permission</code>');
+        } else {
+          facts.push('Rate limit: exits <code>12</code> for failover');
+        }
+
+        let dryRunText = '';
+        if (task === 'readonly' && !meta.permissionSupport) {
+          dryRunText =
+            "stderr (text mode):\n" +
+            "unsupported option: provider '" + p + "' does not support --permission\n" +
+            "exit code: 13 (UNSUPPORTED)";
+        } else if (p === 'huggingface') {
+          dryRunText = JSON.stringify({
+            profile: profile,
+            provider: 'huggingface',
+            model: 'Qwen/Qwen2.5-Coder-32B-Instruct',
+            format: task === 'ndjson' ? 'ndjson' : 'text',
+            transport: {
+              kind: 'openai_http',
+              endpoint: 'https://router.huggingface.co/v1/chat/completions',
+              secret_ref: 'vault:[REDACTED]'
+            }
+          }, null, 2);
+        } else {
+          dryRunText = JSON.stringify({
+            profile: profile,
+            provider: p,
+            format: task === 'ndjson' ? 'ndjson' : 'text',
+            transport: { kind: 'subprocess', program: program, args: args },
+            env: envObj
+          }, null, 2);
+        }
+
+        return {
+          beforeHtml: before,
+          afterHtml: afterHtml,
+          afterPlain: afterPlain,
+          facts: facts,
+          dryRunText: dryRunText
+        };
+      }
+
+      function syncPillStates() {
+        document.querySelectorAll('#providerPills button').forEach(function (b) {
+          b.setAttribute('aria-pressed', b.getAttribute('data-provider') === state.provider ? 'true' : 'false');
+        });
+        document.querySelectorAll('#accountPills button').forEach(function (b) {
+          b.setAttribute('aria-pressed', b.getAttribute('data-account') === state.account ? 'true' : 'false');
+        });
+        document.querySelectorAll('#taskPills button').forEach(function (b) {
+          b.setAttribute('aria-pressed', b.getAttribute('data-task') === state.task ? 'true' : 'false');
+        });
+      }
+
+      let currentPlainCmd = '';
+      function renderCollapser() {
+        const meta = PROVIDERS[state.provider];
+        document.getElementById('providerKindBadge').textContent = meta.kind;
+        document.getElementById('accountBadge').textContent = (state.provider === 'huggingface' || state.account === 'free') ? 'vault / free' : 'isolated dir';
+        document.getElementById('taskBadge').textContent = state.task === 'gpu' ? 'compute' : state.task === 'ndjson' ? 'cbash/v1' : state.task === 'readonly' ? 'fail-closed' : 'stdin pipe';
+        document.getElementById('flagsDodgedBadge').textContent = 'FLAGS DODGED: ' + flagsDodged;
+
+        const res = computeTranslation(state.provider, state.account, state.task);
+        const beforeEl = document.getElementById('beforeCmd');
+        beforeEl.innerHTML = res.beforeHtml;
+        document.getElementById('beforeCharCount').textContent = beforeEl.textContent.length + ' chars';
+        document.getElementById('afterCmd').innerHTML = res.afterHtml;
+        currentPlainCmd = res.afterPlain;
+        document.getElementById('collapserFacts').innerHTML = res.facts.map(function (f) { return '<span>' + f + '</span>'; }).join('');
+        document.getElementById('dryRunJson').textContent = res.dryRunText;
+      }
+
+      function bindPillGroup(containerId, attr, key) {
+        const group = document.getElementById(containerId);
+        group.addEventListener('click', function (e) {
+          const btn = e.target.closest('button[data-' + attr + ']');
+          if (!btn) return;
+          if (spinTimer) {
+            clearInterval(spinTimer);
+            spinTimer = null;
+            document.getElementById('spinRouletteBtn').disabled = false;
+            ['ctrlProvider', 'ctrlAccount', 'ctrlTask'].forEach(function (id) {
+              document.getElementById(id).classList.remove('rolling');
+            });
+          }
+          state[key] = btn.getAttribute('data-' + attr);
+          if ((state.provider === 'slurm' || state.provider === 'modal') && key === 'provider' && state.task === 'review') {
+            state.task = 'gpu';
+          }
+          flagsDodged += 2;
+          syncPillStates();
+          renderCollapser();
+        });
+      }
+
+      bindPillGroup('providerPills', 'provider', 'provider');
+      bindPillGroup('accountPills', 'account', 'account');
+      bindPillGroup('taskPills', 'task', 'task');
+
+      const spinBtn = document.getElementById('spinRouletteBtn');
+      const ctrlProvider = document.getElementById('ctrlProvider');
+      const ctrlAccount = document.getElementById('ctrlAccount');
+      const ctrlTask = document.getElementById('ctrlTask');
+
+      function pickOther(list, current) {
+        const filtered = list.filter(function (item) { return item !== current; });
+        return filtered[Math.floor(Math.random() * filtered.length)];
+      }
+
+      spinBtn.addEventListener('click', function () {
+        if (spinTimer) {
+          clearInterval(spinTimer);
+          spinTimer = null;
+        }
+        const finalProvider = pickOther(PROVIDER_KEYS, state.provider);
+        const finalAccount = pickOther(ACCOUNT_KEYS, state.account);
+        const finalTask = (finalProvider === 'slurm' || finalProvider === 'modal')
+          ? (Math.random() < 0.65 ? 'gpu' : pickOther(TASK_KEYS, state.task))
+          : pickOther(TASK_KEYS, state.task);
+
+        let tick = 0;
+        const maxTicks = 7;
+        spinBtn.disabled = true;
+        ctrlProvider.classList.add('rolling');
+        ctrlAccount.classList.add('rolling');
+        ctrlTask.classList.add('rolling');
+
+        spinTimer = setInterval(function () {
+          tick += 1;
+          if (tick < 3) {
+            state.provider = PROVIDER_KEYS[(tick * 2) % PROVIDER_KEYS.length];
+          } else {
+            state.provider = finalProvider;
+            ctrlProvider.classList.remove('rolling');
+          }
+
+          if (tick < 5) {
+            state.account = ACCOUNT_KEYS[(tick + 1) % ACCOUNT_KEYS.length];
+          } else {
+            state.account = finalAccount;
+            ctrlAccount.classList.remove('rolling');
+          }
+
+          if (tick < maxTicks) {
+            state.task = TASK_KEYS[(tick + 2) % TASK_KEYS.length];
+          } else {
+            state.task = finalTask;
+            ctrlTask.classList.remove('rolling');
+            clearInterval(spinTimer);
+            spinTimer = null;
+            spinBtn.disabled = false;
+            flagsDodged += 4;
+          }
+
+          syncPillStates();
+          renderCollapser();
+        }, 65);
+      });
+
+      document.getElementById('copyAfterBtn').addEventListener('click', function () {
+        copyText(currentPlainCmd, this, 'Copy command');
+      });
+
+      const dryToggle = document.getElementById('dryRunToggle');
+      const dryPanel = document.getElementById('dryRunPanel');
+      dryToggle.addEventListener('click', function () {
+        const isOpen = dryPanel.classList.toggle('open');
+        dryToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        dryToggle.textContent = isOpen ? 'Hide --dry-run output' : 'Inspect --dry-run output';
+      });
+
+      syncPillStates();
+      renderCollapser();
+
+      /* Multi-CLI Fatigue Symptom Checker + Sliders + Post to X */
+      const symptomInputs = Array.from(document.querySelectorAll('#symptomList input[type="checkbox"]'));
+      const acctSlider = document.getElementById('acctSlider');
+      const computeSlider = document.getElementById('computeSlider');
+      const acctValEl = document.getElementById('acctVal');
+      const computeValEl = document.getElementById('computeVal');
+      const scoreEl = document.getElementById('fatigueScore');
+      const meterEl = document.getElementById('fatigueMeter');
+      const checkedCountEl = document.getElementById('checkedCount');
+      const diagTitleEl = document.getElementById('diagTitle');
+      const diagDescEl = document.getElementById('diagDesc');
+      const diagRxEl = document.getElementById('diagRx');
+      const sharePreviewEl = document.getElementById('sharePreview');
+      const postToXBtn = document.getElementById('postToXBtn');
+
+      function updateFatigue() {
+        let score = 0;
+        const checkedShorts = [];
+        symptomInputs.forEach(function (cb) {
+          if (cb.checked) {
+            score += parseInt(cb.value, 10);
+            checkedShorts.push(cb.getAttribute('data-short'));
+          }
+        });
+
+        const accts = parseInt(acctSlider.value, 10);
+        const clusters = parseInt(computeSlider.value, 10);
+        acctValEl.textContent = String(accts);
+        computeValEl.textContent = String(clusters);
+
+        score += (accts - 1) * 3 + clusters * 3;
+        const maxScore = 154;
+
+        scoreEl.textContent = String(score);
+        meterEl.style.width = Math.min(100, Math.round((score / maxScore) * 100)) + '%';
+        checkedCountEl.textContent = checkedShorts.length + ' / ' + symptomInputs.length + ' symptoms';
+
+        let tier = '';
+        let desc = '';
+        let rx = '';
+        if (score <= 15) {
+          tier = 'Untouched (For Now)';
+          desc = 'You either run one local model or have not hit your first rate limit today. Bookmark cbash.ai before adding your second account.';
+          rx = 'Rx: cbash init && cbash free';
+        } else if (score <= 45) {
+          tier = 'Mild Flag Drift';
+          desc = 'Juggling ' + accts + ' AI accounts and ' + clusters + ' compute backends is already leaking time into flag lookups. Unify them behind -P profiles.';
+          rx = 'Rx: cbash run -P claude-edu "Review diff"';
+        } else if (score <= 90) {
+          tier = 'Chronic Profile Whiplash';
+          desc = 'With ' + accts + ' AI accounts and ' + clusters + ' compute backends, your shell history is half export overrides. Move keys into cbash vault and fail over on exit 12.';
+          rx = 'Rx: cbash vault init && cbash capabilities --json';
+        } else {
+          tier = 'Terminal Flag Stockholm Syndrome';
+          desc = 'Incompatible CLI grammars live rent-free in your head across ' + accts + ' accounts and ' + clusters + ' clusters. Switch to one super fast Rust POSIX binary.';
+          rx = 'Rx: cargo install --path . && cbash init && cbash doctor';
+        }
+
+        diagTitleEl.textContent = tier;
+        diagDescEl.textContent = desc;
+        diagRxEl.textContent = rx;
+
+        const topNote = checkedShorts.length > 0
+          ? 'Top symptom: ' + checkedShorts[0] + '.'
+          : 'Staying ahead of flag roulette.';
+
+        const shareText =
+          'My AI CLI Fatigue score: ' + score + '/' + maxScore + ' (' + tier + '). ' +
+          accts + ' accounts, ' + clusters + ' compute backends. ' + topNote + '\n\n' +
+          'Fixing it with cbash, a 100% open source Rust POSIX hub: https://cbash.ai';
+
+        sharePreviewEl.textContent = shareText;
+        postToXBtn.href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(shareText);
+      }
+
+      symptomInputs.forEach(function (cb) {
+        cb.addEventListener('change', updateFatigue);
+      });
+      acctSlider.addEventListener('input', updateFatigue);
+      computeSlider.addEventListener('input', updateFatigue);
+
+      document.getElementById('copyDiagBtn').addEventListener('click', function () {
+        copyText(sharePreviewEl.textContent, this, 'Copy diagnosis');
+      });
+
+      document.getElementById('resetDiagBtn').addEventListener('click', function () {
+        symptomInputs.forEach(function (cb) { cb.checked = false; });
+        acctSlider.value = '1';
+        computeSlider.value = '0';
+        updateFatigue();
+      });
+
+      updateFatigue();
+
+      /* Rosetta Stone Filter */
+      const filterBtns = Array.from(document.querySelectorAll('[data-matrix-filter]'));
+      const groups = Array.from(document.querySelectorAll('[data-matrix-group]'));
+      filterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-matrix-filter');
+          filterBtns.forEach(function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          groups.forEach(function (g) {
+            const match = target === 'all' || g.getAttribute('data-matrix-group') === target;
+            g.hidden = !match;
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

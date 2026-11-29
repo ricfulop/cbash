@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="CBASH social card">
+  <defs>
+    <style>
+      @font-face {
+        font-family: "CBASH Terminal";
+        src: url("data:font/woff2;base64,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") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+      }
+      .og-display {
+        font-family: "CBASH Terminal", ui-monospace, monospace;
+        font-weight: 400;
+      }
+    </style>
+  </defs>
+
+  <!-- Pure black terminal canvas matching CBASH Terminal specimen -->
+  <rect width="1200" height="630" fill="#000000" />
+  <rect x="32" y="32" width="1136" height="566" rx="6" fill="#000000" stroke="#222222" stroke-width="2" />
+
+  <!-- Clean top status line -->
+  <circle cx="84" cy="92" r="6" fill="#00e676" />
+  <text x="104" y="99" class="og-display" font-size="18" letter-spacing="1.4" fill="#00e676">100% OPEN SOURCE (MIT) / SUPER FAST / WRITTEN IN RUST</text>
+  <text x="1116" y="99" text-anchor="end" class="og-display" font-size="18" letter-spacing="1.4" fill="#ffb000">CBASH.AI</text>
+
+  <!-- Exact CBASH geometric wordmark -->
+  <g transform="translate(78 148) scale(0.32)">
+    <path fill="#ffffff" fill-rule="evenodd" d="M51 0 L0 52 L0 296 L52 348 L177 348 L227 297 L227 245 L177 245 L176 273 L153 297 L76 296 L51 270 L51 78 L77 52 L153 52 L176 76 L176 104 L227 104 L227 51 L177 0 Z M263 0 L263 348 L444 348 L495 296 L495 205 L466 176 L495 146 L495 50 L446 0 Z M313 53 L418 52 L443 77 L443 120 L419 145 L314 145 Z M313 200 L418 199 L443 224 L443 271 L419 296 L314 296 Z M625 0 L625 23 L535 114 L535 348 L585 348 L586 247 L714 247 L714 347 L764 348 L765 113 L675 23 L675 0 Z M585 136 L650 70 L715 136 L715 195 L586 196 Z M854 0 L802 53 L802 144 L854 197 L953 197 L977 221 L977 272 L953 297 L878 297 L854 273 L853 245 L803 245 L803 296 L854 348 L976 348 L1027 296 L1027 197 L976 145 L878 145 L854 121 L854 76 L877 52 L953 52 L977 76 L977 104 L1027 104 L1027 52 L976 0 Z M1063 0 L1063 348 L1113 347 L1114 197 L1252 197 L1253 348 L1302 348 L1302 0 L1253 0 L1252 146 L1114 145 L1113 1 Z" />
+  </g>
+
+  <!-- Main headline -->
+  <g class="og-display" fill="#ffffff">
+    <text x="78" y="334" font-size="36" letter-spacing="0.6"><tspan fill="#00e676">ONE CLI</tspan> FOR EVERY AI MODEL, ACCOUNT, AND <tspan fill="#ffb000">GPU.</tspan></text>
+    <text x="78" y="390" font-size="27" letter-spacing="0.6" fill="#d4d4d4">STOP MEMORIZING FLAGS &amp; LOGGING OUT OF 4 ACCOUNTS.</text>
+  </g>
+
+  <!-- Subtitle spec line -->
+  <text x="78" y="444" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="21" font-weight="500" fill="#a3a3a3">
+    11 AI backends / 4 free open models / 9 compute clusters / Argon2id vault / zero daemon
+  </text>
+
+  <!-- Bottom terminal slab -->
+  <g transform="translate(78 484)">
+    <rect x="0" y="0" width="1044" height="72" rx="4" fill="#080808" stroke="#262626" stroke-width="1.5" />
+    <text x="26" y="44" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="23" font-weight="600" fill="#f5f5f5">
+      <tspan fill="#ffb000">&gt;</tspan> git diff | <tspan fill="#00e676">cbash</tspan> run <tspan fill="#00e676">-P</tspan> claude-work <tspan fill="#e5e5e5">"Review this diff"</tspan>
+    </text>
+  </g>
+</svg>
