@@ -221,7 +221,7 @@ pub fn default_oauth_spec(provider: ProviderKind) -> Option<OAuthEndpointSpec> {
             token_url: "https://huggingface.co/oauth/token".to_string(),
             userinfo_url: Some("https://huggingface.co/oauth/userinfo".to_string()),
             emails_url: None,
-            scope: "openid profile email".to_string(),
+            scope: "openid profile email inference-api".to_string(),
             client_id_env: "CBASH_HF_CLIENT_ID",
             builtin_client_id: non_empty_static(option_env!("CBASH_PUBLIC_HF_CLIENT_ID")),
             openrouter_pkce: false,
