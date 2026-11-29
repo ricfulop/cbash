@@ -993,6 +993,355 @@ pub fn merge_discovered_profiles(config: &mut Config, discovered: &[DiscoveredPr
     changed
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ServiceAccount {
+    pub service: String,
+    pub category: String,
+    pub account_tier: AccountTier,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_email: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+    pub source: String,
+}
+
+fn sniff_github_service(home_dir: &Path, xdg_config_dir: Option<&Path>) -> Vec<ServiceAccount> {
+    let mut candidates = Vec::new();
+    if let Some(xdg) = xdg_config_dir {
+        candidates.push(xdg.join("gh").join("hosts.yml"));
+    }
+    let fallback = home_dir.join(".config").join("gh").join("hosts.yml");
+    if !candidates.contains(&fallback) {
+        candidates.push(fallback);
+    }
+
+    let Some((path, raw)) = candidates
+        .into_iter()
+        .find_map(|p| fs::read_to_string(&p).ok().map(|s| (p, s)))
+    else {
+        return Vec::new();
+    };
+
+    let source = format_display_dir(home_dir, &path);
+    let mut accounts = Vec::new();
+    let mut current_host: Option<String> = None;
+    let mut host_user: Option<String> = None;
+
+    let flush_host = |host: Option<String>, user: Option<String>, out: &mut Vec<ServiceAccount>| {
+        if let (Some(h), Some(u)) = (host, user) {
+            out.push(ServiceAccount {
+                service: "github".to_string(),
+                category: "platform".to_string(),
+                account_tier: AccountTier::Personal,
+                user_name: Some(u),
+                user_email: None,
+                detail: Some(h),
+                source: source.clone(),
+            });
+        }
+    };
+
+    for line in raw.lines() {
+        let trimmed_end = line.trim_end();
+        if trimmed_end.is_empty() || trimmed_end.trim_start().starts_with('#') {
+            continue;
+        }
+        let indent = line.len() - line.trim_start().len();
+        if indent == 0 && trimmed_end.ends_with(':') {
+            flush_host(current_host.take(), host_user.take(), &mut accounts);
+            let host = trimmed_end.trim_end_matches(':').trim();
+            if !host.is_empty() {
+                current_host = Some(host.to_string());
+            }
+        } else if current_host.is_some() {
+            let t = trimmed_end.trim();
+            if let Some(rest) = t.strip_prefix("user:") {
+                let u = rest.trim().trim_matches('"').trim_matches('\'');
+                if !u.is_empty() {
+                    host_user = Some(u.to_string());
+                }
+            }
+        }
+    }
+    flush_host(current_host, host_user, &mut accounts);
+    accounts
+}
+
+fn sniff_modal_service(home_dir: &Path) -> Vec<ServiceAccount> {
+    let path = home_dir.join(".modal.toml");
+    let Ok(raw) = fs::read_to_string(&path) else {
+        return Vec::new();
+    };
+    let Ok(val) = raw.parse::<toml::Value>() else {
+        return Vec::new();
+    };
+    let Some(root) = val.as_table() else {
+        return Vec::new();
+    };
+
+    let source = format_display_dir(home_dir, &path);
+    let mut active = Vec::new();
+    let mut fallback = Vec::new();
+
+    for (name, entry) in root {
+        let Some(tbl) = entry.as_table() else {
+            continue;
+        };
+        let is_active = tbl
+            .get("active")
+            .and_then(toml::Value::as_bool)
+            .unwrap_or(false);
+        let has_token = tbl
+            .get("token_id")
+            .and_then(toml::Value::as_str)
+            .is_some_and(|s| !s.trim().is_empty())
+            || tbl
+                .get("token_secret")
+                .and_then(toml::Value::as_str)
+                .is_some_and(|s| !s.trim().is_empty());
+        if is_active {
+            active.push(ServiceAccount {
+                service: "modal".to_string(),
+                category: "compute".to_string(),
+                account_tier: AccountTier::Personal,
+                user_name: Some(name.clone()),
+                user_email: None,
+                detail: Some("active".to_string()),
+                source: source.clone(),
+            });
+        } else if has_token {
+            fallback.push(ServiceAccount {
+                service: "modal".to_string(),
+                category: "compute".to_string(),
+                account_tier: AccountTier::Personal,
+                user_name: Some(name.clone()),
+                user_email: None,
+                detail: None,
+                source: source.clone(),
+            });
+        }
+    }
+
+    if !active.is_empty() {
+        active
+    } else {
+        fallback
+    }
+}
+
+fn sniff_prime_service(home_dir: &Path) -> Option<ServiceAccount> {
+    let path = home_dir.join(".prime").join("config.json");
+    let raw = fs::read_to_string(&path).ok()?;
+    let val: Value = serde_json::from_str(&raw).ok()?;
+
+    let has_key = non_empty_str(val.get("api_key")).is_some();
+    let user_name = non_empty_str(val.get("user_name"));
+    let user_email =
+        non_empty_str(val.get("email")).or_else(|| non_empty_str(val.get("user_email")));
+    let team_name = non_empty_str(val.get("team_name"));
+
+    if !has_key && user_name.is_none() && user_email.is_none() {
+        return None;
+    }
+
+    let account_tier = if let Some(mail) = user_email.as_deref() {
+        let inferred = infer_tier_from_email(mail);
+        if inferred != AccountTier::Other {
+            inferred
+        } else if team_name.is_some() {
+            AccountTier::Business
+        } else {
+            AccountTier::Personal
+        }
+    } else if team_name.is_some() {
+        AccountTier::Business
+    } else {
+        AccountTier::Personal
+    };
+
+    Some(ServiceAccount {
+        service: "prime-intellect".to_string(),
+        category: "compute".to_string(),
+        account_tier,
+        user_name,
+        user_email,
+        detail: team_name,
+        source: format_display_dir(home_dir, &path),
+    })
+}
+
+fn sniff_gcloud_service(home_dir: &Path, xdg_config_dir: Option<&Path>) -> Option<ServiceAccount> {
+    let mut roots = Vec::new();
+    if let Some(xdg) = xdg_config_dir {
+        roots.push(xdg.join("gcloud"));
+    }
+    let fallback = home_dir.join(".config").join("gcloud");
+    if !roots.contains(&fallback) {
+        roots.push(fallback);
+    }
+
+    let gcloud_dir = roots.into_iter().find(|d| d.is_dir())?;
+    let active_name = fs::read_to_string(gcloud_dir.join("active_config"))
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "default".to_string());
+    let cfg_path = gcloud_dir
+        .join("configurations")
+        .join(format!("config_{active_name}"));
+    let raw = fs::read_to_string(&cfg_path).ok()?;
+
+    let mut in_core = false;
+    let mut account: Option<String> = None;
+    let mut project: Option<String> = None;
+    for line in raw.lines() {
+        let t = line.trim();
+        if t.is_empty() || t.starts_with('#') || t.starts_with(';') {
+            continue;
+        }
+        if t.starts_with('[') && t.ends_with(']') {
+            in_core = t.eq_ignore_ascii_case("[core]");
+            continue;
+        }
+        if !in_core {
+            continue;
+        }
+        if let Some((k, v)) = t.split_once('=') {
+            let key = k.trim();
+            let val = v.trim();
+            if val.is_empty() {
+                continue;
+            }
+            if key.eq_ignore_ascii_case("account") {
+                account = Some(val.to_string());
+            } else if key.eq_ignore_ascii_case("project") {
+                project = Some(val.to_string());
+            }
+        }
+    }
+
+    let email = account?;
+    let tier = match infer_tier_from_email(&email) {
+        AccountTier::Other => AccountTier::Personal,
+        other => other,
+    };
+
+    Some(ServiceAccount {
+        service: "gcloud".to_string(),
+        category: "platform".to_string(),
+        account_tier: tier,
+        user_name: None,
+        user_email: Some(email),
+        detail: project,
+        source: format_display_dir(home_dir, &gcloud_dir),
+    })
+}
+
+fn sniff_huggingface_service(home_dir: &Path) -> Option<ServiceAccount> {
+    let candidates = [
+        home_dir.join(".cache").join("huggingface").join("token"),
+        home_dir.join(".huggingface").join("token"),
+    ];
+    let path = candidates.into_iter().find(|p| {
+        fs::read_to_string(p)
+            .ok()
+            .is_some_and(|s| !s.trim().is_empty())
+    })?;
+    Some(ServiceAccount {
+        service: "huggingface".to_string(),
+        category: "platform".to_string(),
+        account_tier: AccountTier::Personal,
+        user_name: None,
+        user_email: None,
+        detail: Some("token file".to_string()),
+        source: format_display_dir(home_dir, &path),
+    })
+}
+
+fn sniff_kubernetes_service(home_dir: &Path) -> Option<ServiceAccount> {
+    let path = home_dir.join(".kube").join("config");
+    let raw = fs::read_to_string(&path).ok()?;
+    let ctx = raw.lines().find_map(|line| {
+        let t = line.trim();
+        let rest = t.strip_prefix("current-context:")?;
+        let val = rest.trim().trim_matches('"').trim_matches('\'');
+        if val.is_empty() || val == "null" || val == "~" {
+            None
+        } else {
+            Some(val.to_string())
+        }
+    })?;
+    Some(ServiceAccount {
+        service: "kubernetes".to_string(),
+        category: "compute".to_string(),
+        account_tier: AccountTier::Business,
+        user_name: Some(ctx),
+        user_email: None,
+        detail: Some("current-context".to_string()),
+        source: format_display_dir(home_dir, &path),
+    })
+}
+
+fn sniff_vercel_service(home_dir: &Path, xdg_config_dir: Option<&Path>) -> Option<ServiceAccount> {
+    let mut candidates = vec![
+        home_dir
+            .join("Library")
+            .join("Application Support")
+            .join("com.vercel.cli")
+            .join("auth.json"),
+        home_dir
+            .join(".local")
+            .join("share")
+            .join("com.vercel.cli")
+            .join("auth.json"),
+    ];
+    if let Some(xdg) = xdg_config_dir {
+        candidates.push(xdg.join("vercel").join("auth.json"));
+    }
+    let path = candidates.into_iter().find(|p| {
+        fs::read_to_string(p)
+            .ok()
+            .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+            .is_some_and(|v| non_empty_str(v.get("token")).is_some())
+    })?;
+    Some(ServiceAccount {
+        service: "vercel".to_string(),
+        category: "compute".to_string(),
+        account_tier: AccountTier::Personal,
+        user_name: None,
+        user_email: None,
+        detail: Some("cli token".to_string()),
+        source: format_display_dir(home_dir, &path),
+    })
+}
+
+pub fn discover_service_accounts(
+    home_dir: &Path,
+    xdg_config_dir: Option<&Path>,
+) -> Vec<ServiceAccount> {
+    let mut out = Vec::new();
+    out.extend(sniff_github_service(home_dir, xdg_config_dir));
+    out.extend(sniff_modal_service(home_dir));
+    if let Some(prime) = sniff_prime_service(home_dir) {
+        out.push(prime);
+    }
+    if let Some(gcloud) = sniff_gcloud_service(home_dir, xdg_config_dir) {
+        out.push(gcloud);
+    }
+    if let Some(hf) = sniff_huggingface_service(home_dir) {
+        out.push(hf);
+    }
+    if let Some(k8s) = sniff_kubernetes_service(home_dir) {
+        out.push(k8s);
+    }
+    if let Some(vercel) = sniff_vercel_service(home_dir, xdg_config_dir) {
+        out.push(vercel);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1464,5 +1813,111 @@ exit 1
                 .and_then(|i| i.user_email.as_deref()),
             Some("work2@acme.com")
         );
+    }
+
+    #[test]
+    fn discover_service_accounts_reads_local_configs_without_leaking_secrets() {
+        let tmp = TempDir::new().unwrap();
+        let home = tmp.path().join("home");
+        let xdg = home.join(".config");
+        fs::create_dir_all(xdg.join("gh")).unwrap();
+        fs::create_dir_all(home.join(".prime")).unwrap();
+        fs::create_dir_all(xdg.join("gcloud").join("configurations")).unwrap();
+        fs::create_dir_all(home.join(".cache").join("huggingface")).unwrap();
+        fs::create_dir_all(home.join(".kube")).unwrap();
+        fs::create_dir_all(xdg.join("vercel")).unwrap();
+
+        let secret_gh = "gho_SUPERSECRETGITHUBTOKEN";
+        let secret_modal = "ak-SUPERSECRETMODAL";
+        let secret_prime = "prime_SUPERSECRETKEY";
+        let secret_hf = "hf_SUPERSECRETHFTOKEN";
+        let secret_vercel = "vercel_SUPERSECRETTOKEN";
+
+        fs::write(
+            xdg.join("gh").join("hosts.yml"),
+            format!("github.com:\n    git_protocol: https\n    oauth_token: {secret_gh}\n    user: octodev\n"),
+        )
+        .unwrap();
+        fs::write(
+            home.join(".modal.toml"),
+            format!(
+                "[octodev]\ntoken_id = \"{secret_modal}\"\ntoken_secret = \"sec\"\nactive = true\n"
+            ),
+        )
+        .unwrap();
+        fs::write(
+            home.join(".prime").join("config.json"),
+            serde_json::json!({
+                "api_key": secret_prime,
+                "user_name": "Octo Dev",
+                "team_name": "LabOrg"
+            })
+            .to_string(),
+        )
+        .unwrap();
+        fs::write(
+            xdg.join("gcloud")
+                .join("configurations")
+                .join("config_default"),
+            "[core]\naccount = octo@lab.edu\nproject = lab-gpu\n",
+        )
+        .unwrap();
+        fs::write(
+            home.join(".cache").join("huggingface").join("token"),
+            format!("{secret_hf}\n"),
+        )
+        .unwrap();
+        fs::write(
+            home.join(".kube").join("config"),
+            "apiVersion: v1\ncurrent-context: prod-gpu-cluster\n",
+        )
+        .unwrap();
+        fs::write(
+            xdg.join("vercel").join("auth.json"),
+            serde_json::json!({ "token": secret_vercel }).to_string(),
+        )
+        .unwrap();
+
+        let services = discover_service_accounts(&home, Some(&xdg));
+        let names: Vec<&str> = services.iter().map(|s| s.service.as_str()).collect();
+        assert_eq!(
+            names,
+            vec![
+                "github",
+                "modal",
+                "prime-intellect",
+                "gcloud",
+                "huggingface",
+                "kubernetes",
+                "vercel",
+            ]
+        );
+
+        let serialized = serde_json::to_string(&services).unwrap();
+        for secret in [
+            secret_gh,
+            secret_modal,
+            secret_prime,
+            secret_hf,
+            secret_vercel,
+        ] {
+            assert!(
+                !serialized.contains(secret),
+                "service account output must never leak secret '{secret}'"
+            );
+        }
+
+        let gcloud = services.iter().find(|s| s.service == "gcloud").unwrap();
+        assert_eq!(gcloud.user_email.as_deref(), Some("octo@lab.edu"));
+        assert_eq!(gcloud.detail.as_deref(), Some("lab-gpu"));
+        assert_eq!(gcloud.account_tier, AccountTier::Edu);
+
+        let prime = services
+            .iter()
+            .find(|s| s.service == "prime-intellect")
+            .unwrap();
+        assert_eq!(prime.user_name.as_deref(), Some("Octo Dev"));
+        assert_eq!(prime.detail.as_deref(), Some("LabOrg"));
+        assert_eq!(prime.account_tier, AccountTier::Business);
     }
 }

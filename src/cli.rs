@@ -13,7 +13,10 @@ use crate::config::{
     ProfileConfig,
 };
 use crate::conformance::run_conformance;
-use crate::discover::{discover_local_folders, merge_discovered_profiles, DiscoveredProfile};
+use crate::discover::{
+    discover_local_folders, discover_service_accounts, merge_discovered_profiles,
+    DiscoveredProfile, ServiceAccount,
+};
 use crate::domain::{
     redact_env, AccountTier, AuthMethod, CapabilitiesDoc, ComputeKind, ComputeProfileCapability,
     ComputeProviderCapability, ExitCode, FreeModelCapability, OutputFormat, PermissionMode,
@@ -80,6 +83,9 @@ pub enum Command {
     Login(LoginArgs),
     /// Show signed-in user name, email, and account tier for configured profiles
     Whoami(WhoamiArgs),
+    /// Show all logged-in AI, compute, and platform accounts on this machine
+    #[command(aliases = ["acct", "accts"])]
+    Accounts(AccountsArgs),
     /// Clear saved OAuth identity and token metadata for a profile
     Logout(LogoutArgs),
     /// Render a shareable terminal, Markdown, SVG, or JSON summary card of your AI and compute rig
@@ -447,6 +453,20 @@ pub struct WhoamiArgs {
 }
 
 #[derive(Debug, Args)]
+pub struct AccountsArgs {
+    /// Include unsigned local folders and unauthenticated configured profiles
+    #[arg(long)]
+    pub all: bool,
+    /// Skip live CLI auth probes and read only saved config.toml + local credential files
+    #[arg(long)]
+    pub cached: bool,
+    #[arg(long)]
+    pub json: bool,
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
+}
+
+#[derive(Debug, Args)]
 pub struct LogoutArgs {
     pub profile: String,
     #[arg(long)]
@@ -673,6 +693,33 @@ struct WhoamiDoc {
 }
 
 #[derive(Debug, Serialize)]
+struct AccountEntry {
+    account: String,
+    provider: ProviderKind,
+    account_tier: AccountTier,
+    signed_in: bool,
+    default: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    user_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    user_email: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    plan: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    auth_method: Option<AuthMethod>,
+    source: String,
+}
+
+#[derive(Debug, Serialize)]
+struct AccountsReport {
+    total: usize,
+    inference_count: usize,
+    service_count: usize,
+    accounts: Vec<AccountEntry>,
+    services: Vec<ServiceAccount>,
+}
+
+#[derive(Debug, Serialize)]
 struct CardSvgDoc {
     svg_path: String,
     card: RigCard,
@@ -696,6 +743,7 @@ pub fn run_cli(cli: Cli) -> ExitCode {
         Command::Setup(args) => handle_setup(args, &config_path, &state_dir),
         Command::Login(args) => handle_login(args, &config_path, &state_dir),
         Command::Whoami(args) => handle_whoami(args, &config_path),
+        Command::Accounts(args) => handle_accounts(args, &config_path, &state_dir),
         Command::Logout(args) => handle_logout(args, &config_path, &state_dir),
         Command::Card(args) => handle_card(args, &config_path, &state_dir),
         Command::Stats(args) => handle_stats(args, &config_path, &state_dir),
@@ -1116,9 +1164,19 @@ fn handle_profile(args: ProfileArgs, config_path: &Path) -> ExitCode {
                     let marker = if item.default { "*" } else { " " };
                     let model = item.model.as_deref().unwrap_or("-");
                     let status = if item.available { "ready" } else { "missing" };
+                    let acct = config
+                        .profiles
+                        .get(&item.id)
+                        .and_then(|p| p.identity.as_ref())
+                        .map(|id| match (&id.user_email, &id.user_name) {
+                            (Some(email), _) => format!("  signed in: {email}"),
+                            (None, Some(name)) => format!("  signed in: {name}"),
+                            (None, None) => "  signed in".to_string(),
+                        })
+                        .unwrap_or_default();
                     let _ = writeln!(
                         out,
-                        "{marker} {:<20} {:<14} {:<10} {:<28} [{status}]",
+                        "{marker} {:<20} {:<14} {:<10} {:<28} [{status}]{acct}",
                         item.id,
                         item.provider.as_str(),
                         item.account_tier.as_str(),
@@ -2868,20 +2926,23 @@ fn handle_whoami(args: WhoamiArgs, config_path: &Path) -> ExitCode {
         return ExitCode::Ok;
     }
 
+    let services = if args.profile.is_none() {
+        resolve_home_dir()
+            .map(|home| {
+                let xdg = resolve_discover_config_dir(&home);
+                discover_service_accounts(&home, xdg.as_deref())
+            })
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+
     let use_color = brand::color_enabled_stdout();
     let mut out = BufWriter::new(io::stdout().lock());
-    if entries.is_empty() {
-        let _ = writeln!(out, "{}", brand::muted("No signed-in profiles.", use_color));
-        let _ = writeln!(
-            out,
-            "  {} cbash login open-research",
-            brand::amber(">", use_color)
-        );
-        let _ = writeln!(
-            out,
-            "  {} cbash login huggingface",
-            brand::amber(">", use_color)
-        );
+    if entries.is_empty() && services.is_empty() {
+        let _ = writeln!(out, "{}", brand::muted("No signed-in accounts.", use_color));
+        let _ = writeln!(out, "  {} cbash setup", brand::amber(">", use_color));
+        let _ = writeln!(out, "  {} cbash login --all", brand::amber(">", use_color));
     } else {
         for item in &entries {
             let marker = if item.default {
@@ -2907,8 +2968,341 @@ fn handle_whoami(args: WhoamiArgs, config_path: &Path) -> ExitCode {
                 email,
             );
         }
+        for svc in &services {
+            let name = svc.user_name.as_deref().unwrap_or("-");
+            let email_or_detail = svc
+                .user_email
+                .as_deref()
+                .or(svc.detail.as_deref())
+                .unwrap_or("-");
+            let _ = writeln!(
+                out,
+                "  {:<18} {} {} {:<18} {:<24} {}",
+                svc.service,
+                brand::muted(&format!("{:<13}", svc.category), use_color),
+                brand::amber(&format!("{:<9}", svc.account_tier.as_str()), use_color),
+                name,
+                email_or_detail,
+                brand::green("[local_cli]", use_color),
+            );
+        }
     }
     let _ = out.flush();
+    ExitCode::Ok
+}
+
+fn format_account_identity(item: &AccountEntry) -> String {
+    if !item.signed_in {
+        return "-".to_string();
+    }
+    let mut base = match (&item.user_name, &item.user_email) {
+        (Some(name), Some(email)) => format!("{name} <{email}>"),
+        (Some(name), None) => name.clone(),
+        (None, Some(email)) => email.clone(),
+        (None, None) => "signed in".to_string(),
+    };
+    if let Some(plan) = &item.plan {
+        base.push_str(&format!(" [{plan}]"));
+    }
+    base
+}
+
+fn format_service_identity(svc: &ServiceAccount) -> String {
+    let mut base = match (&svc.user_name, &svc.user_email) {
+        (Some(name), Some(email)) => format!("{name} <{email}>"),
+        (Some(name), None) => name.clone(),
+        (None, Some(email)) => email.clone(),
+        (None, None) => "signed in".to_string(),
+    };
+    if let Some(detail) = &svc.detail {
+        base.push_str(&format!(" ({detail})"));
+    }
+    base
+}
+
+fn render_accounts_report(report: &AccountsReport, use_color: bool, quiet: bool) -> String {
+    use std::fmt::Write as _;
+
+    let mut out = String::new();
+    let rule = brand::muted(&"─".repeat(72), use_color);
+
+    if !quiet {
+        let _ = writeln!(
+            out,
+            "{} accounts  {}",
+            brand::styled_name(use_color),
+            brand::muted("CBASH.AI", use_color)
+        );
+        let _ = writeln!(out, "{rule}");
+    }
+
+    if report.accounts.is_empty() && report.services.is_empty() {
+        let _ = writeln!(
+            out,
+            "{}",
+            brand::muted("No logged-in accounts detected.", use_color)
+        );
+        if !quiet {
+            let _ = writeln!(out, "  {} cbash setup", brand::amber(">", use_color));
+            let _ = writeln!(out, "  {} cbash login --all", brand::amber(">", use_color));
+        }
+        return out;
+    }
+
+    if !report.accounts.is_empty() {
+        let signed = report.accounts.iter().filter(|a| a.signed_in).count();
+        if !quiet {
+            let _ = writeln!(
+                out,
+                "{}",
+                brand::green(&format!("AI & INFERENCE ({signed} logged in)"), use_color)
+            );
+        }
+        let acct_w = report
+            .accounts
+            .iter()
+            .map(|a| a.account.len())
+            .max()
+            .unwrap_or(7)
+            .max(7);
+        let prov_w = report
+            .accounts
+            .iter()
+            .map(|a| a.provider.as_str().len())
+            .max()
+            .unwrap_or(8)
+            .max(8);
+        let id_w = report
+            .accounts
+            .iter()
+            .map(|a| format_account_identity(a).len())
+            .max()
+            .unwrap_or(8)
+            .max(8);
+
+        if !quiet {
+            let _ = writeln!(
+                out,
+                "  {:<acct_w$}  {:<prov_w$}  {:<8}  {:<id_w$}  SOURCE",
+                "ACCOUNT", "PROVIDER", "TIER", "IDENTITY"
+            );
+        }
+        for item in &report.accounts {
+            let marker = if item.default {
+                brand::green("*", use_color)
+            } else {
+                " ".to_string()
+            };
+            let identity = format_account_identity(item);
+            let id_col = if item.signed_in {
+                format!("{identity:<id_w$}")
+            } else {
+                brand::muted(&format!("{:<id_w$}", "unsigned"), use_color)
+            };
+            let _ = writeln!(
+                out,
+                "{marker} {:<acct_w$}  {}  {}  {id_col}  {}",
+                item.account,
+                brand::muted(&format!("{:<prov_w$}", item.provider.as_str()), use_color),
+                brand::amber(&format!("{:<8}", item.account_tier.as_str()), use_color),
+                brand::muted(&item.source, use_color),
+            );
+        }
+    }
+
+    if !report.services.is_empty() {
+        if !report.accounts.is_empty() {
+            let _ = writeln!(out);
+        }
+        if !quiet {
+            let _ = writeln!(
+                out,
+                "{}",
+                brand::green(
+                    &format!("COMPUTE & PLATFORMS ({} logged in)", report.services.len()),
+                    use_color
+                )
+            );
+        }
+        let svc_w = report
+            .services
+            .iter()
+            .map(|s| s.service.len())
+            .max()
+            .unwrap_or(7)
+            .max(7);
+        let cat_w = report
+            .services
+            .iter()
+            .map(|s| s.category.len())
+            .max()
+            .unwrap_or(8)
+            .max(8);
+        let id_w = report
+            .services
+            .iter()
+            .map(|s| format_service_identity(s).len())
+            .max()
+            .unwrap_or(8)
+            .max(8);
+
+        if !quiet {
+            let _ = writeln!(
+                out,
+                "  {:<svc_w$}  {:<cat_w$}  {:<8}  {:<id_w$}  SOURCE",
+                "SERVICE", "CATEGORY", "TIER", "IDENTITY"
+            );
+        }
+        for svc in &report.services {
+            let identity = format_service_identity(svc);
+            let _ = writeln!(
+                out,
+                "  {:<svc_w$}  {}  {}  {:<id_w$}  {}",
+                svc.service,
+                brand::muted(&format!("{:<cat_w$}", svc.category), use_color),
+                brand::amber(&format!("{:<8}", svc.account_tier.as_str()), use_color),
+                identity,
+                brand::muted(&svc.source, use_color),
+            );
+        }
+    }
+
+    if !quiet {
+        let _ = writeln!(out, "{rule}");
+        let _ = writeln!(
+            out,
+            "Total: {} logged-in account(s) ({} inference, {} compute/platform)",
+            brand::green(&report.total.to_string(), use_color),
+            report.inference_count,
+            report.service_count
+        );
+    }
+
+    out
+}
+
+fn handle_accounts(args: AccountsArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
+    let config = match Config::load(config_path) {
+        Ok(c) => c,
+        Err(err) => {
+            eprintln!("{err}");
+            return err.exit_code();
+        }
+    };
+
+    let home_dir = resolve_home_dir();
+    let xdg_dir = home_dir.as_deref().and_then(resolve_discover_config_dir);
+
+    let discovered = if args.cached {
+        Vec::new()
+    } else if let Some(home) = home_dir.as_deref() {
+        let index = PathIndex::from_env();
+        discover_local_folders(home, xdg_dir.as_deref(), state_dir, &index, true)
+    } else {
+        Vec::new()
+    };
+
+    let mut merged: BTreeMap<String, AccountEntry> = BTreeMap::new();
+
+    for (id, prof) in &config.profiles {
+        let signed_in = prof.identity.is_some();
+        if !args.all && !signed_in {
+            continue;
+        }
+        let source = prof
+            .config_dir
+            .clone()
+            .or_else(|| {
+                prof.identity
+                    .as_ref()
+                    .map(|i| i.auth_method.as_str().to_string())
+            })
+            .unwrap_or_else(|| "config.toml".to_string());
+        merged.insert(
+            id.clone(),
+            AccountEntry {
+                account: id.clone(),
+                provider: prof.provider,
+                account_tier: prof.account_tier,
+                signed_in,
+                default: config.default_profile.as_deref() == Some(id.as_str()),
+                user_name: prof.identity.as_ref().and_then(|i| i.user_name.clone()),
+                user_email: prof.identity.as_ref().and_then(|i| i.user_email.clone()),
+                plan: None,
+                auth_method: prof.identity.as_ref().map(|i| i.auth_method),
+                source,
+            },
+        );
+    }
+
+    for item in discovered {
+        if !args.all && !item.signed_in {
+            continue;
+        }
+        let default = config.default_profile.as_deref() == Some(item.profile_id.as_str());
+        if let Some(existing) = merged.get_mut(&item.profile_id) {
+            if item.signed_in {
+                existing.signed_in = true;
+                if let Some(id) = item.identity {
+                    if id.user_name.is_some() {
+                        existing.user_name = id.user_name;
+                    }
+                    if id.user_email.is_some() {
+                        existing.user_email = id.user_email;
+                    }
+                    existing.auth_method = Some(id.auth_method);
+                }
+                if item.plan.is_some() {
+                    existing.plan = item.plan;
+                }
+                if item.account_tier != AccountTier::Other {
+                    existing.account_tier = item.account_tier;
+                }
+            }
+            existing.source = item.display_dir;
+        } else {
+            merged.insert(
+                item.profile_id.clone(),
+                AccountEntry {
+                    account: item.profile_id,
+                    provider: item.provider,
+                    account_tier: item.account_tier,
+                    signed_in: item.signed_in,
+                    default,
+                    user_name: item.identity.as_ref().and_then(|i| i.user_name.clone()),
+                    user_email: item.identity.as_ref().and_then(|i| i.user_email.clone()),
+                    plan: item.plan,
+                    auth_method: item.identity.as_ref().map(|i| i.auth_method),
+                    source: item.display_dir,
+                },
+            );
+        }
+    }
+
+    let accounts: Vec<AccountEntry> = merged.into_values().collect();
+    let services = home_dir
+        .as_deref()
+        .map(|home| discover_service_accounts(home, xdg_dir.as_deref()))
+        .unwrap_or_default();
+
+    let inference_count = accounts.iter().filter(|a| a.signed_in).count();
+    let service_count = services.len();
+    let report = AccountsReport {
+        total: inference_count + service_count,
+        inference_count,
+        service_count,
+        accounts,
+        services,
+    };
+
+    if args.json {
+        write_json_pretty(&report);
+        return ExitCode::Ok;
+    }
+
+    let use_color = brand::color_enabled_stdout();
+    let rendered = render_accounts_report(&report, use_color, args.quiet);
+    print!("{rendered}");
     ExitCode::Ok
 }
 

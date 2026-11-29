@@ -2737,3 +2737,71 @@ fn update_rejects_tampered_sha256_and_preserves_original_binary() {
         "original binary must remain completely untouched after checksum failure"
     );
 }
+
+#[test]
+fn accounts_command_lists_inference_and_platform_services_without_leaking_secrets() {
+    use base64::Engine as _;
+
+    let tmp = TempDir::new().unwrap();
+    let home = tmp.path().join("home");
+    let xdg = home.join(".config");
+    let cfg = tmp.path().join("config.toml");
+
+    // Seed a signed-in Codex folder and two platform CLIs (gh + modal) inside mocked CBASH_HOME.
+    let codex_dir = home.join(".codex");
+    fs::create_dir_all(&codex_dir).unwrap();
+    let payload_b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(
+        serde_json::json!({
+            "name": "Ada Lovelace",
+            "email": "ada@uni.edu",
+            "sub": "sub-ada"
+        })
+        .to_string(),
+    );
+    let jwt = format!("eyJhbGciOiJSUzI1NiJ9.{payload_b64}.sig");
+    fs::write(
+        codex_dir.join("auth.json"),
+        serde_json::json!({ "tokens": { "id_token": jwt } }).to_string(),
+    )
+    .unwrap();
+
+    fs::create_dir_all(xdg.join("gh")).unwrap();
+    fs::write(
+        xdg.join("gh").join("hosts.yml"),
+        "github.com:\n    oauth_token: gho_NEVERLEAKTHIS\n    user: adalovelace\n",
+    )
+    .unwrap();
+    fs::write(
+        home.join(".modal.toml"),
+        "[ada-modal]\ntoken_id = \"ak-NEVERLEAK\"\nactive = true\n",
+    )
+    .unwrap();
+
+    let home_str = home.to_str().unwrap();
+    let out = run_cbash(
+        &cfg,
+        &["accounts", "--json"],
+        &[("CBASH_HOME", home_str)],
+        None,
+    );
+    assert_eq!(out.code, 0, "stderr: {}", out.stderr);
+    assert!(!out.stdout.contains("NEVERLEAK"));
+
+    let doc: Value = serde_json::from_str(&out.stdout).unwrap();
+    assert_eq!(doc["inference_count"], 1);
+    assert_eq!(doc["service_count"], 2);
+    assert_eq!(doc["total"], 3);
+    assert_eq!(doc["accounts"][0]["account"], "codex");
+    assert_eq!(doc["accounts"][0]["user_email"], "ada@uni.edu");
+    assert_eq!(doc["services"][0]["service"], "github");
+    assert_eq!(doc["services"][1]["service"], "modal");
+
+    // Alias `accts` human output renders cleanly with zero ANSI when piped.
+    let human = run_cbash(&cfg, &["accts"], &[("CBASH_HOME", home_str)], None);
+    assert_eq!(human.code, 0, "stderr: {}", human.stderr);
+    assert!(!human.stdout.contains('\x1b'));
+    assert!(human.stdout.contains("ada@uni.edu"));
+    assert!(human.stdout.contains("adalovelace"));
+    assert!(human.stdout.contains("ada-modal"));
+    assert!(human.stdout.contains("Total: 3 logged-in account(s)"));
+}
