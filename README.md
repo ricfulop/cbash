@@ -92,10 +92,10 @@ cargo install --path .
 ### Auto-detect installed CLIs, sign in via OAuth, and flex your rig
 
 ```sh
-cbash setup                 # guided setup + rig archetype + shareable card
-cbash login --all           # sign into all detected AI CLIs and OAuth providers in one pass
+cbash discover              # read-only scan of ~/.claude*, ~/.codex*, ~/.gemini*, ~/.grok*, opencode
+cbash setup                 # auto-discover multi-account folders, wire free endpoints, print rig card
+cbash login --all           # sign into remaining services (skips already signed-in folders)
 cbash login open-research   # or sign into one provider at a time
-cbash login claude -P claude-edu --tier edu
 cbash whoami                # see every signed-in account (name, email, tier)
 cbash card                  # terminal flex card (alias: cbash flex)
 cbash card --svg my-rig.svg # shareable on-brand SVG card

@@ -41,6 +41,22 @@ When the OAuth provider returns an OIDC `id_token` or UserInfo payload, `cbash`:
 
 Client IDs resolve in order: `--client-id`, `CBASH_<PROVIDER>_CLIENT_ID`, `[oauth.<provider>]` in `config.toml`, then compile-time public client IDs baked into official release builds. See [`docs/oauth-app-setup.md`](oauth-app-setup.md) to register public PKCE apps for official releases. If no client ID is configured for `open-research` or `huggingface`, `cbash login` falls back to an authenticated `gh` or `hf` CLI to capture `user_name` and `user_email`.
 
+## Auto-discover existing multi-account folders (`cbash discover` and `cbash setup`)
+
+If you already maintain multiple isolated directories (for example `~/.claude`, `~/.claude-2`, `~/.claude-3`, `~/.claude-science`, `~/.codex`, `~/.gemini`, `~/.grok`, or `~/.config/opencode`), `cbash discover` and `cbash setup` detect them in strictly read-only mode:
+
+```sh
+cbash discover              # read-only preview of detected folders and active logins
+cbash discover --save       # register discovered folders in config.toml
+cbash setup                 # discover + wire free endpoints + print rig card
+```
+
+Safety guarantees:
+
+- Discovery never writes, moves, or copies files inside your existing provider folders. It only stores each folder path (`config_dir`) in `~/.config/cbash/config.toml`.
+- Backup and temporary directories (`*-backup*`, `*.bak`, `*.tmp`, `*.old`) and unrelated folders (such as `~/.grokbot`) are ignored.
+- Folders with active sessions are marked signed in, so `cbash login --all` skips them unless you pass `--force`.
+
 ## Check who is signed in (`cbash whoami` and `cbash logout`)
 
 ```sh

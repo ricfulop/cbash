@@ -51,7 +51,8 @@ A conforming tool `MUST` implement `run`, `capabilities`, and `--version`. A ful
 | `capabilities` | Emit JSON describing spec version, providers, profiles, free models, compute backends, and vault status | Yes |
 | `doctor` | Inspect installed provider CLIs, compute CLIs, vault status, and terminal readiness | Yes |
 | `init` | Auto-detect installed AI CLIs, compute CLIs, and free endpoints to generate `config.toml` | Yes |
-| `setup` | Guided onboarding wizard with auto-detection, OAuth sign-in, and shareable rig card | Optional |
+| `discover` | Scan existing multi-account provider directories in `$HOME` in read-only mode and optionally save them as profiles | Yes |
+| `setup` | Guided onboarding wizard with auto-detection, multi-folder discovery, OAuth sign-in, and shareable rig card | Optional |
 | `login` | Authenticate one provider or all detected services (`login --all`) via OAuth 2.0 Device Flow, PKCE, or isolated vendor CLI login | Optional |
 | `whoami` | Show signed-in user name, email, and account tier for configured profiles | Yes |
 | `logout` | Clear saved OAuth identity and token metadata for a profile | Yes |
