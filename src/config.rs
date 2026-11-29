@@ -1,4 +1,6 @@
-use crate::domain::{AccountTier, ComputeKind, PermissionMode, ProviderKind, SpecError};
+use crate::domain::{
+    AccountTier, ComputeKind, PermissionMode, ProviderIdentity, ProviderKind, SpecError,
+};
 use crate::path_index::PathIndex;
 use crate::providers::descriptor;
 use serde::{Deserialize, Serialize};
@@ -54,6 +56,8 @@ pub struct ProfileConfig {
     pub env: BTreeMap<String, String>,
     #[serde(default)]
     pub extra_args: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub identity: Option<ProviderIdentity>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -258,6 +262,7 @@ pub fn init_detected_config_with_index(
                     permission: None,
                     env: BTreeMap::new(),
                     extra_args: Vec::new(),
+                    identity: None,
                 }
             });
             if cfg.default_profile.is_none() {
@@ -305,6 +310,7 @@ pub fn init_detected_config_with_index(
                 permission: None,
                 env: BTreeMap::new(),
                 extra_args: Vec::new(),
+                identity: None,
             });
     }
 

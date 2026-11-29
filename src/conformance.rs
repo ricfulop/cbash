@@ -658,6 +658,62 @@ pub fn run_conformance(exe: &Path) -> ConformanceReport {
         Err(err) => checks.push(check(3, "l3.free_compute_vault_capabilities", false, err)),
     }
 
+    let whoami = invoke(exe, &config_path, &["whoami", "--json"], &[], None);
+    let card_json = invoke(exe, &config_path, &["card", "--json"], &[], None);
+    let card_plain = invoke(exe, &config_path, &["card"], &[("NO_COLOR", "1")], None);
+    match (whoami, card_json, card_plain) {
+        (Ok(w), Ok(cj), Ok(cp)) => {
+            let whoami_ok = w.code == 0
+                && !w.stdout.contains('\x1b')
+                && serde_json::from_str::<Value>(w.stdout.trim())
+                    .ok()
+                    .and_then(|v| v.get("profiles").and_then(Value::as_array).cloned())
+                    .is_some();
+            let card_json_ok = cj.code == 0
+                && !cj.stdout.contains('\x1b')
+                && serde_json::from_str::<Value>(cj.stdout.trim())
+                    .ok()
+                    .map(|v| {
+                        let has_arch = v.get("archetype").and_then(Value::as_str).is_some();
+                        let accounts_masked = v
+                            .get("accounts")
+                            .and_then(Value::as_array)
+                            .map(|arr| {
+                                arr.iter().all(|a| {
+                                    a.get("user_email").and_then(Value::as_str).is_none()
+                                        || a.get("email_masked").and_then(Value::as_bool)
+                                            == Some(true)
+                                })
+                            })
+                            .unwrap_or(false);
+                        has_arch && accounts_masked
+                    })
+                    .unwrap_or(false);
+            let card_no_color_ok =
+                cp.code == 0 && !cp.stdout.contains('\x1b') && !cp.stdout.trim().is_empty();
+            let ok = whoami_ok && card_json_ok && card_no_color_ok;
+            checks.push(check(
+                3,
+                "l3.card_privacy",
+                ok,
+                if ok {
+                    "whoami --json, card --json email masking, and NO_COLOR card verified"
+                        .to_string()
+                } else {
+                    format!(
+                        "whoami_ok={whoami_ok} card_json_ok={card_json_ok} card_no_color_ok={card_no_color_ok}"
+                    )
+                },
+            ));
+        }
+        _ => checks.push(check(
+            3,
+            "l3.card_privacy",
+            false,
+            "failed to invoke whoami or card subcommands",
+        )),
+    }
+
     let passed = checks.iter().all(|c| c.passed);
     ConformanceReport {
         spec_version: SPEC_VERSION.to_string(),

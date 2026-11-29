@@ -1,3 +1,4 @@
+use crate::auth::{login_provider, logout_profile, LoginOptions};
 use crate::brand;
 use crate::compute::{
     compile_compute_plan, compute_profile_available, compute_provider_capabilities,
@@ -9,7 +10,7 @@ use crate::config::{
 };
 use crate::conformance::run_conformance;
 use crate::domain::{
-    redact_env, AccountTier, CapabilitiesDoc, ComputeKind, ComputeProfileCapability,
+    redact_env, AccountTier, AuthMethod, CapabilitiesDoc, ComputeKind, ComputeProfileCapability,
     ComputeProviderCapability, ExitCode, FreeModelCapability, OutputFormat, PermissionMode,
     PlatformInfo, ProfileCapability, ProviderKind, RunErrorDetail, RunRequest, RunResult,
     SpecError, StreamEvent, ToolInfo, VaultCapability, SPEC_VERSION, TOOL_NAME, TOOL_VERSION,
@@ -21,11 +22,13 @@ use crate::providers::{
 };
 use crate::runner::{execute_and_emit, run_interactive_chat};
 use crate::telemetry::{build_record, record_run, remote_enabled, sample_payload, summarize_stats};
+use crate::ux::{self, RigCard, VoiceMode};
 use crate::vault;
 use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::env;
+use std::fs;
 use std::io::{self, BufWriter, IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
@@ -62,6 +65,17 @@ pub enum Command {
     Doctor(DoctorArgs),
     /// Auto-detect installed AI CLIs and free endpoints to generate config.toml
     Init(InitArgs),
+    /// Guided onboarding wizard with auto-detection, OAuth sign-in, and shareable rig card
+    Setup(SetupArgs),
+    /// Authenticate a provider via OAuth 2.0 PKCE or isolated vendor CLI login
+    Login(LoginArgs),
+    /// Show signed-in user name, email, and account tier for configured profiles
+    Whoami(WhoamiArgs),
+    /// Clear saved OAuth identity and token metadata for a profile
+    Logout(LogoutArgs),
+    /// Render a shareable terminal, Markdown, SVG, or JSON summary card of your AI and compute rig
+    #[command(alias = "flex")]
+    Card(CardArgs),
     /// Show local usage counters or inspect opt-in anonymized telemetry payloads
     Stats(StatsArgs),
     /// Run black-box CBASH-1 conformance checks against any target executable
@@ -328,6 +342,84 @@ pub struct InitArgs {
 }
 
 #[derive(Debug, Args)]
+pub struct SetupArgs {
+    #[arg(long = "non-interactive")]
+    pub non_interactive: bool,
+    #[arg(long)]
+    pub force: bool,
+    #[arg(long = "oauth")]
+    pub oauth: Option<ProviderKind>,
+    #[arg(long = "show-identity")]
+    pub show_identity: bool,
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct LoginArgs {
+    pub provider: ProviderKind,
+    #[arg(short = 'P', long = "profile")]
+    pub profile: Option<String>,
+    #[arg(long = "tier")]
+    pub tier: Option<AccountTier>,
+    #[arg(long = "client-id")]
+    pub client_id: Option<String>,
+    #[arg(long = "authorize-url")]
+    pub authorize_url: Option<String>,
+    #[arg(long = "token-url")]
+    pub token_url: Option<String>,
+    #[arg(long = "userinfo-url")]
+    pub userinfo_url: Option<String>,
+    #[arg(long = "scope")]
+    pub scope: Option<String>,
+    #[arg(long = "redirect-port", default_value_t = 0)]
+    pub redirect_port: u16,
+    #[arg(long = "timeout", default_value_t = 180)]
+    pub timeout: u64,
+    #[arg(long = "no-browser")]
+    pub no_browser: bool,
+    #[arg(long = "dry-run")]
+    pub dry_run: bool,
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct WhoamiArgs {
+    #[arg(short = 'P', long = "profile")]
+    pub profile: Option<String>,
+    #[arg(long)]
+    pub json: bool,
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct LogoutArgs {
+    pub profile: String,
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct CardArgs {
+    #[arg(long)]
+    pub markdown: bool,
+    #[arg(long = "svg")]
+    pub svg: Option<PathBuf>,
+    #[arg(long = "show-identity")]
+    pub show_identity: bool,
+    #[arg(long)]
+    pub json: bool,
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
+}
+
+#[derive(Debug, Args)]
 pub struct StatsArgs {
     #[arg(long)]
     pub json: bool,
@@ -467,6 +559,41 @@ struct InitReport {
     profile_count: usize,
 }
 
+#[derive(Debug, Serialize)]
+struct SetupReport {
+    config_path: String,
+    detected_providers: Vec<ProviderKind>,
+    default_profile: Option<String>,
+    profile_count: usize,
+    card: RigCard,
+    next_steps: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct WhoamiEntry {
+    profile: String,
+    provider: ProviderKind,
+    account_tier: AccountTier,
+    default: bool,
+    signed_in: bool,
+    user_name: Option<String>,
+    user_email: Option<String>,
+    subject: Option<String>,
+    auth_method: Option<AuthMethod>,
+    signed_in_at: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct WhoamiDoc {
+    profiles: Vec<WhoamiEntry>,
+}
+
+#[derive(Debug, Serialize)]
+struct CardSvgDoc {
+    svg_path: String,
+    card: RigCard,
+}
+
 pub fn run_cli(cli: Cli) -> ExitCode {
     let config_path = resolve_config_path();
     let state_dir = state_dir_for_config(&config_path);
@@ -481,6 +608,11 @@ pub fn run_cli(cli: Cli) -> ExitCode {
         Command::Capabilities(args) => handle_capabilities(args, &config_path, &state_dir),
         Command::Doctor(args) => handle_doctor(args, &config_path, &state_dir),
         Command::Init(args) => handle_init(args, &config_path),
+        Command::Setup(args) => handle_setup(args, &config_path, &state_dir),
+        Command::Login(args) => handle_login(args, &config_path, &state_dir),
+        Command::Whoami(args) => handle_whoami(args, &config_path),
+        Command::Logout(args) => handle_logout(args, &config_path, &state_dir),
+        Command::Card(args) => handle_card(args, &config_path, &state_dir),
         Command::Stats(args) => handle_stats(args, &config_path, &state_dir),
         Command::Conformance(args) => handle_conformance(args),
     }
@@ -965,6 +1097,7 @@ fn handle_profile(args: ProfileArgs, config_path: &Path) -> ExitCode {
                     permission,
                     env: env_map,
                     extra_args: Vec::new(),
+                    identity: None,
                 },
             );
             if set_default || config.default_profile.is_none() {
@@ -1080,6 +1213,11 @@ fn handle_free(args: FreeArgs) -> ExitCode {
                 entry.model,
                 status
             );
+        }
+        let voice = VoiceMode::from_flags(false, false);
+        if voice.is_spicy() && io::stdout().is_terminal() {
+            let ready = free_models.iter().filter(|m| m.ready).count();
+            let _ = writeln!(out, "\n{}", ux::free_quip(ready));
         }
         let _ = out.flush();
     }
@@ -1559,6 +1697,9 @@ fn build_capabilities(config: &Config, state_dir: &Path, index: &PathIndex) -> C
             account_tier: p.account_tier,
             model: p.model.clone(),
             available: profile_available_with_index(p, index),
+            signed_in: p.identity.is_some(),
+            user_name: p.identity.as_ref().and_then(|i| i.user_name.clone()),
+            user_email: p.identity.as_ref().and_then(|i| i.user_email.clone()),
         })
         .collect();
 
@@ -1759,6 +1900,34 @@ fn handle_doctor(args: DoctorArgs, config_path: &Path, state_dir: &Path) -> Exit
                 c.binary
             );
         }
+        let voice = VoiceMode::from_flags(false, false);
+        if voice.is_spicy() && io::stdout().is_terminal() {
+            let ai_count = report
+                .providers
+                .iter()
+                .filter(|p| {
+                    matches!(
+                        p.id,
+                        ProviderKind::Claude
+                            | ProviderKind::Codex
+                            | ProviderKind::Grok
+                            | ProviderKind::Gemini
+                            | ProviderKind::Opencode
+                            | ProviderKind::Ollama
+                    ) && p.installed
+                })
+                .count();
+            let compute_count = report
+                .compute_providers
+                .iter()
+                .filter(|c| c.installed)
+                .count();
+            let _ = writeln!(
+                out,
+                "\n{}",
+                ux::doctor_quip(ai_count, compute_count, report.vault.initialized)
+            );
+        }
         let _ = out.flush();
     }
     ExitCode::Ok
@@ -1801,6 +1970,397 @@ fn handle_init(args: InitArgs, config_path: &Path) -> ExitCode {
         println!("Detected providers: {}", report.detected_providers.len());
         println!("Configured profiles: {}", report.profile_count);
     }
+    ExitCode::Ok
+}
+
+fn handle_setup(args: SetupArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
+    let existing = if args.force {
+        None
+    } else {
+        match Config::load(config_path) {
+            Ok(c) => Some(c),
+            Err(err) => {
+                eprintln!("{err}");
+                return err.exit_code();
+            }
+        }
+    };
+
+    let index = PathIndex::from_env();
+    let (mut config, detected) = init_detected_config_with_index(config_path, existing, &index);
+    if let Err(err) = config.save(config_path) {
+        eprintln!("{err}");
+        return err.exit_code();
+    }
+
+    if let Some(oauth_provider) = args.oauth {
+        let profile_id = format!("{}-default", oauth_provider.as_str());
+        let opts = LoginOptions {
+            provider: oauth_provider,
+            profile_id,
+            explicit_tier: None,
+            client_id: None,
+            authorize_url: None,
+            token_url: None,
+            userinfo_url: None,
+            scope: None,
+            redirect_port: 0,
+            timeout_secs: 180,
+            no_browser: args.non_interactive,
+            dry_run: false,
+            json_output: args.json,
+        };
+        if let Err(err) = login_provider(&mut config, config_path, state_dir, &opts) {
+            eprintln!("{err}");
+            return err.exit_code();
+        }
+    }
+
+    let cap = build_capabilities(&config, state_dir, &index);
+    let stats =
+        summarize_stats(state_dir, &config.telemetry).unwrap_or(crate::telemetry::StatsSummary {
+            total_runs: 0,
+            succeeded: 0,
+            failed: 0,
+            rate_limited: 0,
+            avg_duration_ms: 0,
+            by_provider: BTreeMap::new(),
+            by_tier: BTreeMap::new(),
+            by_exit_code: BTreeMap::new(),
+            remote_enabled: remote_enabled(&config.telemetry),
+        });
+    let card = RigCard::from_state(&cap, &stats, args.show_identity);
+    let next_steps = vec![
+        "cbash login gemini".to_string(),
+        "cbash vault init".to_string(),
+        "cbash card --svg my-rig.svg".to_string(),
+    ];
+
+    if args.json {
+        let report = SetupReport {
+            config_path: config_path.display().to_string(),
+            detected_providers: detected,
+            default_profile: config.default_profile.clone(),
+            profile_count: config.profiles.len(),
+            card,
+            next_steps,
+        };
+        write_json_pretty(&report);
+        return ExitCode::Ok;
+    }
+
+    let voice = VoiceMode::from_flags(args.quiet, args.json);
+    let use_color = brand::color_enabled_stdout();
+    let mut out = BufWriter::new(io::stdout().lock());
+    let _ = writeln!(
+        out,
+        "{} setup complete -> {}",
+        brand::styled_name(use_color),
+        config_path.display()
+    );
+    if voice.is_spicy() {
+        let _ = writeln!(
+            out,
+            "{}",
+            ux::setup_quip(card.ai_clis.len(), card.compute_clis.len())
+        );
+    }
+    let _ = writeln!(out);
+    let _ = writeln!(
+        out,
+        "{}",
+        card.render_terminal(use_color, args.show_identity, voice)
+    );
+    let _ = writeln!(out, "\nNext steps:");
+    for step in &next_steps {
+        let _ = writeln!(out, "  $ {step}");
+    }
+    let _ = out.flush();
+    ExitCode::Ok
+}
+
+fn handle_login(args: LoginArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
+    if args.timeout == 0 {
+        eprintln!("USAGE_ERROR: --timeout must be a positive integer");
+        return ExitCode::UsageError;
+    }
+
+    let mut config = match Config::load(config_path) {
+        Ok(c) => c,
+        Err(err) => {
+            eprintln!("{err}");
+            return err.exit_code();
+        }
+    };
+
+    let profile_id = args
+        .profile
+        .unwrap_or_else(|| format!("{}-default", args.provider.as_str()));
+
+    let opts = LoginOptions {
+        provider: args.provider,
+        profile_id,
+        explicit_tier: args.tier,
+        client_id: args.client_id,
+        authorize_url: args.authorize_url,
+        token_url: args.token_url,
+        userinfo_url: args.userinfo_url,
+        scope: args.scope,
+        redirect_port: args.redirect_port,
+        timeout_secs: args.timeout,
+        no_browser: args.no_browser,
+        dry_run: args.dry_run,
+        json_output: args.json,
+    };
+
+    let outcome = match login_provider(&mut config, config_path, state_dir, &opts) {
+        Ok(res) => res,
+        Err(err) => {
+            eprintln!("{}: {err}", err.exit_code().name());
+            return err.exit_code();
+        }
+    };
+
+    if args.json {
+        write_json_pretty(&outcome);
+        return ExitCode::Ok;
+    }
+
+    let voice = VoiceMode::from_flags(args.quiet, args.json);
+    let mut out = BufWriter::new(io::stdout().lock());
+    if outcome.dry_run {
+        let _ = writeln!(
+            out,
+            "{} login dry-run: profile={} provider={} method={}",
+            brand::name_for_stdout(),
+            outcome.profile,
+            outcome.provider,
+            outcome.auth_method
+        );
+        if let Some(plan) = &outcome.plan {
+            if let Some(url) = &plan.authorize_url {
+                let _ = writeln!(out, "  authorize_url: {url}");
+            }
+            if let Some(url) = &plan.token_url {
+                let _ = writeln!(out, "  token_url: {url}");
+            }
+            if let Some(url) = &plan.userinfo_url {
+                let _ = writeln!(out, "  userinfo_url: {url}");
+            }
+            if let Some(scope) = &plan.scope {
+                let _ = writeln!(out, "  scope: {scope}");
+            }
+            if let Some(redirect) = &plan.redirect_uri_pattern {
+                let _ = writeln!(out, "  redirect_uri: {redirect}");
+            }
+            if let Some(pkce) = &plan.pkce_method {
+                let _ = writeln!(out, "  pkce: {pkce}");
+            }
+            if let Some(cmd) = &plan.command {
+                let _ = writeln!(out, "  command: {}", cmd.join(" "));
+            }
+            for (k, v) in &plan.env {
+                let _ = writeln!(out, "  env: {k}={v}");
+            }
+        }
+    } else {
+        let _ = writeln!(
+            out,
+            "Signed in to {} profile '{}' (tier={}, method={})",
+            outcome.provider, outcome.profile, outcome.account_tier, outcome.auth_method
+        );
+        if let Some(name) = &outcome.user_name {
+            let _ = writeln!(out, "  user_name: {name}");
+        }
+        if let Some(email) = &outcome.user_email {
+            let _ = writeln!(out, "  user_email: {email}");
+        }
+        if let Some(storage) = &outcome.token_storage {
+            let _ = writeln!(out, "  token_storage: {storage}");
+        }
+        if voice.is_spicy() {
+            let _ = writeln!(
+                out,
+                "{}",
+                ux::login_quip(outcome.auth_method, outcome.account_tier)
+            );
+        }
+    }
+    let _ = out.flush();
+    ExitCode::Ok
+}
+
+fn handle_whoami(args: WhoamiArgs, config_path: &Path) -> ExitCode {
+    let config = match Config::load(config_path) {
+        Ok(c) => c,
+        Err(err) => {
+            eprintln!("{err}");
+            return err.exit_code();
+        }
+    };
+
+    let entries: Vec<WhoamiEntry> = if let Some(profile_id) = &args.profile {
+        let Some(prof) = config.profiles.get(profile_id) else {
+            eprintln!("profile '{profile_id}' not found");
+            return ExitCode::UsageError;
+        };
+        vec![WhoamiEntry {
+            profile: profile_id.clone(),
+            provider: prof.provider,
+            account_tier: prof.account_tier,
+            default: config.default_profile.as_deref() == Some(profile_id.as_str()),
+            signed_in: prof.identity.is_some(),
+            user_name: prof.identity.as_ref().and_then(|i| i.user_name.clone()),
+            user_email: prof.identity.as_ref().and_then(|i| i.user_email.clone()),
+            subject: prof.identity.as_ref().and_then(|i| i.subject.clone()),
+            auth_method: prof.identity.as_ref().map(|i| i.auth_method),
+            signed_in_at: prof.identity.as_ref().map(|i| i.signed_in_at.clone()),
+        }]
+    } else {
+        config
+            .profiles
+            .iter()
+            .filter(|(_, p)| p.identity.is_some())
+            .map(|(id, prof)| WhoamiEntry {
+                profile: id.clone(),
+                provider: prof.provider,
+                account_tier: prof.account_tier,
+                default: config.default_profile.as_deref() == Some(id.as_str()),
+                signed_in: true,
+                user_name: prof.identity.as_ref().and_then(|i| i.user_name.clone()),
+                user_email: prof.identity.as_ref().and_then(|i| i.user_email.clone()),
+                subject: prof.identity.as_ref().and_then(|i| i.subject.clone()),
+                auth_method: prof.identity.as_ref().map(|i| i.auth_method),
+                signed_in_at: prof.identity.as_ref().map(|i| i.signed_in_at.clone()),
+            })
+            .collect()
+    };
+
+    if args.json {
+        write_json_pretty(&WhoamiDoc { profiles: entries });
+        return ExitCode::Ok;
+    }
+
+    let mut out = BufWriter::new(io::stdout().lock());
+    if entries.is_empty() {
+        let _ = writeln!(
+            out,
+            "No signed-in profiles. Run `cbash login <provider>` to authenticate."
+        );
+    } else {
+        for item in &entries {
+            let marker = if item.default { "*" } else { " " };
+            let name = item.user_name.as_deref().unwrap_or("-");
+            let email = item.user_email.as_deref().unwrap_or("-");
+            let method = item.auth_method.map(|m| m.as_str()).unwrap_or("unsigned");
+            let _ = writeln!(
+                out,
+                "{marker} {:<18} {:<13} {:<9} {:<18} {:<24} [{}]",
+                item.profile,
+                item.provider.as_str(),
+                item.account_tier.as_str(),
+                name,
+                email,
+                method
+            );
+        }
+    }
+    let _ = out.flush();
+    ExitCode::Ok
+}
+
+fn handle_logout(args: LogoutArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
+    let mut config = match Config::load(config_path) {
+        Ok(c) => c,
+        Err(err) => {
+            eprintln!("{err}");
+            return err.exit_code();
+        }
+    };
+
+    match logout_profile(&mut config, config_path, state_dir, &args.profile) {
+        Ok(outcome) => {
+            if args.json {
+                write_json_pretty(&outcome);
+            } else {
+                println!("Logged out profile '{}'", outcome.profile);
+            }
+            ExitCode::Ok
+        }
+        Err(err) => {
+            eprintln!("{err}");
+            err.exit_code()
+        }
+    }
+}
+
+fn handle_card(args: CardArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
+    let config = match Config::load(config_path) {
+        Ok(c) => c,
+        Err(err) => {
+            eprintln!("{err}");
+            return err.exit_code();
+        }
+    };
+
+    let index = PathIndex::from_env();
+    let cap = build_capabilities(&config, state_dir, &index);
+    let stats =
+        summarize_stats(state_dir, &config.telemetry).unwrap_or(crate::telemetry::StatsSummary {
+            total_runs: 0,
+            succeeded: 0,
+            failed: 0,
+            rate_limited: 0,
+            avg_duration_ms: 0,
+            by_provider: BTreeMap::new(),
+            by_tier: BTreeMap::new(),
+            by_exit_code: BTreeMap::new(),
+            remote_enabled: remote_enabled(&config.telemetry),
+        });
+
+    let card = RigCard::from_state(&cap, &stats, args.show_identity);
+
+    if let Some(svg_path) = args.svg {
+        if let Some(parent) = svg_path.parent() {
+            if !parent.as_os_str().is_empty() {
+                if let Err(err) = fs::create_dir_all(parent) {
+                    eprintln!("failed to create directory {}: {err}", parent.display());
+                    return ExitCode::GeneralError;
+                }
+            }
+        }
+        let svg = card.render_svg(args.show_identity);
+        if let Err(err) = fs::write(&svg_path, svg) {
+            eprintln!("failed to write SVG {}: {err}", svg_path.display());
+            return ExitCode::GeneralError;
+        }
+        if args.json {
+            write_json_pretty(&CardSvgDoc {
+                svg_path: svg_path.display().to_string(),
+                card,
+            });
+        } else {
+            println!("Wrote rig card SVG to {}", svg_path.display());
+        }
+        return ExitCode::Ok;
+    }
+
+    if args.json {
+        write_json_pretty(&card);
+        return ExitCode::Ok;
+    }
+
+    if args.markdown {
+        print!("{}", card.render_markdown(args.show_identity));
+        return ExitCode::Ok;
+    }
+
+    let voice = VoiceMode::from_flags(args.quiet, args.json);
+    let use_color = brand::color_enabled_stdout();
+    println!(
+        "{}",
+        card.render_terminal(use_color, args.show_identity, voice)
+    );
     ExitCode::Ok
 }
 

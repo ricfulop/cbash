@@ -1,12 +1,14 @@
+use cbash::auth::PkcePair;
 use cbash::domain::ExitCode;
 use cbash::runner::classify_stderr;
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use tempfile::TempDir;
 
@@ -1196,4 +1198,333 @@ fn vault_lifecycle_and_loopback_http_secret_resolution() {
     assert_eq!(listed_after.code, 0);
     let la_doc: Value = serde_json::from_str(&listed_after.stdout).unwrap();
     assert_eq!(la_doc["keys"], serde_json::json!(["MY_LOCAL_KEY"]));
+}
+
+fn parse_simple_query(query: &str) -> BTreeMap<String, String> {
+    fn decode(s: &str) -> String {
+        let b = s.as_bytes();
+        let mut out = Vec::with_capacity(b.len());
+        let mut i = 0;
+        while i < b.len() {
+            if b[i] == b'+' {
+                out.push(b' ');
+                i += 1;
+            } else if b[i] == b'%' && i + 2 < b.len() {
+                if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+                    out.push(v);
+                    i += 3;
+                    continue;
+                }
+                out.push(b'%');
+                i += 1;
+            } else {
+                out.push(b[i]);
+                i += 1;
+            }
+        }
+        String::from_utf8_lossy(&out).into_owned()
+    }
+
+    let mut map = BTreeMap::new();
+    for part in query.split('&') {
+        if let Some((k, v)) = part.split_once('=') {
+            map.insert(decode(k), decode(v));
+        }
+    }
+    map
+}
+
+#[test]
+fn oauth_pkce_loopback_login_captures_name_email_and_infers_edu_tier() {
+    let tmp = TempDir::new().unwrap();
+    let cfg = tmp.path().join("config.toml");
+
+    let mock_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let mock_addr = mock_listener.local_addr().unwrap();
+    let expected_challenge: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+    let expected_challenge_srv = Arc::clone(&expected_challenge);
+
+    let mock_server = thread::spawn(move || {
+        for _ in 0..2 {
+            let (mut stream, _) = mock_listener.accept().unwrap();
+            let req = read_http_request(&mut stream);
+            let first_line = req.lines().next().unwrap_or("");
+            if first_line.starts_with("POST /token") {
+                let body = req.split_once("\r\n\r\n").map(|(_, b)| b).unwrap_or("");
+                let params = parse_simple_query(body);
+                assert_eq!(params.get("code").map(String::as_str), Some("authcode123"));
+                assert_eq!(
+                    params.get("client_id").map(String::as_str),
+                    Some("test-client")
+                );
+                let verifier = params
+                    .get("code_verifier")
+                    .expect("missing code_verifier in /token request");
+                let computed = PkcePair::challenge_for(verifier);
+                let expected = expected_challenge_srv
+                    .lock()
+                    .unwrap()
+                    .clone()
+                    .expect("expected challenge recorded");
+                assert_eq!(computed, expected, "PKCE S256 verifier mismatch");
+
+                let resp_body =
+                    r#"{"access_token":"oauth-live-access-token-xyz","token_type":"Bearer"}"#;
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    resp_body.len(),
+                    resp_body
+                );
+                let _ = stream.write_all(resp.as_bytes());
+                let _ = stream.flush();
+            } else if first_line.starts_with("GET /userinfo") {
+                assert!(
+                    req.contains("Authorization: Bearer oauth-live-access-token-xyz"),
+                    "missing bearer token in /userinfo: {req}"
+                );
+                let resp_body =
+                    r#"{"name":"Ric Fulop","email":"ricfulop@mit.edu","sub":"user-42"}"#;
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    resp_body.len(),
+                    resp_body
+                );
+                let _ = stream.write_all(resp.as_bytes());
+                let _ = stream.flush();
+            } else {
+                panic!("unexpected mock OAuth request: {first_line}");
+            }
+            let _ = stream.shutdown(std::net::Shutdown::Both);
+        }
+    });
+
+    let auth_url_base = format!("http://{mock_addr}/authorize");
+    let token_url = format!("http://{mock_addr}/token");
+    let userinfo_url = format!("http://{mock_addr}/userinfo");
+
+    let mut child = Command::new(CBASH_BIN)
+        .args([
+            "login",
+            "gemini",
+            "--no-browser",
+            "--authorize-url",
+            &auth_url_base,
+            "--token-url",
+            &token_url,
+            "--userinfo-url",
+            &userinfo_url,
+            "--client-id",
+            "test-client",
+            "--timeout",
+            "15",
+            "--json",
+        ])
+        .env("CBASH_CONFIG", &cfg)
+        .env_remove("CBASH_VAULT_PASSPHRASE")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn cbash login");
+
+    let stderr = child.stderr.take().expect("stderr pipe");
+    let mut reader = BufReader::new(stderr);
+    let mut oauth_url = String::new();
+    let mut line = String::new();
+    while reader.read_line(&mut line).unwrap() > 0 {
+        if let Some(rest) = line.trim().strip_prefix("CBASH_OAUTH_URL=") {
+            oauth_url = rest.to_string();
+            break;
+        }
+        line.clear();
+    }
+    assert!(!oauth_url.is_empty(), "did not receive CBASH_OAUTH_URL");
+
+    let (_, query) = oauth_url.split_once('?').expect("oauth url query");
+    let query_params = parse_simple_query(query);
+    let redirect_uri = query_params
+        .get("redirect_uri")
+        .expect("redirect_uri in oauth url")
+        .clone();
+    let state = query_params
+        .get("state")
+        .expect("state in oauth url")
+        .clone();
+    let challenge = query_params
+        .get("code_challenge")
+        .expect("code_challenge in oauth url")
+        .clone();
+    assert_eq!(
+        query_params
+            .get("code_challenge_method")
+            .map(String::as_str),
+        Some("S256")
+    );
+    *expected_challenge.lock().unwrap() = Some(challenge);
+
+    let host_port = redirect_uri
+        .strip_prefix("http://")
+        .expect("http redirect_uri")
+        .split('/')
+        .next()
+        .expect("host:port");
+
+    let mut cb_stream = TcpStream::connect(host_port).expect("connect to cbash callback");
+    let cb_req = format!(
+        "GET /callback?code=authcode123&state={state} HTTP/1.1\r\nHost: {host_port}\r\nConnection: close\r\n\r\n"
+    );
+    cb_stream.write_all(cb_req.as_bytes()).unwrap();
+    cb_stream.flush().unwrap();
+    let mut cb_resp = String::new();
+    cb_stream.read_to_string(&mut cb_resp).unwrap();
+    assert!(cb_resp.starts_with("HTTP/1.1 200 OK"));
+    assert!(cb_resp.contains("#2563eb"));
+    assert!(cb_resp.contains("#c8102e"));
+
+    let out = child.wait_with_output().expect("wait on cbash login");
+    mock_server.join().unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert_eq!(out.status.code(), Some(0), "stdout={stdout}");
+    let login_doc: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(login_doc["profile"], "gemini-default");
+    assert_eq!(login_doc["provider"], "gemini");
+    assert_eq!(login_doc["account_tier"], "edu");
+    assert_eq!(login_doc["auth_method"], "oauth_pkce");
+    assert_eq!(login_doc["user_name"], "Ric Fulop");
+    assert_eq!(login_doc["user_email"], "ricfulop@mit.edu");
+    assert_eq!(login_doc["subject"], "user-42");
+    assert_eq!(login_doc["token_storage"], "token_file");
+
+    let raw_cfg = fs::read_to_string(&cfg).unwrap();
+    assert!(
+        !raw_cfg.contains("oauth-live-access-token-xyz"),
+        "access token leaked into config.toml"
+    );
+
+    let tok_file = tmp.path().join("tokens").join("gemini-default.json");
+    assert!(tok_file.is_file(), "expected token file at {:?}", tok_file);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(&tok_file).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+    }
+
+    let whoami = run_cbash(&cfg, &["whoami", "--json"], &[], None);
+    assert_eq!(whoami.code, 0, "stderr: {}", whoami.stderr);
+    let wdoc: Value = serde_json::from_str(&whoami.stdout).unwrap();
+    let profiles = wdoc["profiles"].as_array().unwrap();
+    assert_eq!(profiles.len(), 1);
+    assert_eq!(profiles[0]["user_name"], "Ric Fulop");
+    assert_eq!(profiles[0]["user_email"], "ricfulop@mit.edu");
+    assert_eq!(profiles[0]["account_tier"], "edu");
+    assert_eq!(profiles[0]["auth_method"], "oauth_pkce");
+
+    let cap = run_cbash(&cfg, &["capabilities", "--json"], &[], None);
+    assert_eq!(cap.code, 0);
+    let cdoc: Value = serde_json::from_str(&cap.stdout).unwrap();
+    let cap_prof = cdoc["profiles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == "gemini-default")
+        .unwrap();
+    assert_eq!(cap_prof["signed_in"], true);
+    assert_eq!(cap_prof["user_name"], "Ric Fulop");
+    assert_eq!(cap_prof["user_email"], "ricfulop@mit.edu");
+
+    let card_masked = run_cbash(&cfg, &["card", "--json"], &[], None);
+    assert_eq!(card_masked.code, 0, "stderr: {}", card_masked.stderr);
+    assert!(
+        !card_masked.stdout.contains("ricfulop@mit.edu"),
+        "raw email leaked into default card --json"
+    );
+    let cm_doc: Value = serde_json::from_str(&card_masked.stdout).unwrap();
+    assert_eq!(cm_doc["accounts"][0]["user_email"], "r***@mit.edu");
+    assert_eq!(cm_doc["accounts"][0]["email_masked"], true);
+
+    let card_revealed = run_cbash(&cfg, &["flex", "--show-identity", "--json"], &[], None);
+    assert_eq!(card_revealed.code, 0, "stderr: {}", card_revealed.stderr);
+    let cr_doc: Value = serde_json::from_str(&card_revealed.stdout).unwrap();
+    assert_eq!(cr_doc["accounts"][0]["user_email"], "ricfulop@mit.edu");
+    assert_eq!(cr_doc["accounts"][0]["email_masked"], false);
+
+    let inspect = run_cbash(&cfg, &["stats", "--inspect-payload"], &[], None);
+    assert_eq!(inspect.code, 0);
+    assert!(!inspect.stdout.contains("ricfulop"));
+    assert!(!inspect.stdout.contains("Ric Fulop"));
+    assert!(!inspect.stdout.contains("user_email"));
+    assert!(!inspect.stdout.contains("user_name"));
+
+    let logout = run_cbash(&cfg, &["logout", "gemini-default", "--json"], &[], None);
+    assert_eq!(logout.code, 0, "stderr: {}", logout.stderr);
+    let ldoc: Value = serde_json::from_str(&logout.stdout).unwrap();
+    assert_eq!(ldoc["logged_out"], true);
+    assert_eq!(ldoc["token_file_removed"], true);
+    assert!(!tok_file.exists());
+
+    let whoami_after = run_cbash(&cfg, &["whoami", "--json"], &[], None);
+    assert_eq!(whoami_after.code, 0);
+    let wa_doc: Value = serde_json::from_str(&whoami_after.stdout).unwrap();
+    assert!(wa_doc["profiles"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn setup_and_card_markdown_svg_and_boring_mode() {
+    let tmp = TempDir::new().unwrap();
+    let cfg = tmp.path().join("config.toml");
+
+    let setup = run_cbash(&cfg, &["setup", "--non-interactive"], &[], None);
+    assert_eq!(setup.code, 0, "stderr: {}", setup.stderr);
+    assert!(cfg.is_file());
+    assert!(!setup.stdout.contains('\x1b'));
+    assert!(setup.stdout.contains("RIG CARD"));
+    assert!(setup.stdout.contains("Next steps:"));
+
+    let setup_json = run_cbash(&cfg, &["setup", "--non-interactive", "--json"], &[], None);
+    assert_eq!(setup_json.code, 0, "stderr: {}", setup_json.stderr);
+    assert!(!setup_json.stdout.contains('\x1b'));
+    let sdoc: Value = serde_json::from_str(&setup_json.stdout).unwrap();
+    assert!(sdoc["card"]["archetype"].as_str().is_some());
+    assert!(sdoc["next_steps"].as_array().unwrap().len() >= 3);
+
+    let md = run_cbash(&cfg, &["card", "--markdown"], &[], None);
+    assert_eq!(md.code, 0, "stderr: {}", md.stderr);
+    assert!(md.stdout.contains("### `cbash`"));
+    assert!(md.stdout.contains("| Surface | Status |"));
+    assert!(md
+        .stdout
+        .contains("cargo install --git https://github.com/ricfulop/cbash"));
+
+    let svg_path = tmp.path().join("rig.svg");
+    let svg_cmd = run_cbash(
+        &cfg,
+        &["card", "--svg", svg_path.to_str().unwrap()],
+        &[],
+        None,
+    );
+    assert_eq!(svg_cmd.code, 0, "stderr: {}", svg_cmd.stderr);
+    let svg = fs::read_to_string(&svg_path).unwrap();
+    assert!(svg.starts_with("<svg"));
+    assert!(svg.contains("#2563eb"));
+    assert!(svg.contains("#c8102e"));
+    assert!(svg.contains("github.com/ricfulop/cbash"));
+
+    let boring = run_cbash(
+        &cfg,
+        &["card"],
+        &[("CBASH_BORING", "1"), ("NO_COLOR", "1")],
+        None,
+    );
+    assert_eq!(boring.code, 0, "stderr: {}", boring.stderr);
+    assert!(!boring.stdout.contains('\x1b'));
+    assert!(boring.stdout.contains("RIG CARD"));
+    let tagline = sdoc["card"]["tagline"].as_str().unwrap();
+    assert!(!boring.stdout.contains(tagline));
+
+    let dry_login = run_cbash(&cfg, &["login", "gemini", "--dry-run", "--json"], &[], None);
+    assert_eq!(dry_login.code, 0, "stderr: {}", dry_login.stderr);
+    let dl_doc: Value = serde_json::from_str(&dry_login.stdout).unwrap();
+    assert_eq!(dl_doc["dry_run"], true);
+    assert_eq!(dl_doc["plan"]["pkce_method"], "S256");
 }

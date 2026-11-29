@@ -669,6 +669,44 @@ pub struct PlatformInfo {
     pub arch: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum AuthMethod {
+    #[serde(rename = "oauth_pkce")]
+    OAuthPkce,
+    #[serde(rename = "vendor_cli")]
+    VendorCli,
+    #[serde(rename = "env_token")]
+    EnvToken,
+}
+
+impl AuthMethod {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            AuthMethod::OAuthPkce => "oauth_pkce",
+            AuthMethod::VendorCli => "vendor_cli",
+            AuthMethod::EnvToken => "env_token",
+        }
+    }
+}
+
+impl fmt::Display for AuthMethod {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProviderIdentity {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_email: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subject: Option<String>,
+    pub auth_method: AuthMethod,
+    pub signed_in_at: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProfileCapability {
     pub id: String,
@@ -676,6 +714,9 @@ pub struct ProfileCapability {
     pub account_tier: AccountTier,
     pub model: Option<String>,
     pub available: bool,
+    pub signed_in: bool,
+    pub user_name: Option<String>,
+    pub user_email: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

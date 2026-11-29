@@ -1,3 +1,4 @@
+pub mod auth;
 pub mod brand;
 pub mod cli;
 pub mod compute;
@@ -8,4 +9,5 @@ pub mod path_index;
 pub mod providers;
 pub mod runner;
 pub mod telemetry;
+pub mod ux;
 pub mod vault;
