@@ -3,7 +3,17 @@
   "$id": "https://github.com/ricfulop/cbash/schemas/capabilities.v1.schema.json",
   "title": "CBASH-1 Capabilities Document",
   "type": "object",
-  "required": ["spec_version", "tool", "platform", "profiles", "providers"],
+  "required": [
+    "spec_version",
+    "tool",
+    "platform",
+    "profiles",
+    "providers",
+    "free_models",
+    "compute_profiles",
+    "compute_providers",
+    "vault"
+  ],
   "properties": {
     "spec_version": {
       "const": "cbash/v1"
@@ -27,6 +37,9 @@
     "default_profile": {
       "type": ["string", "null"]
     },
+    "default_compute": {
+      "type": ["string", "null"]
+    },
     "profiles": {
       "type": "array",
       "items": {
@@ -37,7 +50,7 @@
           "provider": { "type": "string" },
           "account_tier": {
             "type": "string",
-            "enum": ["personal", "edu", "business", "local", "other"]
+            "enum": ["personal", "edu", "business", "local", "free", "other"]
           },
           "model": { "type": ["string", "null"] },
           "available": { "type": "boolean" }
@@ -66,6 +79,65 @@
             }
           }
         }
+      }
+    },
+    "free_models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "provider", "model", "endpoint", "auth_env", "ready"],
+        "properties": {
+          "id": { "type": "string" },
+          "provider": { "type": "string" },
+          "model": { "type": "string" },
+          "endpoint": { "type": "string" },
+          "auth_env": { "type": ["string", "null"] },
+          "ready": { "type": "boolean" },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "compute_profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "backend", "account_tier", "available"],
+        "properties": {
+          "id": { "type": "string" },
+          "backend": { "type": "string" },
+          "account_tier": {
+            "type": "string",
+            "enum": ["personal", "edu", "business", "local", "free", "other"]
+          },
+          "target": { "type": ["string", "null"] },
+          "available": { "type": "boolean" }
+        }
+      }
+    },
+    "compute_providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "category", "binary", "installed", "auth_env"],
+        "properties": {
+          "id": { "type": "string" },
+          "category": {
+            "type": "string",
+            "enum": ["serverless", "cluster", "sandbox", "training"]
+          },
+          "binary": { "type": "string" },
+          "installed": { "type": "boolean" },
+          "auth_env": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "vault": {
+      "type": "object",
+      "required": ["initialized", "cipher", "kdf"],
+      "properties": {
+        "initialized": { "type": "boolean" },
+        "cipher": { "type": "string" },
+        "kdf": { "type": "string" }
       }
     }
   }

@@ -1,24 +1,26 @@
 # CBASH-1: POSIX CLI specification for AI tools
 
-Status: Draft v0.1.0
+Status: Draft v0.2.0
 Spec URI: `cbash/v1`
 
-This document defines a uniform command-line contract for AI CLIs, multi-account profile hubs, and multi-agent orchestrators across macOS, Linux, and Windows terminals.
+This document defines a uniform command-line contract for AI CLIs, free open-model inference endpoints, compute and sandbox accounts, encrypted local secrets, and multi-agent orchestrators across macOS, Linux, and Windows terminals.
 
 The key words `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, and `MAY` in this document are to be interpreted as described in RFC 2119.
 
 ## 1. Goals and scope
 
-A coding tool or orchestrator connects once to `cbash` and gains access to every configured AI backend and subscription account.
+A coding tool or orchestrator connects once to `cbash` and gains access to every configured AI backend, free inference endpoint, and compute or sandbox account.
 
-This specification covers six surfaces.
+This specification covers eight surfaces.
 
 1. Command grammar and POSIX option conventions.
 2. Standard subcommands and unified flags.
-3. Environment variables and account isolation across personal, edu, business, and local profiles.
-4. Machine-readable output streams in NDJSON (`cbash/v1`).
-5. Semantic exit codes for automated retries and failover.
-6. Opt-in anonymized operational telemetry for backend analytics such as slopalitics.
+3. Environment variables and account isolation across personal, edu, business, free, and local profiles.
+4. Built-in discovery of free open-model inference endpoints (Open Research, Hugging Face Inference, OpenRouter free tier, and local Ollama).
+5. Compute and sandbox account bindings (Modal, Tinker, HF Jobs, Open Research, Kubernetes, Vercel Sandboxes, Prime Intellect, Slurm, and Ray).
+6. Authenticated local secret storage (`vault`) using Argon2id and XChaCha20-Poly1305.
+7. Machine-readable output streams in NDJSON (`cbash/v1`) and semantic exit codes for retries and failover.
+8. Opt-in anonymized operational telemetry for backend analytics such as slopalitics.
 
 This specification does not prescribe model wire protocols, interactive TUI keybindings, or provider authentication UX.
 
@@ -42,10 +44,13 @@ A conforming tool `MUST` implement `run`, `capabilities`, and `--version`. A ful
 | --- | --- | --- |
 | `run` | Execute one prompt and exit with a semantic status code | Yes |
 | `chat` | Launch an interactive session using a profile's isolated environment | No |
-| `profile` | List, add, select, inspect, or remove named subscription profiles | Yes |
-| `capabilities` | Emit JSON describing the spec version, supported flags, providers, and configured profiles | Yes |
-| `doctor` | Inspect installed provider CLIs, config directories, and terminal readiness | Yes |
-| `init` | Auto-detect installed AI CLIs and generate an initial `config.toml` | Yes |
+| `profile` | List, add, select, inspect, or remove named inference subscription profiles | Yes |
+| `free` | List built-in free open-model inference endpoints and check token readiness | Yes |
+| `compute` | List, connect, inspect, remove, or invoke compute and sandbox accounts | Yes |
+| `vault` | Initialize and manage locally encrypted inference keys and secrets | Yes |
+| `capabilities` | Emit JSON describing spec version, providers, profiles, free models, compute backends, and vault status | Yes |
+| `doctor` | Inspect installed provider CLIs, compute CLIs, vault status, and terminal readiness | Yes |
+| `init` | Auto-detect installed AI CLIs, compute CLIs, and free endpoints to generate `config.toml` | Yes |
 | `stats` | Show local usage summary or inspect opt-in anonymized telemetry payloads | Yes |
 | `conformance` | Run black-box CBASH-1 checks against any conforming executable | Yes |
 
@@ -92,7 +97,10 @@ A conforming hub `MUST` isolate profile state using explicit per-profile directo
 | `gemini` | `gemini` CLI | `GEMINI_CLI_HOME` / `XDG_CONFIG_HOME` or profile `GEMINI_API_KEY` |
 | `opencode` | `opencode` CLI | Isolated `XDG_CONFIG_HOME` and `XDG_DATA_HOME` |
 | `ollama` | `ollama` CLI or local HTTP | `OLLAMA_HOST` |
-| `local` | OpenAI-compatible HTTP | Profile `endpoint` URL and optional `api_key_env` |
+| `local` | OpenAI-compatible HTTP | Profile `endpoint` URL and optional `api_key_env` or `secret_ref` |
+| `huggingface` | Hugging Face Inference Router HTTP | `HF_TOKEN` or `vault:` secret |
+| `openrouter` | OpenRouter OpenAI-compatible HTTP | `OPENROUTER_API_KEY` or `vault:` secret |
+| `open-research` | Open Research / FreeInference HTTP | `OPEN_RESEARCH_API_KEY` and `OPEN_RESEARCH_BASE_URL` or `vault:` secret |
 | `posix` | Any CBASH-1 binary | Passes standard `CBASH_*` flags and environment variables |
 
 ### 5.1 Configuration file location
@@ -166,13 +174,57 @@ Privacy rules are strict and non-negotiable.
 2. A tool `MUST NOT` transmit any payload unless the user explicitly enables `telemetry.enabled = true` in `config.toml` or sets `CBASH_TELEMETRY=1`.
 3. Telemetry records `MUST NOT` contain prompt text, response text, file paths, repository names, usernames, hostnames, API keys, or custom account names.
 4. The `install_hash` field `MUST` be a one-way SHA-256 hash of a locally generated random UUID, never derived from hardware IDs, MAC addresses, or OS usernames.
-5. Account tiers `MUST` be bucketed into a fixed allowlist (`personal`, `edu`, `business`, `local`, `other`) before serialization.
+5. Account tiers `MUST` be bucketed into a fixed allowlist (`personal`, `edu`, `business`, `local`, `free`, `other`) before serialization.
 6. The user `MUST` be able to inspect the exact JSON payload locally via `cbash stats --inspect-payload` before opting in.
 
-## 10. Conformance levels
+## 10. Free open-model inference discovery
+
+A hub `SHOULD` expose a built-in catalog of free open-weight inference connections via `cbash free [--json]` and `capabilities --json` under `free_models`.
+
+Built-in free entries include:
+
+- `open-research` (Open Research / FreeInference open-weight academic endpoint, `OPEN_RESEARCH_API_KEY`)
+- `huggingface` (Hugging Face Inference Router `https://router.huggingface.co/v1/chat/completions`, `HF_TOKEN`)
+- `openrouter` (OpenRouter `:free` models and `openrouter/free` auto-router, `OPENROUTER_API_KEY`)
+- `ollama` (local zero-cost inference on `http://127.0.0.1:11434`)
+
+`cbash init` `SHOULD` register ready-to-use free profiles (`free-open-research`, `free-huggingface`, `free-openrouter`) alongside detected local CLIs so connected tools can immediately discover and invoke them.
+
+## 11. Compute and sandbox accounts
+
+Orchestrators and researchers require compute execution alongside model inference. A hub `SHOULD` manage isolated compute profiles under `[compute.<id>]` in `config.toml` and expose them in `capabilities --json` (`compute_profiles` and `compute_providers`) and `cbash compute`.
+
+| Backend ID | Category | CLI or transport | Isolation and auth |
+| --- | --- | --- | --- |
+| `modal` | `serverless` | `modal` | `MODAL_PROFILE`, `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET` |
+| `tinker` | `training` | `tinker` or HTTP API | `TINKER_API_KEY`, `TINKER_BASE_URL` |
+| `hf-jobs` | `serverless` | `hf jobs run` | `HF_TOKEN` |
+| `open-research` | `cluster` | HTTP API or CLI | `OPEN_RESEARCH_API_KEY`, `OPEN_RESEARCH_COMPUTE_URL` |
+| `kubernetes` | `cluster` | `kubectl` | `KUBECONFIG`, `--context`, `--namespace` |
+| `vercel-sandbox` | `sandbox` | `vercel` or sandbox API | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` |
+| `prime-intellect` | `sandbox` | `prime` or Compute API | `PRIME_API_KEY` |
+| `slurm` | `cluster` | `sbatch` / `srun` | Partition, account, queue, optional SSH target |
+| `ray` | `cluster` | `ray job submit` | `RAY_ADDRESS`, working directory |
+
+`cbash compute run -C <compute-profile> [--dry-run] [--gpu <spec>] [--image <img >] -- <command...>` `MUST` compile a pure `ComputePlan` with secret redaction on `--dry-run` before invoking the backend.
+
+## 12. Encrypted local secret vault (`cbash vault`)
+
+A hub `MAY` provide a local encrypted vault (`vault.json` beside `config.toml`) to store inference API keys and compute tokens securely without plaintext keys in `config.toml` or shell history.
+
+A conforming vault `MUST` meet these cryptographic requirements:
+
+1. Key derivation `MUST` use Argon2id with a unique random 16-byte salt per vault (minimum 64 MiB memory, 3 iterations, 4 lanes in production mode).
+2. Encryption `MUST` use an AEAD cipher with at least 256-bit keys and 192-bit random nonces (`XChaCha20-Poly1305`) authenticating both ciphertext and vault header metadata as associated data (AAD).
+3. Any 1-bit modification to ciphertext, nonce, salt, or AAD `MUST` fail decryption with an authentication error.
+4. Passphrases, derived keys, and decrypted secret buffers `MUST` be zeroized in memory on drop.
+5. Vault files `MUST` be written atomically and created with owner-only permissions (`0600` on Unix).
+6. Commands that do not reference a `vault:<KEY>` secret `MUST NOT` read or unlock the vault, preserving sub-10ms startup latency on normal CLI invocations.
+
+## 13. Conformance levels
 
 A tool declares conformance by passing `cbash conformance <executable>`.
 
 - **Level 1 (Core POSIX):** `--version`, `--help`, exit code `2` on invalid flags, `run --dry-run` with stdin piping and `--` separator, `NO_COLOR` compliance on stdout, and valid `capabilities --json`.
 - **Level 2 (Structured Streams):** Valid `json` and `ndjson` (`cbash/v1`) envelopes including `start` and `done` events and semantic exit code propagation.
-- **Level 3 (Multi-Account Hub):** Isolated profile management (`profile list --json`) and privacy-checked telemetry payload inspection (`stats --inspect-payload`).
+- **Level 3 (Multi-Account Hub):** Isolated profile management (`profile list --json`), free inference and compute capability discovery, and privacy-checked telemetry payload inspection (`stats --inspect-payload`).

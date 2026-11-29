@@ -33,7 +33,19 @@
     },
     "provider": {
       "type": "string",
-      "enum": ["claude", "codex", "grok", "gemini", "opencode", "ollama", "local", "posix"]
+      "enum": [
+        "claude",
+        "codex",
+        "grok",
+        "gemini",
+        "opencode",
+        "ollama",
+        "local",
+        "huggingface",
+        "openrouter",
+        "open-research",
+        "posix"
+      ]
     },
     "model": {
       "type": ["string", "null"],
@@ -41,7 +53,7 @@
     },
     "account_tier": {
       "type": "string",
-      "enum": ["personal", "edu", "business", "local", "other"]
+      "enum": ["personal", "edu", "business", "local", "free", "other"]
     },
     "exit_code": {
       "type": "integer",
