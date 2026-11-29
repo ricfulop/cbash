@@ -79,6 +79,13 @@ irm https://cbash.ai/install.ps1 | iex
 
 Both installers download the SHA-256 verified release binary for your platform and fall back to building from source with `cargo` if no prebuilt archive matches. You can also run directly from GitHub (`curl -fsSL https://raw.githubusercontent.com/ricfulop/cbash/main/install.sh | sh`).
 
+### Update later
+
+```sh
+cbash update --check   # check for a newer GitHub Release without downloading
+cbash update           # download, verify SHA-256, and atomically replace cbash (alias: upgrade)
+```
+
 ### Build from source
 
 Requires Rust 1.78 or newer. Release builds enable thin LTO and symbol stripping for ~7-9 ms startup latency.

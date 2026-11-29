@@ -58,6 +58,7 @@ A conforming tool `MUST` implement `run`, `capabilities`, and `--version`. A ful
 | `logout` | Clear saved OAuth identity and token metadata for a profile | Yes |
 | `card` | Render a shareable terminal, Markdown, SVG, or JSON summary card of your AI and compute rig (`flex` alias) | Yes |
 | `stats` | Show local usage summary or inspect opt-in anonymized telemetry payloads | Yes |
+| `update` | Check GitHub Releases and perform a SHA-256 verified atomic binary self-update (`upgrade` alias) | Yes |
 | `conformance` | Run black-box CBASH-1 checks against any conforming executable | Yes |
 
 ## 4. Unified options for `run`
