@@ -184,6 +184,10 @@ pub struct ComputePlan {
     pub target: Option<String>,
     pub transport: ComputeTransport,
     pub env: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub secret_ref: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub secret_env: Option<String>,
     pub cwd: Option<PathBuf>,
     pub timeout_secs: Option<u64>,
 }
@@ -219,6 +223,8 @@ impl ComputePlan {
             target: self.target.clone(),
             transport,
             env: redact_env(&self.env),
+            secret_ref: redact_secret_ref(self.secret_ref.as_deref()),
+            secret_env: self.secret_env.clone(),
             cwd: self.cwd.clone(),
             timeout_secs: self.timeout_secs,
         }
@@ -498,6 +504,11 @@ pub fn compile_compute_plan(
         }
     };
 
+    let secret_env = profile
+        .api_key_env
+        .clone()
+        .or_else(|| desc.auth_env.map(str::to_string));
+
     Ok(ComputePlan {
         profile: profile_id.to_string(),
         backend: profile.backend,
@@ -506,6 +517,8 @@ pub fn compile_compute_plan(
         target: profile.target.clone(),
         transport,
         env: env_map,
+        secret_ref: profile.secret_ref.clone(),
+        secret_env,
         cwd: req.cwd.clone(),
         timeout_secs: req.timeout_secs,
     })
@@ -566,7 +579,7 @@ pub fn execute_compute_plan(
     let started = Instant::now();
     let (exit_code, stdout_text, stderr_text) = match &plan.transport {
         ComputeTransport::Subprocess { program, args } => {
-            run_compute_subprocess(plan, program, args)
+            run_compute_subprocess(plan, state_dir, program, args)
         }
         ComputeTransport::HttpJob {
             endpoint,
@@ -634,6 +647,7 @@ pub fn execute_compute_plan(
 
 fn run_compute_subprocess(
     plan: &ComputePlan,
+    state_dir: &Path,
     program: &str,
     args: &[String],
 ) -> (ExitCode, String, String) {
@@ -643,6 +657,20 @@ fn run_compute_subprocess(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+
+    if let Some(sref) = plan.secret_ref.as_deref().filter(|s| !s.trim().is_empty()) {
+        match vault::resolve_secret_ref(state_dir, sref) {
+            Ok(Some(secret)) => {
+                if let Some(env_name) = plan.secret_env.as_deref().filter(|s| !s.trim().is_empty())
+                {
+                    cmd.env(env_name, secret.as_str());
+                }
+            }
+            Ok(None) => {}
+            Err(err) => return (err.exit_code(), String::new(), err.to_string()),
+        }
+    }
+
     if let Some(cwd) = &plan.cwd {
         cmd.current_dir(cwd);
     }

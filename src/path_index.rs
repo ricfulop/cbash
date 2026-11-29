@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::env;
 use std::fs;
@@ -5,7 +6,10 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, Default, Clone)]
 pub struct PathIndex {
-    entries: HashMap<String, PathBuf>,
+    dirs: Vec<PathBuf>,
+    #[cfg(windows)]
+    pathext: Vec<String>,
+    cache: RefCell<HashMap<String, Option<PathBuf>>>,
 }
 
 #[cfg(unix)]
@@ -33,16 +37,16 @@ fn windows_pathext() -> Vec<String> {
 }
 
 #[cfg(windows)]
-fn resolve_explicit_windows(candidate: &Path) -> Option<PathBuf> {
+fn resolve_with_pathext(candidate: &Path, pathext: &[String]) -> Option<PathBuf> {
     if is_executable_file(candidate) {
         return Some(candidate.to_path_buf());
     }
     if candidate.extension().is_some() {
         return None;
     }
-    for ext in windows_pathext() {
+    for ext in pathext {
         let mut os = candidate.as_os_str().to_os_string();
-        os.push(&ext);
+        os.push(ext);
         let with_ext = PathBuf::from(os);
         if is_executable_file(&with_ext) {
             return Some(with_ext);
@@ -53,73 +57,22 @@ fn resolve_explicit_windows(candidate: &Path) -> Option<PathBuf> {
 
 impl PathIndex {
     pub fn from_env() -> Self {
-        let mut entries: HashMap<String, PathBuf> = HashMap::new();
-        let Some(path_var) = env::var_os("PATH") else {
-            return Self { entries };
-        };
-
-        #[cfg(windows)]
-        let pathext = windows_pathext();
-
-        let mut seen_dirs: HashSet<PathBuf> = HashSet::new();
-        for dir in env::split_paths(&path_var) {
-            if dir.as_os_str().is_empty() || !seen_dirs.insert(dir.clone()) {
-                continue;
-            }
-            let Ok(read_dir) = fs::read_dir(&dir) else {
-                continue;
-            };
-
-            #[cfg(windows)]
-            let mut dir_stems: HashMap<String, (usize, PathBuf)> = HashMap::new();
-
-            for entry in read_dir.flatten() {
-                if let Ok(ft) = entry.file_type() {
-                    if ft.is_dir() {
-                        continue;
-                    }
-                }
-                let path = entry.path();
-                if !is_executable_file(&path) {
-                    continue;
-                }
-                let name = entry.file_name().to_string_lossy().into_owned();
-
-                #[cfg(windows)]
-                {
-                    let lower = name.to_ascii_lowercase();
-                    entries.entry(lower.clone()).or_insert_with(|| path.clone());
-                    for (rank, ext) in pathext.iter().enumerate() {
-                        if let Some(stem) = lower.strip_suffix(ext.as_str()) {
-                            if !stem.is_empty() {
-                                let replace = dir_stems
-                                    .get(stem)
-                                    .map(|(best_rank, _)| rank < *best_rank)
-                                    .unwrap_or(true);
-                                if replace {
-                                    dir_stems.insert(stem.to_string(), (rank, path.clone()));
-                                }
-                            }
-                            break;
-                        }
-                    }
-                }
-
-                #[cfg(not(windows))]
-                {
-                    entries.entry(name).or_insert(path);
-                }
-            }
-
-            #[cfg(windows)]
-            {
-                for (stem, (_, path)) in dir_stems {
-                    entries.entry(stem).or_insert(path);
+        let mut dirs = Vec::new();
+        if let Some(path_var) = env::var_os("PATH") {
+            let mut seen_dirs: HashSet<PathBuf> = HashSet::new();
+            for dir in env::split_paths(&path_var) {
+                if !dir.as_os_str().is_empty() && seen_dirs.insert(dir.clone()) {
+                    dirs.push(dir);
                 }
             }
         }
 
-        Self { entries }
+        Self {
+            dirs,
+            #[cfg(windows)]
+            pathext: windows_pathext(),
+            cache: RefCell::new(HashMap::new()),
+        }
     }
 
     pub fn resolve(&self, binary: &str) -> Option<PathBuf> {
@@ -132,7 +85,12 @@ impl PathIndex {
         if trimmed.contains('/') || trimmed.contains('\\') || candidate.is_absolute() {
             #[cfg(windows)]
             {
-                return resolve_explicit_windows(candidate);
+                let pathext = if self.pathext.is_empty() {
+                    windows_pathext()
+                } else {
+                    self.pathext.clone()
+                };
+                return resolve_with_pathext(candidate, &pathext);
             }
             #[cfg(not(windows))]
             {
@@ -145,13 +103,35 @@ impl PathIndex {
         }
 
         #[cfg(windows)]
-        {
-            self.entries.get(&trimmed.to_ascii_lowercase()).cloned()
-        }
+        let cache_key = trimmed.to_ascii_lowercase();
         #[cfg(not(windows))]
-        {
-            self.entries.get(trimmed).cloned()
+        let cache_key = trimmed.to_string();
+
+        if let Some(hit) = self.cache.borrow().get(&cache_key) {
+            return hit.clone();
         }
+
+        let mut found = None;
+        for dir in &self.dirs {
+            let joined = dir.join(trimmed);
+            #[cfg(windows)]
+            {
+                if let Some(resolved) = resolve_with_pathext(&joined, &self.pathext) {
+                    found = Some(resolved);
+                    break;
+                }
+            }
+            #[cfg(not(windows))]
+            {
+                if is_executable_file(&joined) {
+                    found = Some(joined);
+                    break;
+                }
+            }
+        }
+
+        self.cache.borrow_mut().insert(cache_key, found.clone());
+        found
     }
 
     pub fn contains(&self, binary: &str) -> bool {
@@ -188,5 +168,18 @@ mod tests {
         let index = PathIndex::from_env();
         assert!(!index.contains("definitely-nonexistent-cbash-binary-xyz-999"));
         assert!(!index.contains(""));
+    }
+
+    #[test]
+    fn repeated_lookups_hit_cache() {
+        let index = PathIndex::from_env();
+        let first = index.resolve("definitely-nonexistent-cbash-binary-xyz-999");
+        let second = index.resolve("definitely-nonexistent-cbash-binary-xyz-999");
+        assert_eq!(first, None);
+        assert_eq!(second, None);
+        assert!(index
+            .cache
+            .borrow()
+            .contains_key("definitely-nonexistent-cbash-binary-xyz-999"));
     }
 }
