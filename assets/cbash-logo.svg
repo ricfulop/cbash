@@ -1,21 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 156" role="img" aria-label="cbash logo">
-  <defs>
-    <style>
-      .bg { fill: #0d1117; stroke: #263042; stroke-width: 2; }
-      .prompt { fill: #6e7681; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size: 62px; font-weight: 700; }
-      .cba-blue { fill: #2563eb; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size: 76px; font-weight: 800; letter-spacing: -1.5px; }
-      .cba-red { fill: #c8102e; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size: 76px; font-weight: 800; letter-spacing: -1.5px; }
-      .cursor { fill: #2563eb; }
-      .sub { fill: #9aa4b2; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size: 15px; font-weight: 500; letter-spacing: 0.3px; }
-    </style>
-  </defs>
-  <rect class="bg" x="4" y="4" width="552" height="148" rx="14" />
-  <circle cx="30" cy="24" r="5.5" fill="#c8102e" />
-  <circle cx="48" cy="24" r="5.5" fill="#2563eb" />
-  <circle cx="66" cy="24" r="5.5" fill="#3b4659" />
-  <text x="56" y="98">
-    <tspan class="prompt">$ </tspan><tspan class="cba-blue">c</tspan><tspan class="cba-red">b</tspan><tspan class="cba-blue">ash</tspan>
-  </text>
-  <rect class="cursor" x="368" y="45" width="15" height="58" rx="2" opacity="0.9" />
-  <text class="sub" x="56" y="130">POSIX CLI spec and multi-account hub for AI tools</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 184" width="640" height="184" role="img" aria-label="CBASH logo">
+  <rect width="640" height="184" rx="8" fill="#000000" />
+  <rect x="6" y="6" width="628" height="172" rx="6" fill="#000000" stroke="#222222" stroke-width="1.5" />
+  <circle cx="32" cy="30" r="4.5" fill="#00e676" />
+  <text x="46" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#00e676">100% OPEN SOURCE (MIT) / SUPER FAST / RUST</text>
+  <text x="608" y="34" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1.2" fill="#ffb000">CBASH.AI</text>
+  <g transform="translate(30 52) scale(0.185)">
+    <path fill="#ffffff" fill-rule="evenodd" d="M51 0 L0 52 L0 296 L52 348 L177 348 L227 297 L227 245 L177 245 L176 273 L153 297 L76 296 L51 270 L51 78 L77 52 L153 52 L176 76 L176 104 L227 104 L227 51 L177 0 Z M263 0 L263 348 L444 348 L495 296 L495 205 L466 176 L495 146 L495 50 L446 0 Z M313 53 L418 52 L443 77 L443 120 L419 145 L314 145 Z M313 200 L418 199 L443 224 L443 271 L419 296 L314 296 Z M625 0 L625 23 L535 114 L535 348 L585 348 L586 247 L714 247 L714 347 L764 348 L765 113 L675 23 L675 0 Z M585 136 L650 70 L715 136 L715 195 L586 196 Z M854 0 L802 53 L802 144 L854 197 L953 197 L977 221 L977 272 L953 297 L878 297 L854 273 L853 245 L803 245 L803 296 L854 348 L976 348 L1027 296 L1027 197 L976 145 L878 145 L854 121 L854 76 L877 52 L953 52 L977 76 L977 104 L1027 104 L1027 52 L976 0 Z M1063 0 L1063 348 L1113 347 L1114 197 L1252 197 L1253 348 L1302 348 L1302 0 L1253 0 L1252 146 L1114 145 L1113 1 Z" />
+  </g>
+  <rect x="30" y="132" width="580" height="32" rx="4" fill="#080808" stroke="#262626" stroke-width="1" />
+  <text x="44" y="152" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600" fill="#f5f5f5"><tspan fill="#ffb000">&gt;</tspan> curl -fsSL <tspan fill="#00e676">https://cbash.ai/install.sh</tspan> | sh</text>
 </svg>

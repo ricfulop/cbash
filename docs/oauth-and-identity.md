@@ -51,7 +51,7 @@ Run `cbash setup` for guided detection, OAuth hints, and your personalized AI an
 cbash setup
 cbash card                  # alias: cbash flex
 cbash card --markdown       # paste into GitHub README, Slack, or Discord
-cbash card --svg rig.svg    # export a dark MIT CBA blue/red SVG card
+cbash card --svg rig.svg    # export a black phosphor-green and amber SVG card
 ```
 
 Privacy and POSIX guarantees:

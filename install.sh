@@ -14,7 +14,7 @@ use_color() {
 
 brand() {
   if use_color; then
-    printf '\033[1;38;2;37;99;235mc\033[1;38;2;200;16;46mb\033[1;38;2;37;99;235mash\033[0m'
+    printf '\033[1;38;2;0;230;118mcbash\033[0m'
   else
     printf 'cbash'
   fi
@@ -25,7 +25,7 @@ usage() {
 Install cbash (POSIX CLI hub for AI CLIs, free models, compute, and encrypted vault).
 
 Usage:
-  curl -fsSL https://raw.githubusercontent.com/${REPO}/main/install.sh | sh
+  curl -fsSL https://cbash.ai/install.sh | sh
   sh install.sh [options]
 
 Options:

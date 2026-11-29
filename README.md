@@ -68,16 +68,16 @@ cbash profile add hf-secure --provider huggingface --tier free --secret-ref vaul
 **macOS, Linux, and WSL:**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ricfulop/cbash/main/install.sh | sh
+curl -fsSL https://cbash.ai/install.sh | sh
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-irm https://raw.githubusercontent.com/ricfulop/cbash/main/install.ps1 | iex
+irm https://cbash.ai/install.ps1 | iex
 ```
 
-Both installers download the SHA-256 verified release binary for your platform and fall back to building from source with `cargo` if no prebuilt archive matches.
+Both installers download the SHA-256 verified release binary for your platform and fall back to building from source with `cargo` if no prebuilt archive matches. You can also run directly from GitHub (`curl -fsSL https://raw.githubusercontent.com/ricfulop/cbash/main/install.sh | sh`).
 
 ### Build from source
 
