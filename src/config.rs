@@ -1,0 +1,226 @@
+use crate::domain::{AccountTier, PermissionMode, ProviderKind, SpecError};
+use crate::providers::{descriptor, find_in_path};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TelemetryConfig {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default = "default_true")]
+    pub local_log: bool,
+    #[serde(default)]
+    pub endpoint: Option<String>,
+}
+
+impl Default for TelemetryConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            local_log: true,
+            endpoint: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProfileConfig {
+    pub provider: ProviderKind,
+    #[serde(default, alias = "tier")]
+    pub account_tier: AccountTier,
+    #[serde(default)]
+    pub model: Option<String>,
+    #[serde(default)]
+    pub binary: Option<String>,
+    #[serde(default)]
+    pub config_dir: Option<String>,
+    #[serde(default)]
+    pub endpoint: Option<String>,
+    #[serde(default)]
+    pub api_key_env: Option<String>,
+    #[serde(default)]
+    pub permission: Option<PermissionMode>,
+    #[serde(default)]
+    pub env: BTreeMap<String, String>,
+    #[serde(default)]
+    pub extra_args: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Config {
+    #[serde(default)]
+    pub default_profile: Option<String>,
+    #[serde(default)]
+    pub telemetry: TelemetryConfig,
+    #[serde(default)]
+    pub profiles: BTreeMap<String, ProfileConfig>,
+}
+
+pub fn expand_tilde(raw: &str) -> PathBuf {
+    if raw == "~" {
+        if let Some(home) = dirs::home_dir() {
+            return home;
+        }
+    }
+    if let Some(rest) = raw.strip_prefix("~/").or_else(|| raw.strip_prefix("~\\")) {
+        if let Some(home) = dirs::home_dir() {
+            return home.join(rest);
+        }
+    }
+    PathBuf::from(raw)
+}
+
+pub fn resolve_config_path() -> PathBuf {
+    if let Ok(explicit) = env::var("CBASH_CONFIG") {
+        if !explicit.trim().is_empty() {
+            return expand_tilde(explicit.trim());
+        }
+    }
+
+    #[cfg(windows)]
+    {
+        if let Ok(appdata) = env::var("APPDATA") {
+            if !appdata.trim().is_empty() {
+                return PathBuf::from(appdata).join("cbash").join("config.toml");
+            }
+        }
+        if let Some(cfg) = dirs::config_dir() {
+            return cfg.join("cbash").join("config.toml");
+        }
+        PathBuf::from("cbash").join("config.toml")
+    }
+
+    #[cfg(not(windows))]
+    {
+        if let Ok(xdg) = env::var("XDG_CONFIG_HOME") {
+            if !xdg.trim().is_empty() {
+                return expand_tilde(xdg.trim()).join("cbash").join("config.toml");
+            }
+        }
+        if let Ok(home) = env::var("HOME") {
+            if !home.trim().is_empty() {
+                return PathBuf::from(home)
+                    .join(".config")
+                    .join("cbash")
+                    .join("config.toml");
+            }
+        }
+        if let Some(home) = dirs::home_dir() {
+            return home.join(".config").join("cbash").join("config.toml");
+        }
+        PathBuf::from(".config").join("cbash").join("config.toml")
+    }
+}
+
+pub fn state_dir_for_config(config_path: &Path) -> PathBuf {
+    config_path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+pub fn default_profile_config_dir(config_path: &Path, profile_id: &str) -> String {
+    state_dir_for_config(config_path)
+        .join("profiles")
+        .join(profile_id)
+        .to_string_lossy()
+        .into_owned()
+}
+
+impl Config {
+    pub fn load(path: &Path) -> Result<Self, SpecError> {
+        if !path.exists() {
+            return Ok(Self::default());
+        }
+        let raw = fs::read_to_string(path).map_err(|err| {
+            SpecError::Config(format!("failed to read {}: {err}", path.display()))
+        })?;
+        toml::from_str(&raw)
+            .map_err(|err| SpecError::Config(format!("failed to parse {}: {err}", path.display())))
+    }
+
+    pub fn save(&self, path: &Path) -> Result<(), SpecError> {
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent).map_err(|err| {
+                    SpecError::Config(format!(
+                        "failed to create directory {}: {err}",
+                        parent.display()
+                    ))
+                })?;
+            }
+        }
+        let body = toml::to_string_pretty(self)
+            .map_err(|err| SpecError::Config(format!("failed to serialize config: {err}")))?;
+        fs::write(path, body)
+            .map_err(|err| SpecError::Config(format!("failed to write {}: {err}", path.display())))
+    }
+}
+
+pub fn init_detected_config(
+    config_path: &Path,
+    base: Option<Config>,
+) -> (Config, Vec<ProviderKind>) {
+    let mut cfg = base.unwrap_or_default();
+    let mut detected = Vec::new();
+    let scan = [
+        ProviderKind::Claude,
+        ProviderKind::Codex,
+        ProviderKind::Grok,
+        ProviderKind::Gemini,
+        ProviderKind::Opencode,
+        ProviderKind::Ollama,
+    ];
+
+    for kind in scan {
+        let desc = descriptor(kind);
+        if find_in_path(desc.default_binary).is_some() {
+            detected.push(kind);
+            let id = format!("{}-default", kind.as_str());
+            cfg.profiles.entry(id.clone()).or_insert_with(|| {
+                let tier = if kind == ProviderKind::Ollama {
+                    AccountTier::Local
+                } else {
+                    AccountTier::Personal
+                };
+                let config_dir = if matches!(
+                    kind,
+                    ProviderKind::Claude
+                        | ProviderKind::Codex
+                        | ProviderKind::Grok
+                        | ProviderKind::Gemini
+                        | ProviderKind::Opencode
+                ) {
+                    Some(default_profile_config_dir(config_path, &id))
+                } else {
+                    None
+                };
+                ProfileConfig {
+                    provider: kind,
+                    account_tier: tier,
+                    model: None,
+                    binary: None,
+                    config_dir,
+                    endpoint: None,
+                    api_key_env: None,
+                    permission: None,
+                    env: BTreeMap::new(),
+                    extra_args: Vec::new(),
+                }
+            });
+            if cfg.default_profile.is_none() {
+                cfg.default_profile = Some(id);
+            }
+        }
+    }
+
+    (cfg, detected)
+}
