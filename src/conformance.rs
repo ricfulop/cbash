@@ -564,7 +564,7 @@ pub fn run_conformance(exe: &Path) -> ConformanceReport {
                 ]
                 .into_iter()
                 .collect();
-                let allowed_tiers = ["personal", "edu", "business", "local", "other"];
+                let allowed_tiers = ["personal", "edu", "business", "local", "free", "other"];
                 let obj = val.as_object();
                 let keys_ok = obj
                     .map(|m| m.keys().all(|k| allowed_keys.contains(k.as_str())))
@@ -604,6 +604,58 @@ pub fn run_conformance(exe: &Path) -> ConformanceReport {
             )),
         },
         Err(err) => checks.push(check(3, "l3.telemetry_privacy", false, err)),
+    }
+
+    match invoke(exe, &config_path, &["capabilities", "--json"], &[], None) {
+        Ok(out) => match serde_json::from_str::<Value>(out.stdout.trim()) {
+            Ok(val) => {
+                let free_ok = val
+                    .get("free_models")
+                    .and_then(Value::as_array)
+                    .map(|arr| !arr.is_empty())
+                    .unwrap_or(false);
+                let compute_ok = val
+                    .get("compute_providers")
+                    .and_then(Value::as_array)
+                    .map(|arr| !arr.is_empty())
+                    .unwrap_or(false)
+                    && val
+                        .get("compute_profiles")
+                        .and_then(Value::as_array)
+                        .is_some();
+                let vault_ok = val
+                    .pointer("/vault/initialized")
+                    .and_then(Value::as_bool)
+                    .is_some()
+                    && val
+                        .pointer("/vault/cipher")
+                        .and_then(Value::as_str)
+                        .is_some()
+                    && val.pointer("/vault/kdf").and_then(Value::as_str).is_some();
+                let ok = out.code == 0 && free_ok && compute_ok && vault_ok;
+                checks.push(check(
+                    3,
+                    "l3.free_compute_vault_capabilities",
+                    ok,
+                    if ok {
+                        "capabilities exposes free_models, compute_providers, and vault metadata"
+                            .to_string()
+                    } else {
+                        format!(
+                            "exit={} free_ok={free_ok} compute_ok={compute_ok} vault_ok={vault_ok}",
+                            out.code
+                        )
+                    },
+                ));
+            }
+            Err(err) => checks.push(check(
+                3,
+                "l3.free_compute_vault_capabilities",
+                false,
+                format!("invalid JSON: {err}"),
+            )),
+        },
+        Err(err) => checks.push(check(3, "l3.free_compute_vault_capabilities", false, err)),
     }
 
     let passed = checks.iter().all(|c| c.passed);

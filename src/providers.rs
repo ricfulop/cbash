@@ -1,11 +1,12 @@
 use crate::config::{expand_tilde, ProfileConfig};
 use crate::domain::{
-    AccountTier, InvocationPlan, OutputFormat, PermissionMode, ProviderCapability,
-    ProviderFeatures, ProviderKind, RunRequest, SpecError, TransportKind,
+    AccountTier, FreeModelCapability, InvocationPlan, OutputFormat, PermissionMode,
+    ProviderCapability, ProviderFeatures, ProviderKind, RunRequest, SpecError, TransportKind,
 };
+use crate::path_index::PathIndex;
 use std::collections::BTreeMap;
 use std::env;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 #[derive(Debug, Clone, Copy)]
 pub struct ProviderDescriptor {
@@ -15,7 +16,18 @@ pub struct ProviderDescriptor {
     pub features: ProviderFeatures,
 }
 
-const REGISTRY: [ProviderDescriptor; 8] = [
+#[derive(Debug, Clone, Copy)]
+pub struct FreeCatalogEntry {
+    pub id: &'static str,
+    pub provider: ProviderKind,
+    pub model: &'static str,
+    pub default_endpoint: &'static str,
+    pub endpoint_env: Option<&'static str>,
+    pub auth_env: Option<&'static str>,
+    pub notes: &'static str,
+}
+
+const REGISTRY: [ProviderDescriptor; 11] = [
     ProviderDescriptor {
         kind: ProviderKind::Claude,
         default_binary: "claude",
@@ -101,6 +113,42 @@ const REGISTRY: [ProviderDescriptor; 8] = [
         },
     },
     ProviderDescriptor {
+        kind: ProviderKind::Huggingface,
+        default_binary: "http",
+        isolation_env: Some("HF_TOKEN"),
+        features: ProviderFeatures {
+            streaming: false,
+            sessions: false,
+            system_prompt: true,
+            permission_modes: false,
+            multi_account: true,
+        },
+    },
+    ProviderDescriptor {
+        kind: ProviderKind::Openrouter,
+        default_binary: "http",
+        isolation_env: Some("OPENROUTER_API_KEY"),
+        features: ProviderFeatures {
+            streaming: false,
+            sessions: false,
+            system_prompt: true,
+            permission_modes: false,
+            multi_account: true,
+        },
+    },
+    ProviderDescriptor {
+        kind: ProviderKind::OpenResearch,
+        default_binary: "http",
+        isolation_env: Some("OPEN_RESEARCH_API_KEY"),
+        features: ProviderFeatures {
+            streaming: false,
+            sessions: false,
+            system_prompt: true,
+            permission_modes: false,
+            multi_account: true,
+        },
+    },
+    ProviderDescriptor {
         kind: ProviderKind::Posix,
         default_binary: "cbash",
         isolation_env: None,
@@ -111,6 +159,45 @@ const REGISTRY: [ProviderDescriptor; 8] = [
             permission_modes: true,
             multi_account: true,
         },
+    },
+];
+
+pub const FREE_CATALOG: [FreeCatalogEntry; 4] = [
+    FreeCatalogEntry {
+        id: "open-research-deepseek",
+        provider: ProviderKind::OpenResearch,
+        model: "deepseek-ai/DeepSeek-R1",
+        default_endpoint: "https://api.freeinference.org/v1/chat/completions",
+        endpoint_env: Some("OPEN_RESEARCH_BASE_URL"),
+        auth_env: Some("OPEN_RESEARCH_API_KEY"),
+        notes: "Open Research / FreeInference open-weight academic endpoint",
+    },
+    FreeCatalogEntry {
+        id: "hf-qwen-coder",
+        provider: ProviderKind::Huggingface,
+        model: "Qwen/Qwen2.5-Coder-32B-Instruct",
+        default_endpoint: "https://router.huggingface.co/v1/chat/completions",
+        endpoint_env: None,
+        auth_env: Some("HF_TOKEN"),
+        notes: "Hugging Face Inference Router free tier",
+    },
+    FreeCatalogEntry {
+        id: "openrouter-free",
+        provider: ProviderKind::Openrouter,
+        model: "openrouter/free",
+        default_endpoint: "https://openrouter.ai/api/v1/chat/completions",
+        endpoint_env: None,
+        auth_env: Some("OPENROUTER_API_KEY"),
+        notes: "OpenRouter :free models and openrouter/free auto-router",
+    },
+    FreeCatalogEntry {
+        id: "ollama-local",
+        provider: ProviderKind::Ollama,
+        model: "llama3.2",
+        default_endpoint: "http://127.0.0.1:11434",
+        endpoint_env: Some("OLLAMA_HOST"),
+        auth_env: None,
+        notes: "Local zero-cost Ollama inference",
     },
 ];
 
@@ -137,109 +224,101 @@ pub fn supports_directory_isolation(kind: ProviderKind) -> bool {
     )
 }
 
-#[cfg(unix)]
-fn is_executable_file(path: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    match std::fs::metadata(path) {
-        Ok(meta) => meta.is_file() && (meta.permissions().mode() & 0o111 != 0),
-        Err(_) => false,
-    }
-}
-
-#[cfg(not(unix))]
-fn is_executable_file(path: &Path) -> bool {
-    path.is_file()
-}
-
 pub fn find_in_path(binary: &str) -> Option<PathBuf> {
-    if binary.trim().is_empty() {
-        return None;
-    }
-
-    let candidate = Path::new(binary);
-    if binary.contains('/') || binary.contains('\\') || candidate.is_absolute() {
-        if is_executable_file(candidate) {
-            return Some(candidate.to_path_buf());
-        }
-        #[cfg(windows)]
-        {
-            if let Some(found) = check_windows_pathext(candidate) {
-                return Some(found);
-            }
-        }
-        return None;
-    }
-
-    let path_var = env::var_os("PATH")?;
-    for dir in env::split_paths(&path_var) {
-        let full = dir.join(binary);
-        if is_executable_file(&full) {
-            return Some(full);
-        }
-        #[cfg(windows)]
-        {
-            if let Some(found) = check_windows_pathext(&full) {
-                return Some(found);
-            }
-        }
-    }
-    None
+    PathIndex::from_env().resolve(binary)
 }
 
-#[cfg(windows)]
-fn check_windows_pathext(base: &Path) -> Option<PathBuf> {
-    if base.extension().is_some() {
-        return None;
-    }
-    let pathext = env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string());
-    for ext in pathext.split(';').filter(|e| !e.trim().is_empty()) {
-        let mut os = base.as_os_str().to_os_string();
-        os.push(ext.trim());
-        let with_ext = PathBuf::from(os);
-        if is_executable_file(&with_ext) {
-            return Some(with_ext);
-        }
-    }
-    None
-}
-
-pub fn provider_installed(kind: ProviderKind, custom_binary: Option<&str>) -> bool {
+pub fn provider_installed_with_index(
+    kind: ProviderKind,
+    custom_binary: Option<&str>,
+    index: &PathIndex,
+) -> bool {
     match kind {
-        ProviderKind::Local => true,
+        ProviderKind::Local
+        | ProviderKind::Huggingface
+        | ProviderKind::Openrouter
+        | ProviderKind::OpenResearch => true,
         ProviderKind::Posix => {
             if let Some(bin) = custom_binary {
-                find_in_path(bin).is_some()
+                index.contains(bin)
             } else {
-                find_in_path("cbash").is_some() || env::current_exe().is_ok()
+                index.contains("cbash") || env::current_exe().is_ok()
             }
         }
         _ => {
             let bin = custom_binary.unwrap_or_else(|| descriptor(kind).default_binary);
-            find_in_path(bin).is_some()
+            index.contains(bin)
         }
     }
 }
 
-pub fn profile_available(profile: &ProfileConfig) -> bool {
+pub fn provider_installed(kind: ProviderKind, custom_binary: Option<&str>) -> bool {
+    let index = PathIndex::from_env();
+    provider_installed_with_index(kind, custom_binary, &index)
+}
+
+pub fn profile_available_with_index(profile: &ProfileConfig, index: &PathIndex) -> bool {
     match profile.provider {
-        ProviderKind::Local => profile
+        ProviderKind::Local
+        | ProviderKind::Huggingface
+        | ProviderKind::Openrouter
+        | ProviderKind::OpenResearch => profile
             .endpoint
             .as_deref()
             .map(|e| !e.trim().is_empty())
             .unwrap_or(true),
-        other => provider_installed(other, profile.binary.as_deref()),
+        other => provider_installed_with_index(other, profile.binary.as_deref(), index),
     }
 }
 
-pub fn provider_capabilities() -> Vec<ProviderCapability> {
+pub fn profile_available(profile: &ProfileConfig) -> bool {
+    let index = PathIndex::from_env();
+    profile_available_with_index(profile, &index)
+}
+
+pub fn provider_capabilities_with_index(index: &PathIndex) -> Vec<ProviderCapability> {
     REGISTRY
         .iter()
         .map(|desc| ProviderCapability {
             id: desc.kind,
             binary: desc.default_binary.to_string(),
-            installed: provider_installed(desc.kind, None),
+            installed: provider_installed_with_index(desc.kind, None, index),
             isolation_env: desc.isolation_env.map(str::to_string),
             features: desc.features,
+        })
+        .collect()
+}
+
+pub fn provider_capabilities() -> Vec<ProviderCapability> {
+    let index = PathIndex::from_env();
+    provider_capabilities_with_index(&index)
+}
+
+pub fn free_catalog_capabilities(index: &PathIndex) -> Vec<FreeModelCapability> {
+    FREE_CATALOG
+        .iter()
+        .map(|entry| {
+            let endpoint = entry
+                .endpoint_env
+                .and_then(|var| env::var(var).ok())
+                .filter(|v| !v.trim().is_empty())
+                .unwrap_or_else(|| entry.default_endpoint.to_string());
+            let ready = if entry.provider == ProviderKind::Ollama {
+                index.contains("ollama")
+            } else if let Some(var) = entry.auth_env {
+                env::var(var).map(|v| !v.trim().is_empty()).unwrap_or(false)
+            } else {
+                true
+            };
+            FreeModelCapability {
+                id: entry.id.to_string(),
+                provider: entry.provider,
+                model: entry.model.to_string(),
+                endpoint,
+                auth_env: entry.auth_env.map(str::to_string),
+                ready,
+                notes: entry.notes.to_string(),
+            }
         })
         .collect()
 }
@@ -282,7 +361,12 @@ fn build_profile_env(
                 env_map.insert("XDG_CONFIG_HOME".to_string(), expanded);
                 env_map.insert("XDG_DATA_HOME".to_string(), data_dir);
             }
-            ProviderKind::Ollama | ProviderKind::Local | ProviderKind::Posix => {}
+            ProviderKind::Ollama
+            | ProviderKind::Local
+            | ProviderKind::Huggingface
+            | ProviderKind::Openrouter
+            | ProviderKind::OpenResearch
+            | ProviderKind::Posix => {}
         }
     }
 
@@ -300,6 +384,9 @@ fn build_profile_env(
                 ProviderKind::Grok => "XAI_API_KEY",
                 ProviderKind::Gemini => "GEMINI_API_KEY",
                 ProviderKind::Local
+                | ProviderKind::Huggingface
+                | ProviderKind::Openrouter
+                | ProviderKind::OpenResearch
                 | ProviderKind::Opencode
                 | ProviderKind::Ollama
                 | ProviderKind::Posix => key_env_name,
@@ -581,12 +668,78 @@ pub fn compile_plan(
                 .unwrap_or_else(|| "http://127.0.0.1:11434/v1/chat/completions".to_string());
             let resolved_model = model.clone().unwrap_or_else(|| "default".to_string());
             let api_key_env = profile.and_then(|p| p.api_key_env.clone());
+            let secret_ref = profile.and_then(|p| p.secret_ref.clone());
             TransportKind::OpenAiHttp {
                 endpoint,
                 model: resolved_model,
                 system: req.system.clone(),
                 prompt: req.prompt.clone(),
                 api_key_env,
+                secret_ref,
+            }
+        }
+        ProviderKind::Huggingface => {
+            let endpoint = profile
+                .and_then(|p| p.endpoint.clone())
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "https://router.huggingface.co/v1/chat/completions".to_string());
+            let resolved_model = model
+                .clone()
+                .unwrap_or_else(|| "Qwen/Qwen2.5-Coder-32B-Instruct".to_string());
+            let api_key_env = profile
+                .and_then(|p| p.api_key_env.clone())
+                .or_else(|| Some("HF_TOKEN".to_string()));
+            let secret_ref = profile.and_then(|p| p.secret_ref.clone());
+            TransportKind::OpenAiHttp {
+                endpoint,
+                model: resolved_model,
+                system: req.system.clone(),
+                prompt: req.prompt.clone(),
+                api_key_env,
+                secret_ref,
+            }
+        }
+        ProviderKind::Openrouter => {
+            let endpoint = profile
+                .and_then(|p| p.endpoint.clone())
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "https://openrouter.ai/api/v1/chat/completions".to_string());
+            let resolved_model = model
+                .clone()
+                .unwrap_or_else(|| "openrouter/free".to_string());
+            let api_key_env = profile
+                .and_then(|p| p.api_key_env.clone())
+                .or_else(|| Some("OPENROUTER_API_KEY".to_string()));
+            let secret_ref = profile.and_then(|p| p.secret_ref.clone());
+            TransportKind::OpenAiHttp {
+                endpoint,
+                model: resolved_model,
+                system: req.system.clone(),
+                prompt: req.prompt.clone(),
+                api_key_env,
+                secret_ref,
+            }
+        }
+        ProviderKind::OpenResearch => {
+            let endpoint = profile
+                .and_then(|p| p.endpoint.clone())
+                .or_else(|| env::var("OPEN_RESEARCH_BASE_URL").ok())
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "https://api.freeinference.org/v1/chat/completions".to_string());
+            let resolved_model = model
+                .clone()
+                .unwrap_or_else(|| "deepseek-ai/DeepSeek-R1".to_string());
+            let api_key_env = profile
+                .and_then(|p| p.api_key_env.clone())
+                .or_else(|| Some("OPEN_RESEARCH_API_KEY".to_string()));
+            let secret_ref = profile.and_then(|p| p.secret_ref.clone());
+            TransportKind::OpenAiHttp {
+                endpoint,
+                model: resolved_model,
+                system: req.system.clone(),
+                prompt: req.prompt.clone(),
+                api_key_env,
+                secret_ref,
             }
         }
         ProviderKind::Posix => {
@@ -672,10 +825,17 @@ pub fn compile_chat_plan(
     req: &ChatRequest,
     profile: Option<&ProfileConfig>,
 ) -> Result<InvocationPlan, SpecError> {
-    if req.provider == ProviderKind::Local {
-        return Err(SpecError::Unsupported(
-            "interactive chat is not supported for HTTP-only 'local' provider".to_string(),
-        ));
+    if matches!(
+        req.provider,
+        ProviderKind::Local
+            | ProviderKind::Huggingface
+            | ProviderKind::Openrouter
+            | ProviderKind::OpenResearch
+    ) {
+        return Err(SpecError::Unsupported(format!(
+            "interactive chat is not supported for HTTP-only '{}' provider",
+            req.provider.as_str()
+        )));
     }
     let desc = descriptor(req.provider);
     check_feature_support(
@@ -813,7 +973,10 @@ pub fn compile_chat_plan(
                 args.push(m.clone());
             }
         }
-        ProviderKind::Local => unreachable!(),
+        ProviderKind::Local
+        | ProviderKind::Huggingface
+        | ProviderKind::Openrouter
+        | ProviderKind::OpenResearch => unreachable!(),
     }
     args.extend(extra_args);
 

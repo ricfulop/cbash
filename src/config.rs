@@ -1,5 +1,6 @@
-use crate::domain::{AccountTier, PermissionMode, ProviderKind, SpecError};
-use crate::providers::{descriptor, find_in_path};
+use crate::domain::{AccountTier, ComputeKind, PermissionMode, ProviderKind, SpecError};
+use crate::path_index::PathIndex;
+use crate::providers::descriptor;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::env;
@@ -46,6 +47,8 @@ pub struct ProfileConfig {
     #[serde(default)]
     pub api_key_env: Option<String>,
     #[serde(default)]
+    pub secret_ref: Option<String>,
+    #[serde(default)]
     pub permission: Option<PermissionMode>,
     #[serde(default)]
     pub env: BTreeMap<String, String>,
@@ -53,14 +56,45 @@ pub struct ProfileConfig {
     pub extra_args: Vec<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ComputeProfile {
+    pub backend: ComputeKind,
+    #[serde(default, alias = "tier")]
+    pub account_tier: AccountTier,
+    #[serde(default)]
+    pub target: Option<String>,
+    #[serde(default)]
+    pub namespace: Option<String>,
+    #[serde(default)]
+    pub partition: Option<String>,
+    #[serde(default)]
+    pub gpu: Option<String>,
+    #[serde(default)]
+    pub image: Option<String>,
+    #[serde(default)]
+    pub endpoint: Option<String>,
+    #[serde(default)]
+    pub api_key_env: Option<String>,
+    #[serde(default)]
+    pub secret_ref: Option<String>,
+    #[serde(default)]
+    pub config_dir: Option<String>,
+    #[serde(default)]
+    pub env: BTreeMap<String, String>,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Config {
     #[serde(default)]
     pub default_profile: Option<String>,
     #[serde(default)]
+    pub default_compute: Option<String>,
+    #[serde(default)]
     pub telemetry: TelemetryConfig,
     #[serde(default)]
     pub profiles: BTreeMap<String, ProfileConfig>,
+    #[serde(default)]
+    pub compute: BTreeMap<String, ComputeProfile>,
 }
 
 pub fn expand_tilde(raw: &str) -> PathBuf {
@@ -169,6 +203,15 @@ pub fn init_detected_config(
     config_path: &Path,
     base: Option<Config>,
 ) -> (Config, Vec<ProviderKind>) {
+    let index = PathIndex::from_env();
+    init_detected_config_with_index(config_path, base, &index)
+}
+
+pub fn init_detected_config_with_index(
+    config_path: &Path,
+    base: Option<Config>,
+    index: &PathIndex,
+) -> (Config, Vec<ProviderKind>) {
     let mut cfg = base.unwrap_or_default();
     let mut detected = Vec::new();
     let scan = [
@@ -182,7 +225,7 @@ pub fn init_detected_config(
 
     for kind in scan {
         let desc = descriptor(kind);
-        if find_in_path(desc.default_binary).is_some() {
+        if index.contains(desc.default_binary) {
             detected.push(kind);
             let id = format!("{}-default", kind.as_str());
             cfg.profiles.entry(id.clone()).or_insert_with(|| {
@@ -211,6 +254,7 @@ pub fn init_detected_config(
                     config_dir,
                     endpoint: None,
                     api_key_env: None,
+                    secret_ref: None,
                     permission: None,
                     env: BTreeMap::new(),
                     extra_args: Vec::new(),
@@ -220,6 +264,52 @@ pub fn init_detected_config(
                 cfg.default_profile = Some(id);
             }
         }
+    }
+
+    let free_defaults = [
+        (
+            "free-open-research",
+            ProviderKind::OpenResearch,
+            "deepseek-ai/DeepSeek-R1",
+            "https://api.freeinference.org/v1/chat/completions",
+            "OPEN_RESEARCH_API_KEY",
+        ),
+        (
+            "free-huggingface",
+            ProviderKind::Huggingface,
+            "Qwen/Qwen2.5-Coder-32B-Instruct",
+            "https://router.huggingface.co/v1/chat/completions",
+            "HF_TOKEN",
+        ),
+        (
+            "free-openrouter",
+            ProviderKind::Openrouter,
+            "openrouter/free",
+            "https://openrouter.ai/api/v1/chat/completions",
+            "OPENROUTER_API_KEY",
+        ),
+    ];
+
+    for (id, provider, model, endpoint, api_key_env) in free_defaults {
+        cfg.profiles
+            .entry(id.to_string())
+            .or_insert_with(|| ProfileConfig {
+                provider,
+                account_tier: AccountTier::Free,
+                model: Some(model.to_string()),
+                binary: None,
+                config_dir: None,
+                endpoint: Some(endpoint.to_string()),
+                api_key_env: Some(api_key_env.to_string()),
+                secret_ref: None,
+                permission: None,
+                env: BTreeMap::new(),
+                extra_args: Vec::new(),
+            });
+    }
+
+    if cfg.default_profile.is_none() {
+        cfg.default_profile = Some("free-open-research".to_string());
     }
 
     (cfg, detected)

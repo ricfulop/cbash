@@ -2,9 +2,11 @@ use crate::domain::{
     EventType, ExitCode, InvocationPlan, OutputFormat, ProviderKind, RunErrorDetail, RunRequest,
     RunResult, StreamEvent, TransportKind, SPEC_VERSION,
 };
+use crate::vault;
 use serde_json::{json, Value};
 use std::env;
 use std::io::{self, Read, Write};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -295,13 +297,16 @@ fn extract_posix_output(raw_stdout: &str) -> (String, Option<Value>, Option<RunE
     (raw_stdout.to_string(), None, None)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn execute_openai_http(
     plan: &InvocationPlan,
+    state_dir: &Path,
     endpoint: &str,
     model: &str,
     system: Option<&str>,
     prompt: &str,
     api_key_env: Option<&str>,
+    secret_ref: Option<&str>,
 ) -> (
     ExitCode,
     String,
@@ -324,14 +329,41 @@ fn execute_openai_http(
 
     let mut request = agent.post(endpoint).set("Content-Type", "application/json");
 
-    if let Some(key_env) = api_key_env.filter(|s| !s.trim().is_empty()) {
-        let token = plan
-            .env
-            .get(key_env)
-            .cloned()
-            .or_else(|| env::var(key_env).ok());
-        if let Some(token) = token.filter(|t| !t.is_empty()) {
-            request = request.set("Authorization", &format!("Bearer {token}"));
+    let mut auth_applied = false;
+    if let Some(sref) = secret_ref.filter(|s| !s.trim().is_empty()) {
+        match vault::resolve_secret_ref(state_dir, sref) {
+            Ok(Some(token)) => {
+                request = request.set("Authorization", &format!("Bearer {}", token.as_str()));
+                auth_applied = true;
+            }
+            Ok(None) => {}
+            Err(err) => {
+                let code = err.exit_code();
+                let msg = err.to_string();
+                return (
+                    code,
+                    String::new(),
+                    msg.clone(),
+                    None,
+                    Some(RunErrorDetail {
+                        code: code.name().to_string(),
+                        message: msg,
+                    }),
+                );
+            }
+        }
+    }
+
+    if !auth_applied {
+        if let Some(key_env) = api_key_env.filter(|s| !s.trim().is_empty()) {
+            let token = plan
+                .env
+                .get(key_env)
+                .cloned()
+                .or_else(|| env::var(key_env).ok());
+            if let Some(token) = token.filter(|t| !t.is_empty()) {
+                request = request.set("Authorization", &format!("Bearer {token}"));
+            }
         }
     }
 
@@ -418,6 +450,7 @@ fn execute_openai_http(
 pub fn execute_and_emit(
     req: &RunRequest,
     plan: &InvocationPlan,
+    state_dir: &Path,
     out: &mut dyn Write,
     err_out: &mut dyn Write,
 ) -> io::Result<RunOutcome> {
@@ -491,13 +524,16 @@ pub fn execute_and_emit(
             system,
             prompt,
             api_key_env,
+            secret_ref,
         } => execute_openai_http(
             plan,
+            state_dir,
             endpoint,
             http_model,
             system.as_deref(),
             prompt,
             api_key_env.as_deref(),
+            secret_ref.as_deref(),
         ),
     };
     let duration_ms = started.elapsed().as_millis() as u64;

@@ -13,7 +13,7 @@ pub const TOOL_NAME: &str = env!("CARGO_PKG_NAME");
 pub const TOOL_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ValueEnum)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "kebab-case")]
 pub enum ProviderKind {
     Claude,
     Codex,
@@ -22,11 +22,14 @@ pub enum ProviderKind {
     Opencode,
     Ollama,
     Local,
+    Huggingface,
+    Openrouter,
+    OpenResearch,
     Posix,
 }
 
 impl ProviderKind {
-    pub const ALL: [ProviderKind; 8] = [
+    pub const ALL: [ProviderKind; 11] = [
         ProviderKind::Claude,
         ProviderKind::Codex,
         ProviderKind::Grok,
@@ -34,6 +37,9 @@ impl ProviderKind {
         ProviderKind::Opencode,
         ProviderKind::Ollama,
         ProviderKind::Local,
+        ProviderKind::Huggingface,
+        ProviderKind::Openrouter,
+        ProviderKind::OpenResearch,
         ProviderKind::Posix,
     ];
 
@@ -46,6 +52,9 @@ impl ProviderKind {
             ProviderKind::Opencode => "opencode",
             ProviderKind::Ollama => "ollama",
             ProviderKind::Local => "local",
+            ProviderKind::Huggingface => "huggingface",
+            ProviderKind::Openrouter => "openrouter",
+            ProviderKind::OpenResearch => "open-research",
             ProviderKind::Posix => "posix",
         }
     }
@@ -69,9 +78,105 @@ impl FromStr for ProviderKind {
             "opencode" => Ok(ProviderKind::Opencode),
             "ollama" => Ok(ProviderKind::Ollama),
             "local" => Ok(ProviderKind::Local),
+            "huggingface" => Ok(ProviderKind::Huggingface),
+            "openrouter" => Ok(ProviderKind::Openrouter),
+            "open-research" => Ok(ProviderKind::OpenResearch),
             "posix" => Ok(ProviderKind::Posix),
             other => Err(format!("unknown provider '{other}'")),
         }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ValueEnum)]
+#[serde(rename_all = "kebab-case")]
+pub enum ComputeKind {
+    Modal,
+    Tinker,
+    HfJobs,
+    OpenResearch,
+    Kubernetes,
+    VercelSandbox,
+    PrimeIntellect,
+    Slurm,
+    Ray,
+}
+
+impl ComputeKind {
+    pub const ALL: [ComputeKind; 9] = [
+        ComputeKind::Modal,
+        ComputeKind::Tinker,
+        ComputeKind::HfJobs,
+        ComputeKind::OpenResearch,
+        ComputeKind::Kubernetes,
+        ComputeKind::VercelSandbox,
+        ComputeKind::PrimeIntellect,
+        ComputeKind::Slurm,
+        ComputeKind::Ray,
+    ];
+
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            ComputeKind::Modal => "modal",
+            ComputeKind::Tinker => "tinker",
+            ComputeKind::HfJobs => "hf-jobs",
+            ComputeKind::OpenResearch => "open-research",
+            ComputeKind::Kubernetes => "kubernetes",
+            ComputeKind::VercelSandbox => "vercel-sandbox",
+            ComputeKind::PrimeIntellect => "prime-intellect",
+            ComputeKind::Slurm => "slurm",
+            ComputeKind::Ray => "ray",
+        }
+    }
+}
+
+impl fmt::Display for ComputeKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromStr for ComputeKind {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_ascii_lowercase().as_str() {
+            "modal" => Ok(ComputeKind::Modal),
+            "tinker" => Ok(ComputeKind::Tinker),
+            "hf-jobs" => Ok(ComputeKind::HfJobs),
+            "open-research" => Ok(ComputeKind::OpenResearch),
+            "kubernetes" => Ok(ComputeKind::Kubernetes),
+            "vercel-sandbox" => Ok(ComputeKind::VercelSandbox),
+            "prime-intellect" => Ok(ComputeKind::PrimeIntellect),
+            "slurm" => Ok(ComputeKind::Slurm),
+            "ray" => Ok(ComputeKind::Ray),
+            other => Err(format!("unknown compute backend '{other}'")),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ValueEnum)]
+#[serde(rename_all = "lowercase")]
+pub enum ComputeCategory {
+    Serverless,
+    Cluster,
+    Sandbox,
+    Training,
+}
+
+impl ComputeCategory {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            ComputeCategory::Serverless => "serverless",
+            ComputeCategory::Cluster => "cluster",
+            ComputeCategory::Sandbox => "sandbox",
+            ComputeCategory::Training => "training",
+        }
+    }
+}
+
+impl fmt::Display for ComputeCategory {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
     }
 }
 
@@ -82,6 +187,7 @@ pub enum AccountTier {
     Edu,
     Business,
     Local,
+    Free,
     #[default]
     Other,
 }
@@ -93,6 +199,7 @@ impl AccountTier {
             AccountTier::Edu => "edu",
             AccountTier::Business => "business",
             AccountTier::Local => "local",
+            AccountTier::Free => "free",
             AccountTier::Other => "other",
         }
     }
@@ -295,6 +402,8 @@ pub enum TransportKind {
         system: Option<String>,
         prompt: String,
         api_key_env: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        secret_ref: Option<String>,
     },
 }
 
@@ -331,14 +440,45 @@ pub fn redact_env(env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
         .collect()
 }
 
+pub fn redact_secret_ref(secret_ref: Option<&str>) -> Option<String> {
+    secret_ref.map(|s| {
+        if s.starts_with("vault:") {
+            "vault:[REDACTED]".to_string()
+        } else {
+            "[REDACTED]".to_string()
+        }
+    })
+}
+
 impl InvocationPlan {
     pub fn redacted(&self) -> Self {
+        let transport = match &self.transport {
+            TransportKind::Subprocess { program, args } => TransportKind::Subprocess {
+                program: program.clone(),
+                args: args.clone(),
+            },
+            TransportKind::OpenAiHttp {
+                endpoint,
+                model,
+                system,
+                prompt,
+                api_key_env,
+                secret_ref,
+            } => TransportKind::OpenAiHttp {
+                endpoint: endpoint.clone(),
+                model: model.clone(),
+                system: system.clone(),
+                prompt: prompt.clone(),
+                api_key_env: api_key_env.clone(),
+                secret_ref: redact_secret_ref(secret_ref.as_deref()),
+            },
+        };
         Self {
             profile: self.profile.clone(),
             provider: self.provider,
             account_tier: self.account_tier,
             model: self.model.clone(),
-            transport: self.transport.clone(),
+            transport,
             env: redact_env(&self.env),
             cwd: self.cwd.clone(),
             timeout_secs: self.timeout_secs,
@@ -548,11 +688,52 @@ pub struct ProviderCapability {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FreeModelCapability {
+    pub id: String,
+    pub provider: ProviderKind,
+    pub model: String,
+    pub endpoint: String,
+    pub auth_env: Option<String>,
+    pub ready: bool,
+    pub notes: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ComputeProfileCapability {
+    pub id: String,
+    pub backend: ComputeKind,
+    pub account_tier: AccountTier,
+    pub target: Option<String>,
+    pub available: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ComputeProviderCapability {
+    pub id: ComputeKind,
+    pub category: ComputeCategory,
+    pub binary: String,
+    pub installed: bool,
+    pub auth_env: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VaultCapability {
+    pub initialized: bool,
+    pub cipher: String,
+    pub kdf: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CapabilitiesDoc {
     pub spec_version: String,
     pub tool: ToolInfo,
     pub platform: PlatformInfo,
     pub default_profile: Option<String>,
+    pub default_compute: Option<String>,
     pub profiles: Vec<ProfileCapability>,
     pub providers: Vec<ProviderCapability>,
+    pub free_models: Vec<FreeModelCapability>,
+    pub compute_profiles: Vec<ComputeProfileCapability>,
+    pub compute_providers: Vec<ComputeProviderCapability>,
+    pub vault: VaultCapability,
 }
