@@ -93,11 +93,12 @@ cargo install --path .
 
 ```sh
 cbash setup                 # guided setup + rig archetype + shareable card
-cbash login huggingface     # OAuth 2.0 PKCE sign-in -> captures user name & email
+cbash login --all           # sign into all detected AI CLIs and OAuth providers in one pass
+cbash login open-research   # or sign into one provider at a time
 cbash login claude -P claude-edu --tier edu
 cbash whoami                # see every signed-in account (name, email, tier)
 cbash card                  # terminal flex card (alias: cbash flex)
-cbash card --svg my-rig.svg # shareable MIT CBA blue/red SVG card
+cbash card --svg my-rig.svg # shareable on-brand SVG card
 ```
 
 `cbash setup` (and `cbash init`) scan `PATH` lazily in ~8 ms, detect installed AI and compute CLIs, and register ready-to-use free inference profiles (`free-open-research`, `free-huggingface`, `free-openrouter`) in:

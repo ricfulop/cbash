@@ -7,11 +7,17 @@
 Authenticate a provider in your browser via GitHub Device Flow (`open-research`) or local loopback PKCE (`127.0.0.1`) with RFC 7636 `S256` and state CSRF verification:
 
 ```sh
-# OAuth 2.0 PKCE + OIDC UserInfo (captures user_name and user_email)
-cbash login gemini
-cbash login huggingface
+# Sign into all detected AI CLIs and ready OAuth providers in one sequential pass
+cbash login --all                 # alias: cbash login all
+cbash login --all --dry-run       # preview every service that will be authenticated
+cbash login --all --skip grok     # exclude specific providers
+cbash login --all --force         # re-authenticate already signed-in profiles
+
+# Or sign into one provider at a time (OAuth 2.0 Device Flow / PKCE)
 cbash login open-research
+cbash login huggingface
 cbash login openrouter
+cbash login gemini
 
 # Isolated native vendor CLI OAuth (never overwrites your other accounts)
 cbash login claude -P claude-edu --tier edu
