@@ -1,6 +1,6 @@
 # CBASH-1: POSIX CLI specification for AI tools
 
-Status: Draft v0.2.0
+Status: Draft v0.3.0
 Spec URI: `cbash/v1`
 
 This document defines a uniform command-line contract for AI CLIs, free open-model inference endpoints, compute and sandbox accounts, encrypted local secrets, and multi-agent orchestrators across macOS, Linux, and Windows terminals.
@@ -51,6 +51,11 @@ A conforming tool `MUST` implement `run`, `capabilities`, and `--version`. A ful
 | `capabilities` | Emit JSON describing spec version, providers, profiles, free models, compute backends, and vault status | Yes |
 | `doctor` | Inspect installed provider CLIs, compute CLIs, vault status, and terminal readiness | Yes |
 | `init` | Auto-detect installed AI CLIs, compute CLIs, and free endpoints to generate `config.toml` | Yes |
+| `setup` | Guided onboarding wizard with auto-detection, OAuth sign-in, and shareable rig card | Optional |
+| `login` | Authenticate a provider via OAuth 2.0 PKCE or isolated vendor CLI login and capture user name and email | Optional |
+| `whoami` | Show signed-in user name, email, and account tier for configured profiles | Yes |
+| `logout` | Clear saved OAuth identity and token metadata for a profile | Yes |
+| `card` | Render a shareable terminal, Markdown, SVG, or JSON summary card of your AI and compute rig (`flex` alias) | Yes |
 | `stats` | Show local usage summary or inspect opt-in anonymized telemetry payloads | Yes |
 | `conformance` | Run black-box CBASH-1 checks against any conforming executable | Yes |
 
@@ -221,7 +226,30 @@ A conforming vault `MUST` meet these cryptographic requirements:
 5. Vault files `MUST` be written atomically and created with owner-only permissions (`0600` on Unix).
 6. Commands that do not reference a `vault:<KEY>` secret `MUST NOT` read or unlock the vault, preserving sub-10ms startup latency on normal CLI invocations.
 
-## 13. Conformance levels
+## 13. Provider OAuth sign-in and user identity (`login`, `whoami`, `logout`)
+
+A hub `SHOULD` support authenticating providers via OAuth 2.0 with PKCE (`S256`) on a local loopback callback (`127.0.0.1`) or via isolated vendor CLI OAuth delegation (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME`).
+
+When an OAuth provider returns an OIDC `id_token` or UserInfo endpoint response, the hub `MUST` extract available user identity fields:
+
+- `user_name` (from `name`, `preferred_username`, or `login`)
+- `user_email` (from `email` or verified primary email)
+- `account_tier` inferred from email domain when not explicitly set (`.edu` and `.ac.*` map to `edu`, common consumer mail domains map to `personal`, and organization domains map to `business`)
+
+Identity rules:
+
+1. Access and refresh tokens `MUST NOT` be written to `config.toml`. Tokens `MUST` be stored in the encrypted vault when initialized or in an owner-only (`0600`) per-profile token file.
+2. `cbash whoami [--json]` `MUST` report `user_name`, `user_email`, `account_tier`, and auth method for signed-in profiles.
+3. `user_name` and `user_email` `MUST NEVER` be included in `cbash/telemetry/v1` payloads.
+
+## 14. Interactive setup UX and shareable rig cards (`setup`, `card`)
+
+Human-facing subcommands (`setup`, `card`, `doctor`, `free`, `whoami`, `stats`) `MAY` include terminal personality and colorized banners when writing to an interactive TTY without `--json` and without `NO_COLOR` or `CBASH_BORING=1`.
+
+1. Structured modes (`--json`, `-f json`, `-f ndjson`) and non-TTY `stdout` `MUST` remain strictly POSIX-clean with zero commentary or ANSI escapes.
+2. `cbash card` (alias `flex`) `MUST` mask `user_email` by default unless `--show-identity` is explicitly passed so users can safely screenshot or share terminal, Markdown (`--markdown`), or SVG (`--svg <path>`) rig cards.
+
+## 15. Conformance levels
 
 A tool declares conformance by passing `cbash conformance <executable>`.
 
