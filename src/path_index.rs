@@ -56,6 +56,15 @@ fn resolve_with_pathext(candidate: &Path, pathext: &[String]) -> Option<PathBuf>
 }
 
 impl PathIndex {
+    pub fn from_dirs(dirs: Vec<PathBuf>) -> Self {
+        Self {
+            dirs,
+            #[cfg(windows)]
+            pathext: windows_pathext(),
+            cache: RefCell::new(HashMap::new()),
+        }
+    }
+
     pub fn from_env() -> Self {
         let mut dirs = Vec::new();
         if let Some(path_var) = env::var_os("PATH") {
@@ -67,12 +76,7 @@ impl PathIndex {
             }
         }
 
-        Self {
-            dirs,
-            #[cfg(windows)]
-            pathext: windows_pathext(),
-            cache: RefCell::new(HashMap::new()),
-        }
+        Self::from_dirs(dirs)
     }
 
     pub fn resolve(&self, binary: &str) -> Option<PathBuf> {

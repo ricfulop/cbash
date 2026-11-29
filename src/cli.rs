@@ -1,4 +1,7 @@
-use crate::auth::{login_provider, logout_profile, LoginOptions};
+use crate::auth::{
+    login_all_providers, login_provider, logout_profile, LoginAllItemResult, LoginAllItemStatus,
+    LoginAllOptions, LoginAllReport, LoginOptions,
+};
 use crate::brand;
 use crate::compute::{
     compile_compute_plan, compute_profile_available, compute_provider_capabilities,
@@ -31,6 +34,7 @@ use std::env;
 use std::fs;
 use std::io::{self, BufWriter, IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
@@ -359,7 +363,21 @@ pub struct SetupArgs {
 
 #[derive(Debug, Args)]
 pub struct LoginArgs {
-    pub provider: ProviderKind,
+    /// Provider name (e.g. open-research, huggingface, openrouter, claude) or `all`
+    #[arg(value_name = "PROVIDER")]
+    pub provider: Option<String>,
+    /// Sign into all detected and ready AI services sequentially
+    #[arg(long = "all")]
+    pub all: bool,
+    /// Re-authenticate even if a profile already has a saved identity
+    #[arg(long = "force")]
+    pub force: bool,
+    /// Restrict --all to the named providers (repeatable or comma-delimited)
+    #[arg(long = "only", value_delimiter = ',')]
+    pub only: Vec<ProviderKind>,
+    /// Exclude the named providers from --all (repeatable or comma-delimited)
+    #[arg(long = "skip", value_delimiter = ',')]
+    pub skip: Vec<ProviderKind>,
     #[arg(short = 'P', long = "profile")]
     pub profile: Option<String>,
     #[arg(long = "tier")]
@@ -2085,6 +2103,7 @@ fn handle_setup(args: SetupArgs, config_path: &Path, state_dir: &Path) -> ExitCo
         });
     let card = RigCard::from_state(&cap, &stats, args.show_identity);
     let next_steps = vec![
+        "cbash login --all".to_string(),
         "cbash login open-research".to_string(),
         "cbash login huggingface".to_string(),
         "cbash vault init".to_string(),
@@ -2137,11 +2156,209 @@ fn handle_setup(args: SetupArgs, config_path: &Path, state_dir: &Path) -> ExitCo
     ExitCode::Ok
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LoginDispatch {
+    All,
+    Single(ProviderKind),
+}
+
+fn parse_login_dispatch(args: &LoginArgs) -> Result<LoginDispatch, String> {
+    let raw = args
+        .provider
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+
+    let is_all_positional = raw.is_some_and(|s| s.eq_ignore_ascii_case("all"));
+    let dispatch = if args.all {
+        if let Some(p) = raw {
+            if !is_all_positional {
+                return Err(format!(
+                    "cannot combine provider '{p}' with --all (use --only <provider> to filter)"
+                ));
+            }
+        }
+        LoginDispatch::All
+    } else if is_all_positional {
+        LoginDispatch::All
+    } else if let Some(p) = raw {
+        let kind = ProviderKind::from_str(p)
+            .map_err(|err| format!("{err} (specify a valid <provider> or pass --all)"))?;
+        LoginDispatch::Single(kind)
+    } else {
+        return Err("specify a <provider> or pass --all".to_string());
+    };
+
+    match dispatch {
+        LoginDispatch::All => {
+            if args.profile.is_some() {
+                return Err("--profile cannot be combined with --all".to_string());
+            }
+        }
+        LoginDispatch::Single(_) => {
+            if !args.only.is_empty() || !args.skip.is_empty() {
+                return Err("--only and --skip require --all".to_string());
+            }
+        }
+    }
+
+    Ok(dispatch)
+}
+
+fn format_login_all_detail(item: &LoginAllItemResult) -> String {
+    if let Some(err) = &item.error {
+        return err.clone();
+    }
+    match item.status {
+        LoginAllItemStatus::SignedIn | LoginAllItemStatus::AlreadySignedIn => {
+            let ident = match (&item.user_name, &item.user_email) {
+                (Some(name), Some(email)) => format!("{name} <{email}>"),
+                (Some(name), None) => name.clone(),
+                (None, Some(email)) => email.clone(),
+                (None, None) => String::new(),
+            };
+            if !ident.is_empty() {
+                ident
+            } else {
+                item.reason.clone().unwrap_or_default()
+            }
+        }
+        LoginAllItemStatus::DryRun | LoginAllItemStatus::Skipped | LoginAllItemStatus::Failed => {
+            item.reason.clone().unwrap_or_default()
+        }
+    }
+}
+
+fn render_login_all_report(report: &LoginAllReport, use_color: bool, voice: VoiceMode) -> String {
+    use std::fmt::Write as _;
+
+    let mut out = String::new();
+    let mode_tag = if report.dry_run { " (dry-run)" } else { "" };
+    let _ = writeln!(
+        out,
+        "{} {}{}  {}",
+        brand::styled_name(use_color),
+        brand::bold("login --all", use_color),
+        brand::muted(mode_tag, use_color),
+        brand::amber("CBASH.AI", use_color)
+    );
+    let _ = writeln!(out, "{}", brand::hairline(72, use_color));
+
+    if report.results.is_empty() {
+        let _ = writeln!(
+            out,
+            "  {}",
+            brand::muted("No matching providers selected.", use_color)
+        );
+    } else {
+        let profile_w = report
+            .results
+            .iter()
+            .map(|r| r.profile.len())
+            .max()
+            .unwrap_or(7)
+            .max(7)
+            + 2;
+        let _ = writeln!(
+            out,
+            "  {} {} {} {} {}",
+            brand::muted(&format!("{:<profile_w$}", "PROFILE"), use_color),
+            brand::muted(&format!("{:<14}", "PROVIDER"), use_color),
+            brand::muted(&format!("{:<12}", "METHOD"), use_color),
+            brand::muted(&format!("{:<18}", "STATUS"), use_color),
+            brand::muted("DETAIL", use_color),
+        );
+
+        for item in &report.results {
+            let raw_status = format!("{:<18}", item.status.label());
+            let styled_status = match item.status {
+                LoginAllItemStatus::SignedIn => brand::green(&raw_status, use_color),
+                LoginAllItemStatus::DryRun => brand::amber(&raw_status, use_color),
+                LoginAllItemStatus::AlreadySignedIn | LoginAllItemStatus::Skipped => {
+                    brand::muted(&raw_status, use_color)
+                }
+                LoginAllItemStatus::Failed => brand::amber(&raw_status, use_color),
+            };
+            let detail = format_login_all_detail(item);
+            let styled_detail = match item.status {
+                LoginAllItemStatus::Failed => brand::amber(&detail, use_color),
+                LoginAllItemStatus::SignedIn => detail,
+                _ => brand::muted(&detail, use_color),
+            };
+            let _ = writeln!(
+                out,
+                "  {:<profile_w$} {} {} {} {}",
+                item.profile,
+                brand::muted(&format!("{:<14}", item.provider.as_str()), use_color),
+                brand::muted(&format!("{:<12}", item.auth_method.as_str()), use_color),
+                styled_status,
+                styled_detail,
+            );
+        }
+    }
+
+    let _ = writeln!(out, "{}", brand::hairline(72, use_color));
+    let s = &report.summary;
+    if report.dry_run {
+        let _ = writeln!(
+            out,
+            "{} {}  {}  {}  {}",
+            brand::bold("Summary:", use_color),
+            brand::green(&format!("{} dry-run", s.dry_run), use_color),
+            brand::muted(
+                &format!("{} already signed in", s.already_signed_in),
+                use_color
+            ),
+            brand::muted(&format!("{} skipped", s.skipped), use_color),
+            brand::muted(&format!("{} failed", s.failed), use_color),
+        );
+    } else {
+        let failed_label = format!("{} failed", s.failed);
+        let styled_failed = if s.failed > 0 {
+            brand::amber(&failed_label, use_color)
+        } else {
+            brand::muted(&failed_label, use_color)
+        };
+        let _ = writeln!(
+            out,
+            "{} {}  {}  {}  {}",
+            brand::bold("Summary:", use_color),
+            brand::green(&format!("{} signed in", s.signed_in), use_color),
+            brand::muted(
+                &format!("{} already signed in", s.already_signed_in),
+                use_color
+            ),
+            brand::muted(&format!("{} skipped", s.skipped), use_color),
+            styled_failed,
+        );
+        if voice.is_spicy() && s.failed == 0 && (s.signed_in > 0 || s.already_signed_in > 0) {
+            let _ = writeln!(
+                out,
+                "{}",
+                brand::muted(
+                    "All ready services wired up in one pass. Run `cbash whoami` to inspect.",
+                    use_color
+                )
+            );
+        }
+    }
+
+    out
+}
+
 fn handle_login(args: LoginArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
     if args.timeout == 0 {
         eprintln!("USAGE_ERROR: --timeout must be a positive integer");
         return ExitCode::UsageError;
     }
+
+    let dispatch = match parse_login_dispatch(&args) {
+        Ok(d) => d,
+        Err(msg) => {
+            eprintln!("USAGE_ERROR: {msg}");
+            return ExitCode::UsageError;
+        }
+    };
 
     let mut config = match Config::load(config_path) {
         Ok(c) => c,
@@ -2151,109 +2368,140 @@ fn handle_login(args: LoginArgs, config_path: &Path, state_dir: &Path) -> ExitCo
         }
     };
 
-    let profile_id = args
-        .profile
-        .unwrap_or_else(|| format!("{}-default", args.provider.as_str()));
-
-    let opts = LoginOptions {
-        provider: args.provider,
-        profile_id,
-        explicit_tier: args.tier,
-        client_id: args.client_id,
-        authorize_url: args.authorize_url,
-        device_code_url: args.device_code_url,
-        device_flow: args.device_flow,
-        token_url: args.token_url,
-        userinfo_url: args.userinfo_url,
-        scope: args.scope,
-        redirect_port: args.redirect_port,
-        timeout_secs: args.timeout,
-        no_browser: args.no_browser,
-        dry_run: args.dry_run,
-        json_output: args.json,
-    };
-
-    let outcome = match login_provider(&mut config, config_path, state_dir, &opts) {
-        Ok(res) => res,
-        Err(err) => {
-            eprintln!("{}: {err}", err.exit_code().name());
-            return err.exit_code();
+    match dispatch {
+        LoginDispatch::All => {
+            let index = PathIndex::from_env();
+            let opts = LoginAllOptions {
+                force: args.force,
+                only: args.only,
+                skip: args.skip,
+                explicit_tier: args.tier,
+                timeout_secs: args.timeout,
+                no_browser: args.no_browser,
+                dry_run: args.dry_run,
+                quiet: args.quiet,
+                json_output: args.json,
+            };
+            let (report, exit_code) =
+                login_all_providers(&mut config, config_path, state_dir, &index, &opts);
+            if args.json {
+                write_json_pretty(&report);
+            } else {
+                let voice = VoiceMode::from_flags(args.quiet, args.json);
+                let use_color = brand::color_enabled_stdout();
+                let rendered = render_login_all_report(&report, use_color, voice);
+                let mut out = BufWriter::new(io::stdout().lock());
+                let _ = write!(out, "{rendered}");
+                let _ = out.flush();
+            }
+            exit_code
         }
-    };
+        LoginDispatch::Single(provider) => {
+            let profile_id = args
+                .profile
+                .unwrap_or_else(|| format!("{}-default", provider.as_str()));
 
-    if args.json {
-        write_json_pretty(&outcome);
-        return ExitCode::Ok;
+            let opts = LoginOptions {
+                provider,
+                profile_id,
+                explicit_tier: args.tier,
+                client_id: args.client_id,
+                authorize_url: args.authorize_url,
+                device_code_url: args.device_code_url,
+                device_flow: args.device_flow,
+                token_url: args.token_url,
+                userinfo_url: args.userinfo_url,
+                scope: args.scope,
+                redirect_port: args.redirect_port,
+                timeout_secs: args.timeout,
+                no_browser: args.no_browser,
+                dry_run: args.dry_run,
+                json_output: args.json,
+            };
+
+            let outcome = match login_provider(&mut config, config_path, state_dir, &opts) {
+                Ok(res) => res,
+                Err(err) => {
+                    eprintln!("{}: {err}", err.exit_code().name());
+                    return err.exit_code();
+                }
+            };
+
+            if args.json {
+                write_json_pretty(&outcome);
+                return ExitCode::Ok;
+            }
+
+            let voice = VoiceMode::from_flags(args.quiet, args.json);
+            let mut out = BufWriter::new(io::stdout().lock());
+            if outcome.dry_run {
+                let _ = writeln!(
+                    out,
+                    "{} login dry-run: profile={} provider={} method={}",
+                    brand::name_for_stdout(),
+                    outcome.profile,
+                    outcome.provider,
+                    outcome.auth_method
+                );
+                if let Some(plan) = &outcome.plan {
+                    if let Some(cid) = &plan.client_id {
+                        let _ = writeln!(out, "  client_id: {cid}");
+                    }
+                    if let Some(url) = &plan.authorize_url {
+                        let _ = writeln!(out, "  authorize_url: {url}");
+                    }
+                    if let Some(url) = &plan.device_code_url {
+                        let _ = writeln!(out, "  device_code_url: {url}");
+                    }
+                    if let Some(url) = &plan.token_url {
+                        let _ = writeln!(out, "  token_url: {url}");
+                    }
+                    if let Some(url) = &plan.userinfo_url {
+                        let _ = writeln!(out, "  userinfo_url: {url}");
+                    }
+                    if let Some(scope) = &plan.scope {
+                        let _ = writeln!(out, "  scope: {scope}");
+                    }
+                    if let Some(redirect) = &plan.redirect_uri_pattern {
+                        let _ = writeln!(out, "  redirect_uri: {redirect}");
+                    }
+                    if let Some(pkce) = &plan.pkce_method {
+                        let _ = writeln!(out, "  pkce: {pkce}");
+                    }
+                    if let Some(cmd) = &plan.command {
+                        let _ = writeln!(out, "  command: {}", cmd.join(" "));
+                    }
+                    for (k, v) in &plan.env {
+                        let _ = writeln!(out, "  env: {k}={v}");
+                    }
+                }
+            } else {
+                let _ = writeln!(
+                    out,
+                    "Signed in to {} profile '{}' (tier={}, method={})",
+                    outcome.provider, outcome.profile, outcome.account_tier, outcome.auth_method
+                );
+                if let Some(name) = &outcome.user_name {
+                    let _ = writeln!(out, "  user_name: {name}");
+                }
+                if let Some(email) = &outcome.user_email {
+                    let _ = writeln!(out, "  user_email: {email}");
+                }
+                if let Some(storage) = &outcome.token_storage {
+                    let _ = writeln!(out, "  token_storage: {storage}");
+                }
+                if voice.is_spicy() {
+                    let _ = writeln!(
+                        out,
+                        "{}",
+                        ux::login_quip(outcome.auth_method, outcome.account_tier)
+                    );
+                }
+            }
+            let _ = out.flush();
+            ExitCode::Ok
+        }
     }
-
-    let voice = VoiceMode::from_flags(args.quiet, args.json);
-    let mut out = BufWriter::new(io::stdout().lock());
-    if outcome.dry_run {
-        let _ = writeln!(
-            out,
-            "{} login dry-run: profile={} provider={} method={}",
-            brand::name_for_stdout(),
-            outcome.profile,
-            outcome.provider,
-            outcome.auth_method
-        );
-        if let Some(plan) = &outcome.plan {
-            if let Some(cid) = &plan.client_id {
-                let _ = writeln!(out, "  client_id: {cid}");
-            }
-            if let Some(url) = &plan.authorize_url {
-                let _ = writeln!(out, "  authorize_url: {url}");
-            }
-            if let Some(url) = &plan.device_code_url {
-                let _ = writeln!(out, "  device_code_url: {url}");
-            }
-            if let Some(url) = &plan.token_url {
-                let _ = writeln!(out, "  token_url: {url}");
-            }
-            if let Some(url) = &plan.userinfo_url {
-                let _ = writeln!(out, "  userinfo_url: {url}");
-            }
-            if let Some(scope) = &plan.scope {
-                let _ = writeln!(out, "  scope: {scope}");
-            }
-            if let Some(redirect) = &plan.redirect_uri_pattern {
-                let _ = writeln!(out, "  redirect_uri: {redirect}");
-            }
-            if let Some(pkce) = &plan.pkce_method {
-                let _ = writeln!(out, "  pkce: {pkce}");
-            }
-            if let Some(cmd) = &plan.command {
-                let _ = writeln!(out, "  command: {}", cmd.join(" "));
-            }
-            for (k, v) in &plan.env {
-                let _ = writeln!(out, "  env: {k}={v}");
-            }
-        }
-    } else {
-        let _ = writeln!(
-            out,
-            "Signed in to {} profile '{}' (tier={}, method={})",
-            outcome.provider, outcome.profile, outcome.account_tier, outcome.auth_method
-        );
-        if let Some(name) = &outcome.user_name {
-            let _ = writeln!(out, "  user_name: {name}");
-        }
-        if let Some(email) = &outcome.user_email {
-            let _ = writeln!(out, "  user_email: {email}");
-        }
-        if let Some(storage) = &outcome.token_storage {
-            let _ = writeln!(out, "  token_storage: {storage}");
-        }
-        if voice.is_spicy() {
-            let _ = writeln!(
-                out,
-                "{}",
-                ux::login_quip(outcome.auth_method, outcome.account_tier)
-            );
-        }
-    }
-    let _ = out.flush();
-    ExitCode::Ok
 }
 
 fn handle_whoami(args: WhoamiArgs, config_path: &Path) -> ExitCode {
@@ -2573,5 +2821,96 @@ fn handle_conformance(args: ConformanceArgs) -> ExitCode {
         ExitCode::Ok
     } else {
         ExitCode::GeneralError
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::auth::LoginAllSummary;
+
+    #[test]
+    fn render_login_all_report_uses_cbash_palette_and_plain_mode() {
+        let report = LoginAllReport {
+            dry_run: false,
+            force: false,
+            summary: LoginAllSummary {
+                total: 4,
+                signed_in: 1,
+                dry_run: 0,
+                already_signed_in: 1,
+                skipped: 1,
+                failed: 1,
+            },
+            results: vec![
+                LoginAllItemResult {
+                    profile: "openrouter-default".to_string(),
+                    provider: ProviderKind::Openrouter,
+                    auth_method: AuthMethod::OAuthPkce,
+                    status: LoginAllItemStatus::SignedIn,
+                    account_tier: Some(AccountTier::Personal),
+                    user_name: Some("Ada".to_string()),
+                    user_email: Some("ada@mit.edu".to_string()),
+                    token_storage: Some("token_file".to_string()),
+                    reason: None,
+                    error: None,
+                    exit_code: Some(0),
+                },
+                LoginAllItemResult {
+                    profile: "open-research-default".to_string(),
+                    provider: ProviderKind::OpenResearch,
+                    auth_method: AuthMethod::DeviceFlow,
+                    status: LoginAllItemStatus::AlreadySignedIn,
+                    account_tier: Some(AccountTier::Edu),
+                    user_name: Some("Ric".to_string()),
+                    user_email: Some("ric@mit.edu".to_string()),
+                    token_storage: None,
+                    reason: Some("already signed in".to_string()),
+                    error: None,
+                    exit_code: None,
+                },
+                LoginAllItemResult {
+                    profile: "grok-default".to_string(),
+                    provider: ProviderKind::Grok,
+                    auth_method: AuthMethod::VendorCli,
+                    status: LoginAllItemStatus::Skipped,
+                    account_tier: None,
+                    user_name: None,
+                    user_email: None,
+                    token_storage: None,
+                    reason: Some("'grok' CLI not found on PATH".to_string()),
+                    error: None,
+                    exit_code: None,
+                },
+                LoginAllItemResult {
+                    profile: "claude-default".to_string(),
+                    provider: ProviderKind::Claude,
+                    auth_method: AuthMethod::VendorCli,
+                    status: LoginAllItemStatus::Failed,
+                    account_tier: None,
+                    user_name: None,
+                    user_email: None,
+                    token_storage: None,
+                    reason: None,
+                    error: Some("vendor CLI login failed".to_string()),
+                    exit_code: Some(11),
+                },
+            ],
+        };
+
+        let plain = render_login_all_report(&report, false, VoiceMode::Quiet);
+        assert!(!plain.contains('\x1b'));
+        assert!(plain.contains("cbash login --all"));
+        assert!(plain.contains("CBASH.AI"));
+        assert!(plain.contains("1 signed in"));
+        assert!(plain.contains("1 already signed in"));
+        assert!(plain.contains("1 skipped"));
+        assert!(plain.contains("1 failed"));
+
+        let colored = render_login_all_report(&report, true, VoiceMode::Quiet);
+        assert!(colored.contains("38;2;0;230;118m"));
+        assert!(colored.contains("38;2;255;176;0m"));
+        assert!(!colored.contains("37;99;235"), "found legacy blue");
+        assert!(!colored.contains("200;16;46"), "found legacy red");
     }
 }

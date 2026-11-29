@@ -1,6 +1,7 @@
+use crate::brand;
 use crate::config::{default_profile_config_dir, expand_tilde, Config, ProfileConfig};
 use crate::domain::{
-    utc_now_rfc3339, AccountTier, AuthMethod, ProviderIdentity, ProviderKind, SpecError,
+    utc_now_rfc3339, AccountTier, AuthMethod, ExitCode, ProviderIdentity, ProviderKind, SpecError,
     TOOL_VERSION,
 };
 use crate::path_index::PathIndex;
@@ -12,7 +13,7 @@ use rand_core::{OsRng, RngCore};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Read, Write};
@@ -2177,6 +2178,502 @@ pub fn login_provider(
     }
 }
 
+const LOGIN_ALL_CANDIDATES: [ProviderKind; 8] = [
+    ProviderKind::OpenResearch,
+    ProviderKind::Huggingface,
+    ProviderKind::Openrouter,
+    ProviderKind::Gemini,
+    ProviderKind::Claude,
+    ProviderKind::Codex,
+    ProviderKind::Opencode,
+    ProviderKind::Grok,
+];
+
+#[derive(Debug, Clone)]
+pub struct LoginAllOptions {
+    pub force: bool,
+    pub only: Vec<ProviderKind>,
+    pub skip: Vec<ProviderKind>,
+    pub explicit_tier: Option<AccountTier>,
+    pub timeout_secs: u64,
+    pub no_browser: bool,
+    pub dry_run: bool,
+    pub quiet: bool,
+    pub json_output: bool,
+}
+
+impl Default for LoginAllOptions {
+    fn default() -> Self {
+        Self {
+            force: false,
+            only: Vec::new(),
+            skip: Vec::new(),
+            explicit_tier: None,
+            timeout_secs: 180,
+            no_browser: false,
+            dry_run: false,
+            quiet: false,
+            json_output: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LoginAllAction {
+    Ready,
+    AlreadySignedIn,
+    SkippedUnavailable { reason: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoginAllTarget {
+    pub profile: String,
+    pub provider: ProviderKind,
+    pub auth_method: AuthMethod,
+    pub action: LoginAllAction,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LoginAllItemStatus {
+    SignedIn,
+    DryRun,
+    AlreadySignedIn,
+    Skipped,
+    Failed,
+}
+
+impl LoginAllItemStatus {
+    pub const fn label(self) -> &'static str {
+        match self {
+            LoginAllItemStatus::SignedIn => "signed in",
+            LoginAllItemStatus::DryRun => "dry-run",
+            LoginAllItemStatus::AlreadySignedIn => "already signed in",
+            LoginAllItemStatus::Skipped => "skipped",
+            LoginAllItemStatus::Failed => "failed",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct LoginAllItemResult {
+    pub profile: String,
+    pub provider: ProviderKind,
+    pub auth_method: AuthMethod,
+    pub status: LoginAllItemStatus,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub account_tier: Option<AccountTier>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_email: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub token_storage: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exit_code: Option<u8>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct LoginAllSummary {
+    pub total: usize,
+    pub signed_in: usize,
+    pub dry_run: usize,
+    pub already_signed_in: usize,
+    pub skipped: usize,
+    pub failed: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct LoginAllReport {
+    pub dry_run: bool,
+    pub force: bool,
+    pub summary: LoginAllSummary,
+    pub results: Vec<LoginAllItemResult>,
+}
+
+fn planned_oauth_method(provider: ProviderKind, config: &Config) -> AuthMethod {
+    let has_default_device_url = default_oauth_spec(provider)
+        .and_then(|spec| spec.device_code_url)
+        .is_some();
+    let cfg = config.oauth.get(provider.as_str());
+    let use_device_flow =
+        if non_empty_trimmed(cfg.and_then(|c| c.device_code_url.as_ref())).is_some() {
+            true
+        } else if non_empty_trimmed(cfg.and_then(|c| c.authorize_url.as_ref())).is_some() {
+            false
+        } else {
+            has_default_device_url
+        };
+    if use_device_flow {
+        AuthMethod::DeviceFlow
+    } else {
+        AuthMethod::OAuthPkce
+    }
+}
+
+fn resolve_provider_client_id<F>(
+    provider: ProviderKind,
+    config: &Config,
+    env_lookup: &F,
+) -> Option<String>
+where
+    F: Fn(&str) -> Option<String>,
+{
+    let spec = default_oauth_spec(provider)?;
+    let env_val = env_lookup(spec.client_id_env);
+    let config_val = config
+        .oauth
+        .get(provider.as_str())
+        .and_then(|o| o.client_id.as_deref());
+    resolve_client_id_from(None, env_val.as_deref(), config_val, spec.builtin_client_id)
+}
+
+fn evaluate_target_readiness<F>(
+    provider: ProviderKind,
+    existing: Option<&ProfileConfig>,
+    config: &Config,
+    index: &PathIndex,
+    env_lookup: &F,
+) -> (AuthMethod, LoginAllAction)
+where
+    F: Fn(&str) -> Option<String>,
+{
+    match provider {
+        ProviderKind::OpenResearch => {
+            let oauth_method = planned_oauth_method(provider, config);
+            if resolve_provider_client_id(provider, config, env_lookup).is_some() {
+                (oauth_method, LoginAllAction::Ready)
+            } else if index.contains("gh") {
+                (AuthMethod::VendorCli, LoginAllAction::Ready)
+            } else {
+                (
+                    oauth_method,
+                    LoginAllAction::SkippedUnavailable {
+                        reason: "no OAuth client ID (set CBASH_GITHUB_CLIENT_ID) and 'gh' CLI not found on PATH".to_string(),
+                    },
+                )
+            }
+        }
+        ProviderKind::Huggingface => {
+            let oauth_method = planned_oauth_method(provider, config);
+            if resolve_provider_client_id(provider, config, env_lookup).is_some() {
+                (oauth_method, LoginAllAction::Ready)
+            } else if index.contains("hf") {
+                (AuthMethod::VendorCli, LoginAllAction::Ready)
+            } else {
+                (
+                    oauth_method,
+                    LoginAllAction::SkippedUnavailable {
+                        reason: "no OAuth client ID (set CBASH_HF_CLIENT_ID) and 'hf' CLI not found on PATH".to_string(),
+                    },
+                )
+            }
+        }
+        ProviderKind::Openrouter => (
+            planned_oauth_method(provider, config),
+            LoginAllAction::Ready,
+        ),
+        ProviderKind::Gemini => {
+            let oauth_method = planned_oauth_method(provider, config);
+            let bin = existing
+                .and_then(|p| p.binary.as_deref())
+                .unwrap_or(descriptor(ProviderKind::Gemini).default_binary);
+            if resolve_provider_client_id(provider, config, env_lookup).is_some() {
+                (oauth_method, LoginAllAction::Ready)
+            } else if index.contains(bin) {
+                (AuthMethod::VendorCli, LoginAllAction::Ready)
+            } else {
+                (
+                    oauth_method,
+                    LoginAllAction::SkippedUnavailable {
+                        reason: format!(
+                            "no OAuth client ID (set CBASH_GOOGLE_CLIENT_ID) and '{bin}' CLI not found on PATH"
+                        ),
+                    },
+                )
+            }
+        }
+        ProviderKind::Claude
+        | ProviderKind::Codex
+        | ProviderKind::Opencode
+        | ProviderKind::Grok => {
+            let bin = existing
+                .and_then(|p| p.binary.as_deref())
+                .unwrap_or(descriptor(provider).default_binary);
+            if index.contains(bin) {
+                (AuthMethod::VendorCli, LoginAllAction::Ready)
+            } else {
+                (
+                    AuthMethod::VendorCli,
+                    LoginAllAction::SkippedUnavailable {
+                        reason: format!("'{bin}' CLI not found on PATH"),
+                    },
+                )
+            }
+        }
+        _ => (
+            AuthMethod::EnvToken,
+            LoginAllAction::SkippedUnavailable {
+                reason: format!("provider '{provider}' does not support interactive login"),
+            },
+        ),
+    }
+}
+
+fn plan_login_all_with_env<F>(
+    config: &Config,
+    index: &PathIndex,
+    opts: &LoginAllOptions,
+    env_lookup: F,
+) -> Vec<LoginAllTarget>
+where
+    F: Fn(&str) -> Option<String>,
+{
+    let mut targets = Vec::new();
+    let mut seen_profiles: HashSet<String> = HashSet::new();
+
+    for provider in LOGIN_ALL_CANDIDATES {
+        if !opts.only.is_empty() && !opts.only.contains(&provider) {
+            continue;
+        }
+        if opts.skip.contains(&provider) {
+            continue;
+        }
+
+        let configured: Vec<(&String, &ProfileConfig)> = config
+            .profiles
+            .iter()
+            .filter(|(_, prof)| prof.provider == provider)
+            .collect();
+
+        if configured.is_empty() {
+            let profile_id = format!("{}-default", provider.as_str());
+            if !seen_profiles.insert(profile_id.clone()) {
+                continue;
+            }
+            let (auth_method, action) =
+                evaluate_target_readiness(provider, None, config, index, &env_lookup);
+            targets.push(LoginAllTarget {
+                profile: profile_id,
+                provider,
+                auth_method,
+                action,
+            });
+        } else {
+            for (profile_id, profile_cfg) in configured {
+                if !seen_profiles.insert(profile_id.clone()) {
+                    continue;
+                }
+                let (auth_method, action) = if let Some(identity) = profile_cfg.identity.as_ref() {
+                    if !opts.force {
+                        (identity.auth_method, LoginAllAction::AlreadySignedIn)
+                    } else {
+                        evaluate_target_readiness(
+                            provider,
+                            Some(profile_cfg),
+                            config,
+                            index,
+                            &env_lookup,
+                        )
+                    }
+                } else {
+                    evaluate_target_readiness(
+                        provider,
+                        Some(profile_cfg),
+                        config,
+                        index,
+                        &env_lookup,
+                    )
+                };
+                targets.push(LoginAllTarget {
+                    profile: profile_id.clone(),
+                    provider,
+                    auth_method,
+                    action,
+                });
+            }
+        }
+    }
+
+    targets
+}
+
+pub fn plan_login_all(
+    config: &Config,
+    index: &PathIndex,
+    opts: &LoginAllOptions,
+) -> Vec<LoginAllTarget> {
+    plan_login_all_with_env(config, index, opts, |key| env::var(key).ok())
+}
+
+pub fn login_all_providers(
+    config: &mut Config,
+    config_path: &Path,
+    state_dir: &Path,
+    index: &PathIndex,
+    opts: &LoginAllOptions,
+) -> (LoginAllReport, ExitCode) {
+    let targets = plan_login_all(config, index, opts);
+    let ready_total = targets
+        .iter()
+        .filter(|t| matches!(t.action, LoginAllAction::Ready))
+        .count();
+    let mut ready_index = 0usize;
+    let mut results = Vec::with_capacity(targets.len());
+    let mut summary = LoginAllSummary {
+        total: targets.len(),
+        ..LoginAllSummary::default()
+    };
+    let mut first_failure: Option<ExitCode> = None;
+    let use_color_err = brand::color_enabled_stderr();
+
+    for target in targets {
+        match target.action {
+            LoginAllAction::AlreadySignedIn => {
+                summary.already_signed_in += 1;
+                let existing = config.profiles.get(&target.profile);
+                let identity = existing.and_then(|p| p.identity.as_ref());
+                results.push(LoginAllItemResult {
+                    profile: target.profile,
+                    provider: target.provider,
+                    auth_method: target.auth_method,
+                    status: LoginAllItemStatus::AlreadySignedIn,
+                    account_tier: existing.map(|p| p.account_tier),
+                    user_name: identity.and_then(|i| i.user_name.clone()),
+                    user_email: identity.and_then(|i| i.user_email.clone()),
+                    token_storage: None,
+                    reason: Some("already signed in (pass --force to re-authenticate)".to_string()),
+                    error: None,
+                    exit_code: None,
+                });
+            }
+            LoginAllAction::SkippedUnavailable { reason } => {
+                summary.skipped += 1;
+                results.push(LoginAllItemResult {
+                    profile: target.profile,
+                    provider: target.provider,
+                    auth_method: target.auth_method,
+                    status: LoginAllItemStatus::Skipped,
+                    account_tier: None,
+                    user_name: None,
+                    user_email: None,
+                    token_storage: None,
+                    reason: Some(reason),
+                    error: None,
+                    exit_code: None,
+                });
+            }
+            LoginAllAction::Ready => {
+                if opts.dry_run {
+                    summary.dry_run += 1;
+                    let account_tier = config
+                        .profiles
+                        .get(&target.profile)
+                        .map(|p| p.account_tier)
+                        .or(opts.explicit_tier);
+                    results.push(LoginAllItemResult {
+                        profile: target.profile,
+                        provider: target.provider,
+                        auth_method: target.auth_method,
+                        status: LoginAllItemStatus::DryRun,
+                        account_tier,
+                        user_name: None,
+                        user_email: None,
+                        token_storage: None,
+                        reason: Some(format!("ready via {}", target.auth_method)),
+                        error: None,
+                        exit_code: None,
+                    });
+                    continue;
+                }
+
+                ready_index += 1;
+                if !opts.json_output {
+                    let mut stderr = io::stderr().lock();
+                    let _ = writeln!(
+                        stderr,
+                        "{} {} {}",
+                        brand::amber(&format!("[{ready_index}/{ready_total}]"), use_color_err),
+                        brand::bold(&target.profile, use_color_err),
+                        brand::muted(
+                            &format!("({} / {})", target.provider, target.auth_method),
+                            use_color_err
+                        )
+                    );
+                    let _ = stderr.flush();
+                }
+
+                let single_opts = LoginOptions {
+                    provider: target.provider,
+                    profile_id: target.profile.clone(),
+                    explicit_tier: opts.explicit_tier,
+                    client_id: None,
+                    authorize_url: None,
+                    device_code_url: None,
+                    device_flow: false,
+                    token_url: None,
+                    userinfo_url: None,
+                    scope: None,
+                    redirect_port: 0,
+                    timeout_secs: opts.timeout_secs,
+                    no_browser: opts.no_browser,
+                    dry_run: false,
+                    json_output: opts.json_output,
+                };
+
+                match login_provider(config, config_path, state_dir, &single_opts) {
+                    Ok(outcome) => {
+                        summary.signed_in += 1;
+                        results.push(LoginAllItemResult {
+                            profile: outcome.profile,
+                            provider: outcome.provider,
+                            auth_method: outcome.auth_method,
+                            status: LoginAllItemStatus::SignedIn,
+                            account_tier: Some(outcome.account_tier),
+                            user_name: outcome.user_name,
+                            user_email: outcome.user_email,
+                            token_storage: outcome.token_storage,
+                            reason: None,
+                            error: None,
+                            exit_code: Some(ExitCode::Ok.code()),
+                        });
+                    }
+                    Err(err) => {
+                        summary.failed += 1;
+                        let code = err.exit_code();
+                        first_failure.get_or_insert(code);
+                        results.push(LoginAllItemResult {
+                            profile: target.profile,
+                            provider: target.provider,
+                            auth_method: target.auth_method,
+                            status: LoginAllItemStatus::Failed,
+                            account_tier: None,
+                            user_name: None,
+                            user_email: None,
+                            token_storage: None,
+                            reason: None,
+                            error: Some(err.to_string()),
+                            exit_code: Some(code.code()),
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    let report = LoginAllReport {
+        dry_run: opts.dry_run,
+        force: opts.force,
+        summary,
+        results,
+    };
+    (report, first_failure.unwrap_or(ExitCode::Ok))
+}
+
 pub fn logout_profile(
     config: &mut Config,
     config_path: &Path,
@@ -2630,5 +3127,198 @@ mod tests {
         assert!(err_html.contains("#ffb000"));
         assert!(!err_html.contains("#2563eb"));
         assert!(!err_html.contains("#c8102e"));
+    }
+
+    fn make_profile(provider: ProviderKind, signed_in: bool) -> ProfileConfig {
+        ProfileConfig {
+            provider,
+            account_tier: AccountTier::Personal,
+            model: None,
+            binary: None,
+            config_dir: None,
+            endpoint: None,
+            api_key_env: None,
+            secret_ref: None,
+            permission: None,
+            env: BTreeMap::new(),
+            extra_args: Vec::new(),
+            identity: signed_in.then(|| ProviderIdentity {
+                user_name: Some("Ada Lovelace".to_string()),
+                user_email: Some("ada@mit.edu".to_string()),
+                subject: Some("sub-1".to_string()),
+                auth_method: AuthMethod::OAuthPkce,
+                signed_in_at: "2026-01-01T00:00:00Z".to_string(),
+            }),
+        }
+    }
+
+    fn create_mock_executable(dir: &Path, name: &str) {
+        let path = dir.join(name);
+        fs::write(&path, "#!/bin/sh\nexit 0\n").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+    }
+
+    #[test]
+    fn plan_login_all_skips_already_signed_in_unless_force_is_set() {
+        let mut cfg = Config::default();
+        cfg.profiles.insert(
+            "openrouter-default".to_string(),
+            make_profile(ProviderKind::Openrouter, true),
+        );
+
+        let empty_index = PathIndex::default();
+        let default_opts = LoginAllOptions::default();
+        let targets = plan_login_all_with_env(&cfg, &empty_index, &default_opts, |_| None);
+        let openrouter = targets
+            .iter()
+            .find(|t| t.profile == "openrouter-default")
+            .expect("openrouter target");
+        assert_eq!(openrouter.action, LoginAllAction::AlreadySignedIn);
+        assert_eq!(openrouter.auth_method, AuthMethod::OAuthPkce);
+
+        let force_opts = LoginAllOptions {
+            force: true,
+            ..LoginAllOptions::default()
+        };
+        let forced = plan_login_all_with_env(&cfg, &empty_index, &force_opts, |_| None);
+        let openrouter_forced = forced
+            .iter()
+            .find(|t| t.profile == "openrouter-default")
+            .expect("openrouter forced target");
+        assert_eq!(openrouter_forced.action, LoginAllAction::Ready);
+        assert_eq!(openrouter_forced.auth_method, AuthMethod::OAuthPkce);
+    }
+
+    #[test]
+    fn plan_login_all_covers_multiple_isolated_profiles_for_same_provider() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        create_mock_executable(tmp.path(), "claude");
+        let index = PathIndex::from_dirs(vec![tmp.path().to_path_buf()]);
+
+        let mut cfg = Config::default();
+        cfg.profiles.insert(
+            "claude-personal".to_string(),
+            make_profile(ProviderKind::Claude, false),
+        );
+        cfg.profiles.insert(
+            "claude-edu".to_string(),
+            make_profile(ProviderKind::Claude, true),
+        );
+        cfg.profiles.insert(
+            "ollama-default".to_string(),
+            make_profile(ProviderKind::Ollama, false),
+        );
+
+        let opts = LoginAllOptions {
+            only: vec![ProviderKind::Claude],
+            ..LoginAllOptions::default()
+        };
+        let targets = plan_login_all_with_env(&cfg, &index, &opts, |_| None);
+        assert_eq!(targets.len(), 2);
+        assert_eq!(targets[0].profile, "claude-edu");
+        assert_eq!(targets[0].action, LoginAllAction::AlreadySignedIn);
+        assert_eq!(targets[1].profile, "claude-personal");
+        assert_eq!(targets[1].action, LoginAllAction::Ready);
+        assert_eq!(targets[1].auth_method, AuthMethod::VendorCli);
+    }
+
+    #[test]
+    fn plan_login_all_respects_only_and_skip_filters() {
+        let cfg = Config::default();
+        let empty_index = PathIndex::default();
+
+        let only_opts = LoginAllOptions {
+            only: vec![ProviderKind::Openrouter, ProviderKind::OpenResearch],
+            ..LoginAllOptions::default()
+        };
+        let only_targets = plan_login_all_with_env(&cfg, &empty_index, &only_opts, |_| None);
+        let only_providers: Vec<ProviderKind> = only_targets.iter().map(|t| t.provider).collect();
+        assert_eq!(
+            only_providers,
+            vec![ProviderKind::OpenResearch, ProviderKind::Openrouter]
+        );
+
+        let combined_opts = LoginAllOptions {
+            only: vec![ProviderKind::Openrouter, ProviderKind::OpenResearch],
+            skip: vec![ProviderKind::Openrouter],
+            ..LoginAllOptions::default()
+        };
+        let combined = plan_login_all_with_env(&cfg, &empty_index, &combined_opts, |_| None);
+        assert_eq!(combined.len(), 1);
+        assert_eq!(combined[0].provider, ProviderKind::OpenResearch);
+    }
+
+    #[test]
+    fn plan_login_all_marks_uninstalled_clis_and_unconfigured_oauth_as_skipped_unavailable() {
+        use crate::config::OAuthClientConfig;
+
+        let tmp = tempfile::TempDir::new().unwrap();
+        create_mock_executable(tmp.path(), "gh");
+        create_mock_executable(tmp.path(), "codex");
+        let index = PathIndex::from_dirs(vec![tmp.path().to_path_buf()]);
+
+        let mut cfg = Config::default();
+        cfg.oauth.insert(
+            "huggingface".to_string(),
+            OAuthClientConfig {
+                client_id: Some("hf-client-id".to_string()),
+                ..OAuthClientConfig::default()
+            },
+        );
+
+        let targets = plan_login_all_with_env(&cfg, &index, &LoginAllOptions::default(), |_| None);
+        let by_provider: BTreeMap<&str, &LoginAllTarget> =
+            targets.iter().map(|t| (t.provider.as_str(), t)).collect();
+
+        let open_research = by_provider["open-research"];
+        assert_eq!(open_research.action, LoginAllAction::Ready);
+        if option_env!("CBASH_PUBLIC_GITHUB_CLIENT_ID")
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .is_some()
+        {
+            assert_eq!(open_research.auth_method, AuthMethod::DeviceFlow);
+        } else {
+            assert_eq!(open_research.auth_method, AuthMethod::VendorCli);
+        }
+
+        let hf = by_provider["huggingface"];
+        assert_eq!(hf.action, LoginAllAction::Ready);
+        assert_eq!(hf.auth_method, AuthMethod::OAuthPkce);
+
+        let openrouter = by_provider["openrouter"];
+        assert_eq!(openrouter.action, LoginAllAction::Ready);
+        assert_eq!(openrouter.auth_method, AuthMethod::OAuthPkce);
+
+        let gemini = by_provider["gemini"];
+        if option_env!("CBASH_PUBLIC_GOOGLE_CLIENT_ID")
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .is_none()
+        {
+            assert!(
+                matches!(gemini.action, LoginAllAction::SkippedUnavailable { .. }),
+                "expected gemini SkippedUnavailable, got {:?}",
+                gemini.action
+            );
+        }
+
+        assert_eq!(by_provider["codex"].action, LoginAllAction::Ready);
+        assert_eq!(by_provider["codex"].auth_method, AuthMethod::VendorCli);
+
+        for missing_cli in ["claude", "opencode", "grok"] {
+            assert!(
+                matches!(
+                    by_provider[missing_cli].action,
+                    LoginAllAction::SkippedUnavailable { .. }
+                ),
+                "expected {missing_cli} SkippedUnavailable, got {:?}",
+                by_provider[missing_cli].action
+            );
+        }
     }
 }

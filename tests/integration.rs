@@ -1491,6 +1491,7 @@ fn setup_and_card_markdown_svg_and_boring_mode() {
     assert!(!setup.stdout.contains('\x1b'));
     assert!(setup.stdout.contains("CBASH.AI"));
     assert!(setup.stdout.contains("Next steps:"));
+    assert!(setup.stdout.contains("> cbash login --all"));
     assert!(setup.stdout.contains("cbash login open-research"));
     assert!(setup.stdout.contains("cbash login huggingface"));
     assert!(
@@ -1511,6 +1512,7 @@ fn setup_and_card_markdown_svg_and_boring_mode() {
         .iter()
         .filter_map(Value::as_str)
         .collect();
+    assert_eq!(next_steps.first(), Some(&"cbash login --all"));
     assert!(next_steps.contains(&"cbash login open-research"));
     assert!(next_steps.contains(&"cbash login huggingface"));
 
@@ -1969,4 +1971,266 @@ fn github_device_flow_access_denied_exits_with_auth_error() {
 
     assert_eq!(login.code, 11, "stderr: {}", login.stderr);
     assert!(login.stderr.contains("access_denied"));
+}
+
+#[test]
+fn login_all_dry_run_plans_services_and_respects_only_skip_and_already_signed_in() {
+    let tmp = TempDir::new().unwrap();
+    let cfg = tmp.path().join("config.toml");
+    let empty_bin = tmp.path().join("empty_bin");
+    fs::create_dir_all(&empty_bin).unwrap();
+    let path_str = empty_bin.to_str().unwrap();
+
+    let flag_all = run_cbash(
+        &cfg,
+        &["login", "--all", "--dry-run", "--json"],
+        &[
+            ("PATH", path_str),
+            ("CBASH_GITHUB_CLIENT_ID", "Iv1.testghclient"),
+        ],
+        None,
+    );
+    assert_eq!(flag_all.code, 0, "stderr: {}", flag_all.stderr);
+    assert!(!flag_all.stdout.contains('\x1b'));
+    let flag_doc: Value = serde_json::from_str(&flag_all.stdout).unwrap();
+    assert_eq!(flag_doc["dry_run"], true);
+    assert_eq!(flag_doc["force"], false);
+    let results = flag_doc["results"].as_array().unwrap();
+    assert_eq!(results.len(), 8);
+
+    let find_item = |items: &[Value], provider: &str| -> Value {
+        items
+            .iter()
+            .find(|item| item["provider"] == provider)
+            .cloned()
+            .unwrap_or_else(|| panic!("missing provider {provider} in {items:?}"))
+    };
+
+    let or_item = find_item(results, "open-research");
+    assert_eq!(or_item["profile"], "open-research-default");
+    assert_eq!(or_item["auth_method"], "device_flow");
+    assert_eq!(or_item["status"], "dry_run");
+
+    let openrouter_item = find_item(results, "openrouter");
+    assert_eq!(openrouter_item["profile"], "openrouter-default");
+    assert_eq!(openrouter_item["auth_method"], "oauth_pkce");
+    assert_eq!(openrouter_item["status"], "dry_run");
+
+    let claude_item = find_item(results, "claude");
+    assert_eq!(claude_item["auth_method"], "vendor_cli");
+    assert_eq!(claude_item["status"], "skipped");
+    assert!(claude_item["reason"]
+        .as_str()
+        .unwrap()
+        .contains("not found on PATH"));
+
+    let pos_all = run_cbash(
+        &cfg,
+        &["login", "all", "--dry-run", "--json"],
+        &[
+            ("PATH", path_str),
+            ("CBASH_GITHUB_CLIENT_ID", "Iv1.testghclient"),
+        ],
+        None,
+    );
+    assert_eq!(pos_all.code, 0, "stderr: {}", pos_all.stderr);
+    let pos_doc: Value = serde_json::from_str(&pos_all.stdout).unwrap();
+    assert_eq!(pos_doc["summary"], flag_doc["summary"]);
+    assert_eq!(pos_doc["results"].as_array().unwrap().len(), results.len());
+
+    let only_run = run_cbash(
+        &cfg,
+        &[
+            "login",
+            "--all",
+            "--dry-run",
+            "--only",
+            "openrouter,open-research",
+            "--json",
+        ],
+        &[
+            ("PATH", path_str),
+            ("CBASH_GITHUB_CLIENT_ID", "Iv1.testghclient"),
+        ],
+        None,
+    );
+    assert_eq!(only_run.code, 0, "stderr: {}", only_run.stderr);
+    let only_doc: Value = serde_json::from_str(&only_run.stdout).unwrap();
+    let only_providers: Vec<&str> = only_doc["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["provider"].as_str())
+        .collect();
+    assert_eq!(only_providers, vec!["open-research", "openrouter"]);
+
+    let skip_run = run_cbash(
+        &cfg,
+        &[
+            "login",
+            "--all",
+            "--dry-run",
+            "--only",
+            "openrouter,open-research",
+            "--skip",
+            "openrouter",
+            "--json",
+        ],
+        &[
+            ("PATH", path_str),
+            ("CBASH_GITHUB_CLIENT_ID", "Iv1.testghclient"),
+        ],
+        None,
+    );
+    assert_eq!(skip_run.code, 0, "stderr: {}", skip_run.stderr);
+    let skip_doc: Value = serde_json::from_str(&skip_run.stdout).unwrap();
+    let skip_providers: Vec<&str> = skip_doc["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["provider"].as_str())
+        .collect();
+    assert_eq!(skip_providers, vec!["open-research"]);
+
+    fs::write(
+        &cfg,
+        r#"
+[profiles.openrouter-default]
+provider = "openrouter"
+account_tier = "personal"
+
+[profiles.openrouter-default.identity]
+user_name = "Ada Lovelace"
+user_email = "ada@mit.edu"
+auth_method = "oauth_pkce"
+signed_in_at = "2026-01-01T00:00:00Z"
+"#,
+    )
+    .unwrap();
+
+    let signed_in_run = run_cbash(
+        &cfg,
+        &[
+            "login",
+            "--all",
+            "--dry-run",
+            "--only",
+            "openrouter",
+            "--json",
+        ],
+        &[("PATH", path_str)],
+        None,
+    );
+    assert_eq!(signed_in_run.code, 0, "stderr: {}", signed_in_run.stderr);
+    let si_doc: Value = serde_json::from_str(&signed_in_run.stdout).unwrap();
+    assert_eq!(si_doc["summary"]["already_signed_in"], 1);
+    assert_eq!(si_doc["summary"]["dry_run"], 0);
+    assert_eq!(si_doc["results"][0]["status"], "already_signed_in");
+    assert_eq!(si_doc["results"][0]["user_email"], "ada@mit.edu");
+
+    let forced_run = run_cbash(
+        &cfg,
+        &[
+            "login",
+            "--all",
+            "--dry-run",
+            "--force",
+            "--only",
+            "openrouter",
+            "--json",
+        ],
+        &[("PATH", path_str)],
+        None,
+    );
+    assert_eq!(forced_run.code, 0, "stderr: {}", forced_run.stderr);
+    let f_doc: Value = serde_json::from_str(&forced_run.stdout).unwrap();
+    assert_eq!(f_doc["force"], true);
+    assert_eq!(f_doc["summary"]["already_signed_in"], 0);
+    assert_eq!(f_doc["summary"]["dry_run"], 1);
+    assert_eq!(f_doc["results"][0]["status"], "dry_run");
+
+    let human = run_cbash(
+        &cfg,
+        &["login", "--all", "--dry-run", "--only", "openrouter,claude"],
+        &[("PATH", path_str)],
+        None,
+    );
+    assert_eq!(human.code, 0, "stderr: {}", human.stderr);
+    assert!(!human.stdout.contains('\x1b'));
+    assert!(human.stdout.contains("cbash login --all"));
+    assert!(human.stdout.contains("CBASH.AI"));
+    assert!(human.stdout.contains("already signed in"));
+    assert!(human.stdout.contains("skipped"));
+}
+
+#[test]
+fn login_all_without_provider_or_flag_exits_2() {
+    let tmp = TempDir::new().unwrap();
+    let cfg = tmp.path().join("config.toml");
+
+    let out = run_cbash(&cfg, &["login"], &[], None);
+    assert_eq!(out.code, 2, "stderr: {}", out.stderr);
+    assert!(
+        out.stderr.contains("USAGE_ERROR"),
+        "expected USAGE_ERROR in stderr: {}",
+        out.stderr
+    );
+    assert!(
+        out.stderr.contains("--all"),
+        "expected --all guidance in stderr: {}",
+        out.stderr
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn login_all_continues_after_provider_failure_and_returns_first_failure_code() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let tmp = TempDir::new().unwrap();
+    let cfg = tmp.path().join("config.toml");
+    let bin_dir = tmp.path().join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+
+    let claude_script = bin_dir.join("claude");
+    fs::write(
+        &claude_script,
+        "#!/bin/sh\necho 'mock auth failed' >&2\nexit 1\n",
+    )
+    .unwrap();
+    fs::set_permissions(&claude_script, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let codex_script = bin_dir.join("codex");
+    fs::write(
+        &codex_script,
+        "#!/bin/sh\nprintf '%s\\n' '{\"tokens\":{\"id_token\":\"eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJjb2RleC0xIiwibmFtZSI6IkNvZGV4IERldiIsImVtYWlsIjoiY29kZXhAbWl0LmVkdSJ9.sig\"}}' > \"$CODEX_HOME/auth.json\"\nexit 0\n",
+    )
+    .unwrap();
+    fs::set_permissions(&codex_script, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let out = run_cbash(
+        &cfg,
+        &["login", "--all", "--only", "claude,codex", "--json"],
+        &[("PATH", bin_dir.to_str().unwrap())],
+        None,
+    );
+    assert_eq!(
+        out.code, 11,
+        "stderr: {}\nstdout: {}",
+        out.stderr, out.stdout
+    );
+    let doc: Value = serde_json::from_str(&out.stdout).unwrap();
+    assert_eq!(doc["summary"]["total"], 2);
+    assert_eq!(doc["summary"]["failed"], 1);
+    assert_eq!(doc["summary"]["signed_in"], 1);
+
+    let results = doc["results"].as_array().unwrap();
+    assert_eq!(results[0]["provider"], "claude");
+    assert_eq!(results[0]["status"], "failed");
+    assert_eq!(results[0]["exit_code"], 11);
+    assert_eq!(results[1]["provider"], "codex");
+    assert_eq!(results[1]["status"], "signed_in");
+    assert_eq!(results[1]["user_name"], "Codex Dev");
+    assert_eq!(results[1]["user_email"], "codex@mit.edu");
+    assert_eq!(results[1]["account_tier"], "edu");
 }
