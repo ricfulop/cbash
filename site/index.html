@@ -491,18 +491,89 @@
       letter-spacing: 0.06em;
     }
 
+    .install-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .install-tab {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      background: transparent;
+      color: #a3a3a3;
+      cursor: pointer;
+      transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .install-tab:hover {
+      color: #f5f5f5;
+      border-color: #333333;
+    }
+
+    .install-tab.active {
+      color: #00e676;
+      border-color: rgba(0, 230, 118, 0.45);
+      background: rgba(0, 230, 118, 0.08);
+    }
+
     .install-body {
-      padding: 12px 14px;
+      padding: 14px 14px;
       overflow-x: auto;
+    }
+
+    .install-cmd-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .install-prompt {
+      flex-shrink: 0;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #00e676;
+      user-select: none;
     }
 
     .install-body pre {
       margin: 0;
-      font-size: 13px;
+      font-size: 13.5px;
       line-height: 1.55;
       color: #f8fafc;
       white-space: pre-wrap;
       word-break: break-word;
+    }
+
+    .install-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      padding: 8px 14px;
+      border-top: 1px solid #1b1b1b;
+      background: #050505;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #a3a3a3;
+    }
+
+    .install-foot code {
+      color: #ffb000;
+      font-size: 11.5px;
+    }
+
+    .install-foot .install-ok {
+      color: #00e676;
     }
 
     .copy-btn {
@@ -515,16 +586,17 @@
       border-radius: var(--radius);
       background: #171717;
       color: #e2e8f0;
+      cursor: pointer;
     }
 
     .copy-btn:hover {
-      border-color: var(--brand-blue);
+      border-color: #00e676;
       color: #ffffff;
     }
 
     .copy-btn.copied {
-      border-color: var(--ok);
-      color: #86efac;
+      border-color: #00e676;
+      color: #00e676;
     }
 
     .hero-meta-grid {
@@ -1320,6 +1392,157 @@
       gap: 10px;
     }
 
+    /* Install Call to Action Band */
+    .cta-section {
+      padding: 52px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .cta-shell {
+      background: var(--code-bg);
+      color: #f5f5f5;
+      border: 1px solid var(--code-border);
+      border-radius: var(--radius);
+      padding: 32px;
+    }
+
+    .cta-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 24px;
+      align-items: end;
+      margin-bottom: 24px;
+    }
+
+    .cta-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #00e676;
+      margin-bottom: 10px;
+    }
+
+    .cta-shell h2 {
+      margin: 0 0 10px;
+      color: #ffffff;
+    }
+
+    .cta-lead {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.55;
+      color: #a3a3a3;
+      max-width: 56ch;
+    }
+
+    .cta-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .cta-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: var(--radius);
+      border: 1px solid #00e676;
+      background: #00e676;
+      color: #000000;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .cta-btn-primary:hover {
+      background: #2eff96;
+      border-color: #2eff96;
+      color: #000000;
+      text-decoration: none;
+    }
+
+    .cta-btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: var(--radius);
+      border: 1px solid #333333;
+      background: #111111;
+      color: #f5f5f5;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .cta-btn-ghost:hover {
+      border-color: #ffb000;
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    .cta-cmd-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .cta-cmd-box {
+      background: #000000;
+      border: 1px solid #242424;
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .cta-cmd-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #1d1d1d;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #a3a3a3;
+    }
+
+    .cta-cmd-tag {
+      color: #00e676;
+      font-weight: 700;
+    }
+
+    .cta-cmd-tag.amber {
+      color: #ffb000;
+    }
+
+    .cta-cmd-body {
+      padding: 12px 12px;
+      overflow-x: auto;
+    }
+
+    .cta-cmd-body pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 11.75px;
+      line-height: 1.55;
+      color: #f5f5f5;
+      white-space: nowrap;
+    }
+
     /* Footer */
     footer {
       padding: 30px 0 44px;
@@ -1354,8 +1577,14 @@
       .collapser-stage,
       .fatigue-grid,
       .split-grid,
-      .oss-banner {
+      .oss-banner,
+      .cta-top,
+      .cta-cmd-grid {
         grid-template-columns: minmax(0, 1fr);
+      }
+
+      .cta-actions {
+        justify-content: flex-start;
       }
 
       .section-header {
@@ -1404,7 +1633,8 @@
         padding: 40px 0;
       }
 
-      .oss-banner {
+      .oss-banner,
+      .cta-shell {
         padding: 20px;
       }
     }
@@ -1535,6 +1765,7 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary sections">
+        <a href="#install">Install</a>
         <a href="#collapser">Collapser</a>
         <a href="#fatigue">Diagnose</a>
         <a href="#matrix">Matrix</a>
@@ -1568,19 +1799,30 @@
             <code>cbash</code> puts one super fast, 100% open source Rust command in front of Claude, Codex, Gemini, Grok, free open models, and 9 GPU clusters. Tired of memorizing different flags and logging out to switch between personal, <code>.edu</code>, and work accounts? <strong>You are not alone.</strong>
           </p>
 
-          <div class="install-card">
+          <div id="install" class="install-card" aria-label="Install cbash">
             <div class="install-head">
-              <span>Install from source (Rust 1.78+, thin LTO, stripped)</span>
+              <div class="install-tabs" role="tablist" aria-label="Install platform">
+                <button class="install-tab active" type="button" role="tab" aria-selected="true" data-install-os="unix">macOS / Linux</button>
+                <button class="install-tab" type="button" role="tab" aria-selected="false" data-install-os="windows">Windows</button>
+                <button class="install-tab" type="button" role="tab" aria-selected="false" data-install-os="cargo">Cargo</button>
+              </div>
               <button class="copy-btn" type="button" data-copy-target="installCmd">Copy</button>
             </div>
             <div class="install-body">
-              <pre id="installCmd">git clone https://github.com/ricfulop/cbash.git
-cd cbash &amp;&amp; cargo install --path . &amp;&amp; cbash init</pre>
+              <div class="install-cmd-line">
+                <span id="installPrompt" class="install-prompt" aria-hidden="true">$</span>
+                <pre id="installCmd">curl -fsSL https://cbash.ai/install.sh | sh</pre>
+              </div>
+            </div>
+            <div class="install-foot">
+              <span class="install-ok">SHA-256 verified binary</span>
+              <span>Next: <code>cbash setup &amp;&amp; cbash login --all</code></span>
             </div>
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;">
-            <a class="btn btn-primary" href="#collapser">Try Live Collapser</a>
+            <a class="btn btn-primary" href="#get-started">All Install Commands</a>
+            <a class="btn" href="#collapser">Try Live Collapser</a>
             <a class="btn" href="#fatigue">Take Sanity Test</a>
             <a class="btn" href="https://github.com/ricfulop/cbash/blob/main/spec/CBASH-1.md" target="_blank" rel="noopener noreferrer">CBASH-1 Spec</a>
           </div>
@@ -2203,10 +2445,87 @@ fi</div>
               <button class="copy-btn" type="button" data-copy-target="contribCmd">Copy</button>
             </div>
             <div class="install-body">
-              <pre id="contribCmd">cbash init
+              <pre id="contribCmd">cbash setup
 cbash doctor
 cbash free
 cbash conformance cbash</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="get-started" class="cta-section" aria-labelledby="ctaHeading">
+      <div class="wrap">
+        <div class="cta-shell">
+          <div class="cta-top">
+            <div>
+              <div class="cta-kicker">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>INSTALL CBASH IN 10 SECONDS</span>
+              </div>
+              <h2 id="ctaHeading">One binary. Every AI CLI. Zero logouts.</h2>
+              <p class="cta-lead">
+                Install the SHA-256 verified release binary, auto-detect every local Claude, Codex, Gemini, and Grok folder without moving your existing configs, sign in across services, and self-update anytime.
+              </p>
+            </div>
+            <div class="cta-actions">
+              <a class="cta-btn-primary" href="https://github.com/ricfulop/cbash/releases/latest" target="_blank" rel="noopener noreferrer">Latest Release</a>
+              <a class="cta-btn-ghost" href="https://github.com/ricfulop/cbash" target="_blank" rel="noopener noreferrer">Star on GitHub</a>
+            </div>
+          </div>
+
+          <div class="cta-cmd-grid">
+            <div class="cta-cmd-box">
+              <div class="cta-cmd-head">
+                <span class="cta-cmd-tag">macOS / Linux / WSL</span>
+                <button class="copy-btn" type="button" data-copy-target="ctaUnixCmd">Copy</button>
+              </div>
+              <div class="cta-cmd-body">
+                <div class="install-cmd-line">
+                  <span class="install-prompt" aria-hidden="true">$</span>
+                  <pre id="ctaUnixCmd">curl -fsSL https://cbash.ai/install.sh | sh</pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="cta-cmd-box">
+              <div class="cta-cmd-head">
+                <span class="cta-cmd-tag">Windows (PowerShell)</span>
+                <button class="copy-btn" type="button" data-copy-target="ctaWinCmd">Copy</button>
+              </div>
+              <div class="cta-cmd-body">
+                <div class="install-cmd-line">
+                  <span class="install-prompt" aria-hidden="true">&gt;</span>
+                  <pre id="ctaWinCmd">irm https://cbash.ai/install.ps1 | iex</pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="cta-cmd-box">
+              <div class="cta-cmd-head">
+                <span class="cta-cmd-tag amber">From Source (Cargo)</span>
+                <button class="copy-btn" type="button" data-copy-target="ctaCargoCmd">Copy</button>
+              </div>
+              <div class="cta-cmd-body">
+                <div class="install-cmd-line">
+                  <span class="install-prompt" aria-hidden="true">$</span>
+                  <pre id="ctaCargoCmd">cargo install --git https://github.com/ricfulop/cbash.git --locked</pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="cta-cmd-box">
+              <div class="cta-cmd-head">
+                <span class="cta-cmd-tag amber">Detect Folders + Login + Self-Update</span>
+                <button class="copy-btn" type="button" data-copy-target="ctaStartCmd">Copy</button>
+              </div>
+              <div class="cta-cmd-body">
+                <div class="install-cmd-line">
+                  <span class="install-prompt" aria-hidden="true">$</span>
+                  <pre id="ctaStartCmd">cbash setup &amp;&amp; cbash login --all &amp;&amp; cbash update</pre>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -2318,6 +2637,47 @@ cbash conformance cbash</pre>
           if (el) copyText(el.textContent.trim(), btn, label);
         });
       });
+
+      /* Hero Install OS Tabs */
+      const INSTALL_COMMANDS = {
+        unix: {
+          prompt: '$',
+          cmd: 'curl -fsSL https://cbash.ai/install.sh | sh'
+        },
+        windows: {
+          prompt: '>',
+          cmd: 'irm https://cbash.ai/install.ps1 | iex'
+        },
+        cargo: {
+          prompt: '$',
+          cmd: 'cargo install --git https://github.com/ricfulop/cbash.git --locked'
+        }
+      };
+
+      const installTabs = document.querySelectorAll('[data-install-os]');
+      const installCmdEl = document.getElementById('installCmd');
+      const installPromptEl = document.getElementById('installPrompt');
+
+      function selectInstallOs(osKey) {
+        const entry = INSTALL_COMMANDS[osKey] || INSTALL_COMMANDS.unix;
+        if (installCmdEl) installCmdEl.textContent = entry.cmd;
+        if (installPromptEl) installPromptEl.textContent = entry.prompt;
+        installTabs.forEach(function (tab) {
+          const active = tab.getAttribute('data-install-os') === osKey;
+          tab.classList.toggle('active', active);
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+      }
+
+      installTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          selectInstallOs(tab.getAttribute('data-install-os'));
+        });
+      });
+
+      if (typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent || '')) {
+        selectInstallOs('windows');
+      }
 
       /* Live Command Collapser + Flag Roulette */
       const PROVIDER_KEYS = ['claude', 'codex', 'gemini', 'opencode', 'huggingface', 'slurm', 'modal'];
