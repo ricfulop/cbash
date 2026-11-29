@@ -2611,10 +2611,26 @@ fn update_check_dry_run_and_verified_loopback_install() {
     ];
     let target_str = target_bin.to_str().unwrap();
 
+    // 0. Custom update URLs via env var must be rejected unless --allow-unsafe-update-url is passed
+    let blocked = run_cbash(&cfg, &["update", "--check", "--json"], &env, None);
+    assert_eq!(
+        blocked.code, 11,
+        "custom update URL without explicit opt-in must exit 11 (AuthError), got {}: stderr={}",
+        blocked.code, blocked.stderr
+    );
+    assert!(blocked.stderr.contains("--allow-unsafe-update-url"));
+
     // 1. `cbash update --check --json` detects v9.9.9 without downloading or modifying binary
     let check = run_cbash(
         &cfg,
-        &["update", "--check", "--target-path", target_str, "--json"],
+        &[
+            "update",
+            "--check",
+            "--allow-unsafe-update-url",
+            "--target-path",
+            target_str,
+            "--json",
+        ],
         &env,
         None,
     );
@@ -2626,7 +2642,12 @@ fn update_check_dry_run_and_verified_loopback_install() {
     assert_eq!(fs::read(&target_bin).unwrap(), original_payload);
 
     // Alias `upgrade` works identically and emits zero ANSI when piped
-    let alias_human = run_cbash(&cfg, &["upgrade", "--check"], &env, None);
+    let alias_human = run_cbash(
+        &cfg,
+        &["upgrade", "--check", "--allow-unsafe-update-url"],
+        &env,
+        None,
+    );
     assert_eq!(alias_human.code, 0, "stderr: {}", alias_human.stderr);
     assert!(!alias_human.stdout.contains('\x1b'));
     assert!(alias_human.stdout.contains("v9.9.9"));
@@ -2634,7 +2655,14 @@ fn update_check_dry_run_and_verified_loopback_install() {
     // 2. `cbash update --dry-run --json` reports dry_run and leaves target untouched
     let dry = run_cbash(
         &cfg,
-        &["update", "--dry-run", "--target-path", target_str, "--json"],
+        &[
+            "update",
+            "--dry-run",
+            "--allow-unsafe-update-url",
+            "--target-path",
+            target_str,
+            "--json",
+        ],
         &env,
         None,
     );
@@ -2647,7 +2675,13 @@ fn update_check_dry_run_and_verified_loopback_install() {
     // 3. `cbash update --target-path <tmp/fake-cbash> --json` downloads, verifies SHA-256, and atomically installs
     let updated = run_cbash(
         &cfg,
-        &["update", "--target-path", target_str, "--json"],
+        &[
+            "update",
+            "--allow-unsafe-update-url",
+            "--target-path",
+            target_str,
+            "--json",
+        ],
         &env,
         None,
     );
@@ -2717,7 +2751,13 @@ fn update_rejects_tampered_sha256_and_preserves_original_binary() {
 
     let out = run_cbash(
         &cfg,
-        &["update", "--target-path", target_str, "--json"],
+        &[
+            "update",
+            "--allow-unsafe-update-url",
+            "--target-path",
+            target_str,
+            "--json",
+        ],
         &env,
         None,
     );
@@ -2804,4 +2844,37 @@ fn accounts_command_lists_inference_and_platform_services_without_leaking_secret
     assert!(human.stdout.contains("adalovelace"));
     assert!(human.stdout.contains("ada-modal"));
     assert!(human.stdout.contains("Total: 3 logged-in account(s)"));
+
+    // SDK discovery emits cbash-sdk/v1 with masked email by default and zero secrets.
+    let sdk = run_cbash(
+        &cfg,
+        &["sdk", "discover", "--json"],
+        &[("CBASH_HOME", home_str)],
+        None,
+    );
+    assert_eq!(sdk.code, 0, "stderr: {}", sdk.stderr);
+    assert!(!sdk.stdout.contains("NEVERLEAK"));
+    let sdoc: Value = serde_json::from_str(&sdk.stdout).unwrap();
+    assert_eq!(sdoc["sdk_version"], "cbash-sdk/v1");
+    assert_eq!(sdoc["subscriptions"][0]["id"], "codex");
+    assert_eq!(sdoc["subscriptions"][0]["account_hint"], "a***@uni.edu");
+    assert_eq!(sdoc["subscriptions"][0]["invoke"]["argv"][0], "cbash");
+
+    // SDK snippets work across languages.
+    let snippet = run_cbash(&cfg, &["sdk", "snippet", "ts"], &[], None);
+    assert_eq!(snippet.code, 0, "stderr: {}", snippet.stderr);
+    assert!(snippet.stdout.contains("discoverSubscriptions"));
+
+    // Analytics command aggregates local logs and toggles Tokenmaxxing leaderboard opt-in.
+    let opt = run_cbash(
+        &cfg,
+        &["analytics", "--opt-in", "--json"],
+        &[("CBASH_HOME", home_str)],
+        None,
+    );
+    assert_eq!(opt.code, 0, "stderr: {}", opt.stderr);
+    let adoc: Value = serde_json::from_str(&opt.stdout).unwrap();
+    assert_eq!(adoc["schema_version"], "tokenmaxxing/v1");
+    assert_eq!(adoc["local_analytics_enabled"], true);
+    assert_eq!(adoc["leaderboard_opt_in"], true);
 }

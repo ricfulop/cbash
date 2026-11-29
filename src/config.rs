@@ -6,8 +6,10 @@ use crate::providers::descriptor;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::env;
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use uuid::Uuid;
 
 fn default_true() -> bool {
     true
@@ -21,6 +23,10 @@ pub struct TelemetryConfig {
     pub local_log: bool,
     #[serde(default)]
     pub endpoint: Option<String>,
+    #[serde(default)]
+    pub leaderboard_opt_in: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leaderboard_url: Option<String>,
 }
 
 impl Default for TelemetryConfig {
@@ -29,6 +35,8 @@ impl Default for TelemetryConfig {
             enabled: false,
             local_log: true,
             endpoint: None,
+            leaderboard_opt_in: false,
+            leaderboard_url: None,
         }
     }
 }
@@ -266,20 +274,61 @@ impl Config {
     }
 
     pub fn save(&self, path: &Path) -> Result<(), SpecError> {
-        if let Some(parent) = path.parent() {
-            if !parent.as_os_str().is_empty() {
-                fs::create_dir_all(parent).map_err(|err| {
-                    SpecError::Config(format!(
-                        "failed to create directory {}: {err}",
-                        parent.display()
-                    ))
-                })?;
-            }
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        fs::create_dir_all(parent).map_err(|err| {
+            SpecError::Config(format!(
+                "failed to create directory {}: {err}",
+                parent.display()
+            ))
+        })?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(parent, fs::Permissions::from_mode(0o700));
         }
+
         let body = toml::to_string_pretty(self)
             .map_err(|err| SpecError::Config(format!("failed to serialize config: {err}")))?;
-        fs::write(path, body)
-            .map_err(|err| SpecError::Config(format!("failed to write {}: {err}", path.display())))
+
+        let tmp_path = parent.join(format!(".config.{}.tmp", Uuid::new_v4()));
+        let write_res = (|| -> std::io::Result<()> {
+            let mut opts = OpenOptions::new();
+            opts.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                opts.mode(0o600);
+            }
+            let mut file = opts.open(&tmp_path)?;
+            file.write_all(body.as_bytes())?;
+            file.sync_all()?;
+            drop(file);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::set_permissions(&tmp_path, fs::Permissions::from_mode(0o600))?;
+            }
+            #[cfg(windows)]
+            {
+                if path.exists() {
+                    let _ = fs::remove_file(path);
+                }
+            }
+            fs::rename(&tmp_path, path)?;
+            Ok(())
+        })();
+
+        if let Err(err) = write_res {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(SpecError::Config(format!(
+                "failed to write {}: {err}",
+                path.display()
+            )));
+        }
+        Ok(())
     }
 }
 

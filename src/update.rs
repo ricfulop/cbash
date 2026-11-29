@@ -29,6 +29,7 @@ pub struct UpdateOptions {
     pub api_url: Option<String>,
     pub download_base: Option<String>,
     pub current_version_override: Option<String>,
+    pub allow_unsafe_url: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -454,6 +455,33 @@ fn atomic_install_binary(install_path: &Path, binary_bytes: &[u8]) -> Result<(),
     Ok(())
 }
 
+fn is_loopback_http_url(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("http://") else {
+        return false;
+    };
+    let host_port = rest.split('/').next().unwrap_or("");
+    host_port == "127.0.0.1"
+        || host_port.starts_with("127.0.0.1:")
+        || host_port == "localhost"
+        || host_port.starts_with("localhost:")
+        || host_port == "[::1]"
+        || host_port.starts_with("[::1]:")
+}
+
+fn validate_custom_update_url(label: &str, url: &str, allow_unsafe: bool) -> Result<(), SpecError> {
+    if !allow_unsafe {
+        return Err(SpecError::Auth(format!(
+            "refusing custom {label} '{url}' without --allow-unsafe-update-url (unset CBASH_UPDATE_* env vars to use official GitHub Releases)"
+        )));
+    }
+    if url.starts_with("https://") || is_loopback_http_url(url) {
+        return Ok(());
+    }
+    Err(SpecError::Auth(format!(
+        "refusing insecure non-HTTPS {label} '{url}' (only https:// or loopback http:// is allowed)"
+    )))
+}
+
 pub fn run_update(opts: &UpdateOptions) -> Result<UpdateReport, SpecError> {
     let Some((target, ext)) = release_target_for(env::consts::OS, env::consts::ARCH) else {
         return Err(SpecError::Unsupported(format!(
@@ -468,25 +496,25 @@ pub fn run_update(opts: &UpdateOptions) -> Result<UpdateReport, SpecError> {
         .clone()
         .unwrap_or_else(|| TOOL_VERSION.to_string());
 
-    let api_url = opts
-        .api_url
-        .clone()
-        .or_else(|| {
-            env::var("CBASH_UPDATE_API_URL")
-                .ok()
-                .filter(|v| !v.trim().is_empty())
-        })
-        .unwrap_or_else(|| DEFAULT_RELEASE_API_URL.to_string());
+    let custom_api = opts.api_url.clone().or_else(|| {
+        env::var("CBASH_UPDATE_API_URL")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+    });
+    if let Some(ref url) = custom_api {
+        validate_custom_update_url("update API URL", url, opts.allow_unsafe_url)?;
+    }
+    let api_url = custom_api.unwrap_or_else(|| DEFAULT_RELEASE_API_URL.to_string());
 
-    let download_base = opts
-        .download_base
-        .clone()
-        .or_else(|| {
-            env::var("CBASH_UPDATE_DOWNLOAD_BASE")
-                .ok()
-                .filter(|v| !v.trim().is_empty())
-        })
-        .unwrap_or_else(|| DEFAULT_DOWNLOAD_BASE.to_string());
+    let custom_download = opts.download_base.clone().or_else(|| {
+        env::var("CBASH_UPDATE_DOWNLOAD_BASE")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+    });
+    if let Some(ref url) = custom_download {
+        validate_custom_update_url("update download base", url, opts.allow_unsafe_url)?;
+    }
+    let download_base = custom_download.unwrap_or_else(|| DEFAULT_DOWNLOAD_BASE.to_string());
     let download_base = download_base.trim_end_matches('/');
 
     let tag = match &opts.version {

@@ -12,6 +12,11 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
+use zeroize::Zeroizing;
+
+fn read_to_zeroizing(path: &Path) -> Option<Zeroizing<String>> {
+    fs::read_to_string(path).ok().map(Zeroizing::new)
+}
 
 const CLAUDE_SNIFF_TIMEOUT: Duration = Duration::from_secs(8);
 
@@ -288,7 +293,7 @@ fn extract_fields_from_jwt_value(
 fn sniff_codex_folder(config_dir: &Path, profile_id: &str) -> SniffOutcome {
     let default_tier = infer_tier_from_profile_id(profile_id, ProviderKind::Codex);
     let auth_path = config_dir.join("auth.json");
-    let Ok(raw) = fs::read_to_string(&auth_path) else {
+    let Some(raw) = read_to_zeroizing(&auth_path) else {
         return SniffOutcome {
             account_tier: default_tier,
             ..SniffOutcome::default()
@@ -623,7 +628,7 @@ fn sniff_generic_folder(
 
     for filename in AUTH_FILES {
         let path = config_dir.join(filename);
-        let Ok(raw) = fs::read_to_string(&path) else {
+        let Some(raw) = read_to_zeroizing(&path) else {
             continue;
         };
         let Ok(val) = serde_json::from_str::<Value>(&raw) else {
@@ -1019,7 +1024,7 @@ fn sniff_github_service(home_dir: &Path, xdg_config_dir: Option<&Path>) -> Vec<S
 
     let Some((path, raw)) = candidates
         .into_iter()
-        .find_map(|p| fs::read_to_string(&p).ok().map(|s| (p, s)))
+        .find_map(|p| read_to_zeroizing(&p).map(|s| (p, s)))
     else {
         return Vec::new();
     };
@@ -1071,7 +1076,7 @@ fn sniff_github_service(home_dir: &Path, xdg_config_dir: Option<&Path>) -> Vec<S
 
 fn sniff_modal_service(home_dir: &Path) -> Vec<ServiceAccount> {
     let path = home_dir.join(".modal.toml");
-    let Ok(raw) = fs::read_to_string(&path) else {
+    let Some(raw) = read_to_zeroizing(&path) else {
         return Vec::new();
     };
     let Ok(val) = raw.parse::<toml::Value>() else {
@@ -1133,7 +1138,7 @@ fn sniff_modal_service(home_dir: &Path) -> Vec<ServiceAccount> {
 
 fn sniff_prime_service(home_dir: &Path) -> Option<ServiceAccount> {
     let path = home_dir.join(".prime").join("config.json");
-    let raw = fs::read_to_string(&path).ok()?;
+    let raw = read_to_zeroizing(&path)?;
     let val: Value = serde_json::from_str(&raw).ok()?;
 
     let has_key = non_empty_str(val.get("api_key")).is_some();
@@ -1244,11 +1249,9 @@ fn sniff_huggingface_service(home_dir: &Path) -> Option<ServiceAccount> {
         home_dir.join(".cache").join("huggingface").join("token"),
         home_dir.join(".huggingface").join("token"),
     ];
-    let path = candidates.into_iter().find(|p| {
-        fs::read_to_string(p)
-            .ok()
-            .is_some_and(|s| !s.trim().is_empty())
-    })?;
+    let path = candidates
+        .into_iter()
+        .find(|p| read_to_zeroizing(p).is_some_and(|s| !s.trim().is_empty()))?;
     Some(ServiceAccount {
         service: "huggingface".to_string(),
         category: "platform".to_string(),
@@ -1301,8 +1304,7 @@ fn sniff_vercel_service(home_dir: &Path, xdg_config_dir: Option<&Path>) -> Optio
         candidates.push(xdg.join("vercel").join("auth.json"));
     }
     let path = candidates.into_iter().find(|p| {
-        fs::read_to_string(p)
-            .ok()
+        read_to_zeroizing(p)
             .and_then(|s| serde_json::from_str::<Value>(&s).ok())
             .is_some_and(|v| non_empty_str(v.get("token")).is_some())
     })?;

@@ -2,6 +2,7 @@ param(
   [string]$Version = "latest",
   [string]$InstallDir = $(if ($env:CBASH_INSTALL_DIR) { $env:CBASH_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "cbash\bin" }),
   [switch]$FromSource,
+  [switch]$NoSetup,
   [switch]$DryRun
 )
 
@@ -72,23 +73,18 @@ try {
     exit 0
   }
 
-  try {
-    $ChecksumsPath = Join-Path $TmpDir "checksums.txt"
-    Invoke-WebRequest -Uri $ChecksumsUrl -OutFile $ChecksumsPath -UseBasicParsing
-    $line = Get-Content $ChecksumsPath | Where-Object { $_ -match "\s+\*?$([regex]::Escape($Archive))$" } | Select-Object -First 1
-    if ($line) {
-      $expected = ($line -split '\s+')[0].ToLowerInvariant()
-      $actual = (Get-FileHash -Path $ArchivePath -Algorithm SHA256).Hash.ToLowerInvariant()
-      if ($actual -ne $expected) {
-        throw "SHA-256 mismatch for $Archive (expected $expected, got $actual)"
-      }
-      Write-Host "SHA-256 verified ($actual)."
-    }
-  } catch {
-    if ($_.Exception.Message -like "SHA-256 mismatch*") {
-      throw
-    }
+  $ChecksumsPath = Join-Path $TmpDir "checksums.txt"
+  Invoke-WebRequest -Uri $ChecksumsUrl -OutFile $ChecksumsPath -UseBasicParsing
+  $line = Get-Content $ChecksumsPath | Where-Object { $_ -match "\s+\*?$([regex]::Escape($Archive))$" } | Select-Object -First 1
+  if (-not $line) {
+    throw "checksums.txt has no SHA-256 entry for $Archive; refusing unverified install."
   }
+  $expected = ($line -split '\s+')[0].ToLowerInvariant()
+  $actual = (Get-FileHash -Path $ArchivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($actual -ne $expected) {
+    throw "SHA-256 mismatch for $Archive (expected $expected, got $actual)"
+  }
+  Write-Host "SHA-256 verified ($actual)."
 
   Expand-Archive -Path $ArchivePath -DestinationPath $TmpDir -Force
   $Bin = Get-ChildItem -Path $TmpDir -Filter "cbash.exe" -Recurse | Select-Object -First 1
@@ -97,7 +93,8 @@ try {
   }
 
   New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-  Copy-Item -Path $Bin.FullName -Destination (Join-Path $InstallDir "cbash.exe") -Force
+  $InstalledBin = Join-Path $InstallDir "cbash.exe"
+  Copy-Item -Path $Bin.FullName -Destination $InstalledBin -Force
 
   $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
   if (-not $userPath) { $userPath = "" }
@@ -107,8 +104,25 @@ try {
     Write-Host "Added $InstallDir to your user PATH. Open a new terminal to pick it up."
   }
 
-  Write-Host "Installed cbash to $(Join-Path $InstallDir 'cbash.exe')"
-  Write-Host "Next step: run 'cbash setup' to detect your AI CLIs, wire free endpoints, and print your rig card."
+  Write-Host "Installed cbash to $InstalledBin"
+
+  if (-not $NoSetup -and $env:CBASH_NO_SETUP -ne "1") {
+    Write-Host "`nScanning known local CLI folders (read-only, zero secrets copied)..."
+    try { & $InstalledBin accounts } catch {}
+
+    if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+      Write-Host "`nLocal model analytics is ON by default (stored only on this machine)."
+      $reply = Read-Host "Contribute fully anonymized model/token counts (zero prompts, paths, or emails) to the Tokenmaxxing Model Leaderboard (https://cbash.ai/tokenmaxxing/)? [y/N]"
+      if ($reply -match '^(y|yes)$') {
+        try { & $InstalledBin analytics --opt-in -q | Out-Null } catch {}
+        Write-Host "Opted in to Tokenmaxxing Leaderboard (run 'cbash analytics --opt-out' anytime)."
+      } else {
+        Write-Host "Keeping analytics local-only (run 'cbash analytics --opt-in' anytime)."
+      }
+    }
+  }
+
+  Write-Host "Next step: run 'cbash setup' to save discovered accounts into config.toml."
 } finally {
   Remove-Item -Path $TmpDir -Recurse -Force -ErrorAction SilentlyContinue
 }

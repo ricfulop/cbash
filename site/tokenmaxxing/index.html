@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tokenmaxxing Model Leaderboard | cbash.ai</title>
+  <meta name="description" content="Tokenmaxxing Model Leaderboard powered by cbash. Real-world anonymized token volume, prompt cache efficiency, Pareto frontiers, and coding harness analytics." />
+  <link rel="canonical" href="https://cbash.ai/tokenmaxxing/" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <style>
+    @font-face {
+      font-family: "CBASH Terminal";
+      src:
+        url("data:font/woff2;base64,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") format("woff2"),
+        url("../fonts/CBASH-Terminal-Regular.woff2") format("woff2"),
+        url("../fonts/CBASH-Terminal-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #fafafa;
+      --card: #ffffff;
+      --code-bg: #0a0a0a;
+      --code-border: #262626;
+      --ink: #0a0a0a;
+      --ink-muted: #525252;
+      --ink-faint: #737373;
+      --hairline: #e5e5e5;
+      --hairline-strong: #d4d4d4;
+      --green: #0d8a43;
+      --green-tint: #f0fdf4;
+      --amber: #b45309;
+      --amber-tint: #fffbeb;
+      --btn-bg: #0a0a0a;
+      --btn-ink: #ffffff;
+      --display: "CBASH Terminal", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: "Inter", "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius: 4px;
+      --max-w: 1180px;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #000000;
+      --bg-subtle: #080808;
+      --card: #000000;
+      --code-bg: #050505;
+      --code-border: #242424;
+      --ink: #f5f5f5;
+      --ink-muted: #a3a3a3;
+      --ink-faint: #737373;
+      --hairline: #1f1f1f;
+      --hairline-strong: #2e2e2e;
+      --green: #00e676;
+      --green-tint: rgba(0, 230, 118, 0.09);
+      --amber: #ffb000;
+      --amber-tint: rgba(255, 176, 0, 0.09);
+      --btn-bg: #00e676;
+      --btn-ink: #000000;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--green); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: var(--max-w); margin: 0 auto; padding: 0 24px; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--bg);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .topbar-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; min-height: 60px;
+    }
+    .brand-link { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); }
+    .brand-link:hover { text-decoration: none; }
+    .nav-logo { height: 22px; width: auto; display: block; color: var(--ink); }
+    .pill {
+      font-family: var(--display); font-size: 12px; letter-spacing: 0.08em;
+      padding: 4px 8px; border: 1px solid var(--green); border-radius: var(--radius);
+      color: var(--green); background: var(--green-tint);
+    }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; }
+    .nav-links a { color: var(--ink-muted); font-weight: 500; }
+    .nav-links a:hover { color: var(--ink); text-decoration: none; }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 13px; border-radius: var(--radius);
+      border: 1px solid var(--hairline-strong); background: var(--card); color: var(--ink);
+      font-family: var(--mono); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--green); text-decoration: none; }
+    .btn-primary { background: var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-bg); }
+    .btn-primary:hover { opacity: 0.92; color: var(--btn-ink); }
+
+    .hero { padding: 48px 0 32px; border-bottom: 1px solid var(--hairline); }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--green); margin-bottom: 12px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; }
+    h1, h2, h3 {
+      font-family: var(--display); font-weight: 400; font-synthesis: none; margin: 0;
+    }
+    h1 { font-size: clamp(2.1rem, 4vw, 3.4rem); line-height: 1.08; letter-spacing: 0.02em; margin-bottom: 12px; }
+    .accent-g { color: var(--green); }
+    .accent-a { color: var(--amber); }
+    .lead { max-width: 72ch; color: var(--ink-muted); font-size: 15.5px; margin: 0 0 24px; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
+    }
+    .kpi {
+      background: var(--bg-subtle); border: 1px solid var(--hairline); border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .kpi-label {
+      font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--ink-faint); margin-bottom: 6px;
+    }
+    .kpi-val {
+      font-family: var(--display); font-size: 30px; line-height: 1.1; color: var(--ink);
+    }
+    .kpi-val.g { color: var(--green); }
+    .kpi-val.a { color: var(--amber); }
+    .kpi-sub { font-family: var(--mono); font-size: 11.5px; color: var(--ink-muted); margin-top: 6px; }
+
+    .section { padding: 40px 0; border-bottom: 1px solid var(--hairline); }
+    .sec-head {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+      gap: 14px; margin-bottom: 20px;
+    }
+    .sec-idx { font-family: var(--display); font-size: 13px; letter-spacing: 0.08em; color: var(--amber); margin-bottom: 4px; }
+    h2 { font-size: clamp(1.5rem, 2.5vw, 2.15rem); letter-spacing: 0.02em; }
+
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill-btn {
+      font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+      padding: 6px 11px; border-radius: var(--radius);
+      border: 1px solid var(--hairline-strong); background: var(--card); color: var(--ink-muted);
+      cursor: pointer;
+    }
+    .pill-btn:hover { color: var(--ink); border-color: var(--green); }
+    .pill-btn.active { color: var(--green); border-color: var(--green); background: var(--green-tint); }
+    .pill-btn.active-a { color: var(--amber); border-color: var(--amber); background: var(--amber-tint); }
+
+    .viz-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr); gap: 18px; }
+    .panel {
+      background: var(--bg-subtle); border: 1px solid var(--hairline); border-radius: var(--radius);
+      padding: 18px;
+    }
+    .panel-title {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--ink-muted); margin-bottom: 14px;
+    }
+
+    #paretoSvg { width: 100%; height: auto; display: block; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .harness-card {
+      padding: 12px 14px; border: 1px solid var(--hairline); border-radius: var(--radius);
+      background: var(--card); margin-bottom: 12px;
+    }
+    .harness-card:last-child { margin-bottom: 0; }
+    .harness-top {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+      font-family: var(--mono); font-size: 12.5px; margin-bottom: 8px;
+    }
+    .bar-track {
+      height: 8px; background: var(--hairline); border-radius: 2px; overflow: hidden; margin-bottom: 8px;
+    }
+    .bar-fill { height: 100%; background: var(--green); }
+    .bar-fill.amber { background: var(--amber); }
+    .harness-meta {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+      font-family: var(--mono); font-size: 11.5px; color: var(--ink-muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto; border: 1px solid var(--hairline); border-radius: var(--radius);
+      background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12.5px; }
+    thead th {
+      text-align: left; padding: 11px 12px; font-family: var(--display); font-size: 12px;
+      letter-spacing: 0.06em; color: var(--ink-muted); background: var(--bg-subtle);
+      border-bottom: 1px solid var(--hairline); white-space: nowrap;
+    }
+    thead th.num, tbody td.num { text-align: right; }
+    tbody td { padding: 11px 12px; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-subtle); }
+    .rank-num { color: var(--ink-faint); font-weight: 700; }
+    .model-name { font-weight: 700; color: var(--ink); }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 3px;
+      font-size: 11px; border: 1px solid var(--hairline-strong); color: var(--ink-muted);
+    }
+    .badge.g { color: var(--green); border-color: var(--green); background: var(--green-tint); }
+    .badge.a { color: var(--amber); border-color: var(--amber); background: var(--amber-tint); }
+
+    .cta-box {
+      background: var(--code-bg); color: #f5f5f5; border: 1px solid var(--code-border);
+      border-radius: var(--radius); padding: 26px;
+      display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 24px; align-items: center;
+    }
+    .cta-box h3 { font-size: 24px; color: #ffffff; margin-bottom: 8px; }
+    .cta-box p { color: #a3a3a3; font-size: 14.5px; margin: 0 0 14px; }
+    .cmd-card {
+      background: #000000; border: 1px solid #242424; border-radius: var(--radius); overflow: hidden;
+    }
+    .cmd-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; border-bottom: 1px solid #1d1d1d;
+      font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #00e676;
+    }
+    .cmd-body { padding: 12px 14px; overflow-x: auto; }
+    .cmd-body pre { margin: 0; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; color: #f5f5f5; }
+    .copy-btn {
+      font-family: var(--mono); font-size: 11px; font-weight: 600;
+      padding: 4px 9px; border: 1px solid #333; border-radius: 3px; background: #161616; color: #e5e5e5; cursor: pointer;
+    }
+    .copy-btn:hover, .copy-btn.copied { border-color: #00e676; color: #00e676; }
+
+    footer { padding: 28px 0 42px; font-size: 13px; color: var(--ink-muted); }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .viz-grid, .cta-box { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand-link" href="../" aria-label="CBASH home">
+        <svg class="nav-logo" viewBox="0 0 1303 349" role="img" aria-label="CBASH logo">
+          <path fill="currentColor" fill-rule="evenodd" d="M51 0 L0 52 L0 296 L52 348 L177 348 L227 297 L227 245 L177 245 L176 273 L153 297 L76 296 L51 270 L51 78 L77 52 L153 52 L176 76 L176 104 L227 104 L227 51 L177 0 Z M263 0 L263 348 L444 348 L495 296 L495 205 L466 176 L495 146 L495 50 L446 0 Z M313 53 L418 52 L443 77 L443 120 L419 145 L314 145 Z M313 200 L418 199 L443 224 L443 271 L419 296 L314 296 Z M625 0 L625 23 L535 114 L535 348 L585 348 L586 247 L714 247 L714 347 L764 348 L765 113 L675 23 L675 0 Z M585 136 L650 70 L715 136 L715 195 L586 196 Z M854 0 L802 53 L802 144 L854 197 L953 197 L977 221 L977 272 L953 297 L878 297 L854 273 L853 245 L803 245 L803 296 L854 348 L976 348 L1027 296 L1027 197 L976 145 L878 145 L854 121 L854 76 L877 52 L953 52 L977 76 L977 104 L1027 104 L1027 52 L976 0 Z M1063 0 L1063 348 L1113 347 L1114 197 L1252 197 L1253 348 L1302 348 L1302 0 L1253 0 L1252 146 L1114 145 L1113 1 Z" />
+        </svg>
+        <span class="pill">TOKENMAXXING</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Leaderboard sections">
+        <a href="../">cbash.ai</a>
+        <a href="#pareto">Pareto Frontier</a>
+        <a href="#rankings">Model Rankings</a>
+        <a href="#contribute">Contribute</a>
+        <a href="../#sdk">Developer SDK</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="themeToggle" class="btn" type="button">White</button>
+        <a class="btn btn-primary" href="../#install">Install cbash</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="kicker">
+          <span class="dot" aria-hidden="true"></span>
+          <span>TOKENMAXXING/V1 / REAL-WORLD CODING HARNESS TELEMETRY / ZERO PROMPTS OR PII</span>
+        </div>
+        <h1><span class="accent-g">Tokenmaxxing</span> Model <span class="accent-a">Leaderboard</span></h1>
+        <p class="lead">
+          Real-world token volume, prompt-cache efficiency, and harness share measured directly from opt-in <code>cbash analytics</code> sessions across Claude Code, Codex, and OpenCode. Prepopulated with founding usage telemetry so every frontier curve starts with real production tokens.
+        </p>
+
+        <div class="kpi-grid" id="kpiGrid">
+          <div class="kpi">
+            <div class="kpi-label">Total Tokens Tracked</div>
+            <div class="kpi-val g" id="kpiTotal">108.50B</div>
+            <div class="kpi-sub" id="kpiCacheRead">104.90B cache read</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Output Tokens Generated</div>
+            <div class="kpi-val" id="kpiOutput">384.97M</div>
+            <div class="kpi-sub" id="kpiTurns">394,016 agent turns</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Aggregate Cache Hit Rate</div>
+            <div class="kpi-val a" id="kpiCachePct">97.0%</div>
+            <div class="kpi-sub">Prompt cache savings across sessions</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Models &amp; Harnesses</div>
+            <div class="kpi-val" id="kpiModels">10 / 3</div>
+            <div class="kpi-sub" id="kpiSessions">937 real sessions logged</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pareto" class="section">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="sec-idx">01 / EFFICIENCY FRONTIER</div>
+            <h2>Cache Hit Rate vs. Token Volume</h2>
+          </div>
+          <div class="pills" role="group" aria-label="Chart X-axis metric">
+            <button class="pill-btn active" type="button" data-xmode="total">X: Total Tokens (log)</button>
+            <button class="pill-btn" type="button" data-xmode="output_per_turn">X: Output / Turn</button>
+          </div>
+        </div>
+
+        <div class="viz-grid">
+          <div class="panel">
+            <div class="panel-title">
+              <span>PARETO FRONTIER (BUBBLE SIZE = OUTPUT TOKENS)</span>
+              <span id="paretoNote" style="color:var(--green);">GREEN = FRONTIER / CACHE LEADER</span>
+            </div>
+            <svg id="paretoSvg" viewBox="0 0 680 340" role="img" aria-label="Tokenmaxxing Pareto frontier chart"></svg>
+            <div class="legend">
+              <span class="legend-item"><span class="swatch" style="background:var(--green);"></span>Anthropic / Claude Code</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--amber);"></span>OpenAI / Google / OpenCode</span>
+              <span class="legend-item">Dashed line = non-dominated Pareto frontier</span>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">
+              <span>HARNESS BREAKDOWN</span>
+              <span>REAL SHARE</span>
+            </div>
+            <div id="harnessBars"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="rankings" class="section">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="sec-idx">02 / MODEL RANKINGS</div>
+            <h2>Leaderboard by Real Usage</h2>
+          </div>
+          <div class="pills" id="filterPills" role="group" aria-label="Filter models">
+            <button class="pill-btn active" type="button" data-filter="all">All (10)</button>
+            <button class="pill-btn" type="button" data-filter="claude-code">claude-code</button>
+            <button class="pill-btn" type="button" data-filter="codex">codex</button>
+            <button class="pill-btn" type="button" data-filter="opencode">opencode</button>
+          </div>
+        </div>
+
+        <div class="pills" style="margin-bottom:14px;" id="sortPills" role="group" aria-label="Sort models">
+          <button class="pill-btn active-a" type="button" data-sort="total_tokens">Sort: Total Tokens</button>
+          <button class="pill-btn" type="button" data-sort="output_tokens">Sort: Output Tokens</button>
+          <button class="pill-btn" type="button" data-sort="cache_hit_pct">Sort: Cache Hit %</button>
+          <button class="pill-btn" type="button" data-sort="sessions">Sort: Sessions</button>
+          <button class="pill-btn" type="button" data-sort="avg_output_per_turn">Sort: Avg Out / Turn</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Model</th>
+                <th>Provider</th>
+                <th>Harness</th>
+                <th class="num">Sessions</th>
+                <th class="num">Turns</th>
+                <th class="num">Cache Read</th>
+                <th class="num">Cache %</th>
+                <th class="num">Output</th>
+                <th class="num">Out/Turn</th>
+                <th class="num">Total Tokens</th>
+              </tr>
+            </thead>
+            <tbody id="rankingBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="contribute" class="section">
+      <div class="wrap">
+        <div class="cta-box">
+          <div>
+            <div class="kicker" style="margin-bottom:8px;">
+              <span class="dot" aria-hidden="true"></span>
+              <span>OPT-IN ONLY · AUDITABLE PAYLOAD</span>
+            </div>
+            <h3>Add Your Anonymized Tokens</h3>
+            <p>
+              Local model analytics is on by default in <code>cbash</code> and never leaves your machine unless you opt in during install or run <code>cbash analytics --opt-in</code>. Zero prompts, zero file paths, zero emails, zero tokens or API keys — only model names and integer token counts.
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+              <a class="btn btn-primary" href="./data.json" target="_blank" rel="noopener noreferrer">Inspect data.json</a>
+              <a class="btn" href="../#sdk" style="background:#111;color:#f5f5f5;border-color:#333;">Developer SDK</a>
+            </div>
+          </div>
+
+          <div class="cmd-card">
+            <div class="cmd-head">
+              <span>Inspect &amp; Opt In</span>
+              <button class="copy-btn" type="button" id="copyContribBtn">Copy</button>
+            </div>
+            <div class="cmd-body">
+              <pre id="contribPre">cbash analytics
+cbash analytics --json
+cbash analytics --opt-in</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <div><strong>cbash.ai/tokenmaxxing</strong> · (c) 2026, written by Ric Fulop, MIT Center for Bits and Atoms · MIT License.</div>
+      <div class="footer-links">
+        <a href="../">Home</a>
+        <a href="../#sdk">Developer SDK</a>
+        <a href="./data.json">data.json</a>
+        <a href="https://github.com/ricfulop/cbash" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const SEED_DATA = {
+        schema_version: "tokenmaxxing/v1",
+        totals: {
+          models: 10, harnesses: 3, sessions: 937, turns: 394016,
+          input_tokens: 115435132, output_tokens: 384969589,
+          cache_read_tokens: 104902718412, cache_write_tokens: 3094429608,
+          total_tokens: 108497552741, cache_hit_pct: 97.0
+        },
+        models: [
+          { harness: "claude-code", model: "claude-opus-5-5", provider: "Anthropic", sessions: 802, turns: 360793, input_tokens: 1697084, output_tokens: 351499117, cache_read_tokens: 100104217246, cache_write_tokens: 2861014214, total_tokens: 103318427661, cache_hit_pct: 97.2, avg_output_per_turn: 974 },
+          { harness: "claude-code", model: "claude-fable-5-1", provider: "Anthropic", sessions: 71, turns: 30558, input_tokens: 406829, output_tokens: 31505116, cache_read_tokens: 3019368717, cache_write_tokens: 179758951, total_tokens: 3231039613, cache_hit_pct: 94.4, avg_output_per_turn: 1031 },
+          { harness: "claude-code", model: "claude-sonnet-5-5", provider: "Anthropic", sessions: 3, turns: 804, input_tokens: 11916, output_tokens: 781759, cache_read_tokens: 1610292089, cache_write_tokens: 45417960, total_tokens: 1656503724, cache_hit_pct: 97.3, avg_output_per_turn: 972 },
+          { harness: "codex", model: "gpt-6.2-sol", provider: "OpenAI", sessions: 41, turns: 897, input_tokens: 74793830, output_tokens: 314490, cache_read_tokens: 70832512, cache_write_tokens: 0, total_tokens: 145940832, cache_hit_pct: 48.6, avg_output_per_turn: 351 },
+          { harness: "codex", model: "gpt-6-astra", provider: "OpenAI", sessions: 1, turns: 289, input_tokens: 37741457, output_tokens: 35371, cache_read_tokens: 36601728, cache_write_tokens: 0, total_tokens: 74378556, cache_hit_pct: 49.2, avg_output_per_turn: 122 },
+          { harness: "claude-code", model: "claude-fable-5-2", provider: "Anthropic", sessions: 4, turns: 416, input_tokens: 856, output_tokens: 416400, cache_read_tokens: 52476745, cache_write_tokens: 4517035, total_tokens: 57411036, cache_hit_pct: 92.1, avg_output_per_turn: 1001 },
+          { harness: "claude-code", model: "claude-haiku-5-5", provider: "Anthropic", sessions: 8, turns: 244, input_tokens: 430, output_tokens: 411504, cache_read_tokens: 8356439, cache_write_tokens: 3721448, total_tokens: 12489821, cache_hit_pct: 69.2, avg_output_per_turn: 1686 },
+          { harness: "codex", model: "codex-auto-review", provider: "OpenAI", sessions: 4, turns: 12, input_tokens: 657681, output_tokens: 2871, cache_read_tokens: 540800, cache_write_tokens: 0, total_tokens: 1201352, cache_hit_pct: 45.1, avg_output_per_turn: 239 },
+          { harness: "opencode", model: "google/gemini-3.1-pro-preview", provider: "Google", sessions: 2, turns: 2, input_tokens: 124532, output_tokens: 1866, cache_read_tokens: 32136, cache_write_tokens: 0, total_tokens: 158534, cache_hit_pct: 20.5, avg_output_per_turn: 933 },
+          { harness: "opencode", model: "muse-spark-1.3-contributor-free", provider: "OpenCode", sessions: 1, turns: 1, input_tokens: 517, output_tokens: 1095, cache_read_tokens: 0, cache_write_tokens: 0, total_tokens: 1612, cache_hit_pct: 0.0, avg_output_per_turn: 1095 }
+        ]
+      };
+
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("themeToggle");
+      function syncTheme() {
+        const dark = root.getAttribute("data-theme") === "dark";
+        themeBtn.textContent = dark ? "White" : "Black";
+      }
+      try {
+        const stored = localStorage.getItem("cbash_theme");
+        if (stored === "light" || stored === "dark") root.setAttribute("data-theme", stored);
+      } catch (_) {}
+      syncTheme();
+      themeBtn.addEventListener("click", function () {
+        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        try { localStorage.setItem("cbash_theme", next); } catch (_) {}
+        syncTheme();
+        renderPareto();
+      });
+
+      function fmtTok(n) {
+        if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+        if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+        if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+        return String(n);
+      }
+
+      let activeData = SEED_DATA;
+      let activeFilter = "all";
+      let activeSort = "total_tokens";
+      let xMode = "total";
+
+      function renderKpis() {
+        const t = activeData.totals;
+        document.getElementById("kpiTotal").textContent = fmtTok(t.total_tokens);
+        document.getElementById("kpiCacheRead").textContent = fmtTok(t.cache_read_tokens) + " cache read";
+        document.getElementById("kpiOutput").textContent = fmtTok(t.output_tokens);
+        document.getElementById("kpiTurns").textContent = t.turns.toLocaleString() + " agent turns";
+        document.getElementById("kpiCachePct").textContent = Number(t.cache_hit_pct).toFixed(1) + "%";
+        document.getElementById("kpiModels").textContent = t.models + " / " + t.harnesses;
+        document.getElementById("kpiSessions").textContent = t.sessions.toLocaleString() + " real sessions logged";
+      }
+
+      function renderHarnesses() {
+        const byH = {};
+        activeData.models.forEach(function (m) {
+          if (!byH[m.harness]) byH[m.harness] = { harness: m.harness, total: 0, output: 0, sessions: 0, inAll: 0, cacheRd: 0, models: 0 };
+          const h = byH[m.harness];
+          h.total += m.total_tokens;
+          h.output += m.output_tokens;
+          h.sessions += m.sessions;
+          h.inAll += m.input_tokens + m.cache_read_tokens + m.cache_write_tokens;
+          h.cacheRd += m.cache_read_tokens;
+          h.models += 1;
+        });
+        const list = Object.values(byH).sort(function (a, b) { return b.total - a.total; });
+        const maxSess = Math.max.apply(null, list.map(function (h) { return h.sessions; })) || 1;
+        const el = document.getElementById("harnessBars");
+        el.innerHTML = list.map(function (h) {
+          const cachePct = h.inAll ? ((100 * h.cacheRd) / h.inAll).toFixed(1) : "0.0";
+          const barW = Math.max(4, Math.round((100 * h.sessions) / maxSess));
+          const cls = h.harness === "claude-code" ? "" : "amber";
+          return (
+            '<div class="harness-card">' +
+              '<div class="harness-top">' +
+                '<strong>' + h.harness + '</strong>' +
+                '<span style="color:' + (cls ? 'var(--amber)' : 'var(--green)') + ';">' + fmtTok(h.total) + ' tokens</span>' +
+              '</div>' +
+              '<div class="bar-track"><div class="bar-fill ' + cls + '" style="width:' + barW + '%;"></div></div>' +
+              '<div class="harness-meta">' +
+                '<span>' + h.sessions + ' sessions · ' + h.models + ' models</span>' +
+                '<span>Cache hit: ' + cachePct + '% · Out: ' + fmtTok(h.output) + '</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function renderPareto() {
+        const svg = document.getElementById("paretoSvg");
+        const cs = getComputedStyle(document.documentElement);
+        const cGreen = cs.getPropertyValue("--green").trim() || "#00e676";
+        const cAmber = cs.getPropertyValue("--amber").trim() || "#ffb000";
+        const cLine = cs.getPropertyValue("--hairline-strong").trim() || "#2e2e2e";
+        const cInk = cs.getPropertyValue("--ink").trim() || "#f5f5f5";
+        const cMuted = cs.getPropertyValue("--ink-muted").trim() || "#a3a3a3";
+
+        const W = 680, H = 340, padL = 56, padR = 26, padT = 22, padB = 46;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const models = activeData.models;
+        const xs = models.map(function (m) {
+          return xMode === "total" ? Math.log10(Math.max(100, m.total_tokens)) : m.avg_output_per_turn;
+        });
+        const minX = xMode === "total" ? 3 : 0;
+        const maxX = xMode === "total" ? Math.max(11.4, Math.ceil(Math.max.apply(null, xs))) : Math.max(1800, Math.max.apply(null, xs) * 1.1);
+        const maxOutLog = Math.log10(Math.max.apply(null, models.map(function (m) { return Math.max(10, m.output_tokens); })));
+
+        function px(val) { return padL + ((val - minX) / (maxX - minX)) * plotW; }
+        function py(pct) { return padT + (1 - pct / 100) * plotH; }
+
+        const pts = models.map(function (m, i) {
+          const xVal = xs[i];
+          const r = 5 + Math.max(0, (Math.log10(Math.max(10, m.output_tokens)) / maxOutLog)) * 13;
+          return { m: m, xVal: xVal, x: px(xVal), y: py(m.cache_hit_pct), r: r };
+        });
+
+        // Compute non-dominated Pareto frontier (maximizing both xVal and cache_hit_pct)
+        const frontier = pts.filter(function (p) {
+          return !pts.some(function (q) {
+            return q !== p && q.xVal >= p.xVal && q.m.cache_hit_pct >= p.m.cache_hit_pct && (q.xVal > p.xVal || q.m.cache_hit_pct > p.m.cache_hit_pct);
+          });
+        }).sort(function (a, b) { return a.x - b.x; });
+
+        let out = "";
+        [0, 25, 50, 75, 100].forEach(function (pct) {
+          const y = py(pct);
+          out += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="' + cLine + '" stroke-width="1" />';
+          out += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end" fill="' + cMuted + '" font-family="monospace" font-size="10.5">' + pct + '%</text>';
+        });
+
+        const xTicks = xMode === "total" ? [3, 5, 7, 9, 11] : [0, 400, 800, 1200, 1600];
+        xTicks.forEach(function (tick) {
+          const x = px(tick);
+          if (x < padL || x > W - padR) return;
+          out += '<line x1="' + x + '" y1="' + padT + '" x2="' + x + '" y2="' + (H - padB) + '" stroke="' + cLine + '" stroke-width="1" stroke-dasharray="2 3" />';
+          const label = xMode === "total" ? (tick === 3 ? "1K" : tick === 5 ? "100K" : tick === 7 ? "10M" : tick === 9 ? "1B" : "100B") : String(tick);
+          out += '<text x="' + x + '" y="' + (H - padB + 16) + '" text-anchor="middle" fill="' + cMuted + '" font-family="monospace" font-size="10.5">' + label + '</text>';
+        });
+
+        out += '<text x="' + (padL + plotW / 2) + '" y="' + (H - 8) + '" text-anchor="middle" fill="' + cMuted + '" font-family="monospace" font-size="11">' +
+          (xMode === "total" ? "TOTAL TOKENS (LOG SCALE)" : "AVERAGE OUTPUT TOKENS PER TURN") + '</text>';
+        out += '<text x="14" y="' + (padT + plotH / 2) + '" text-anchor="middle" fill="' + cMuted + '" font-family="monospace" font-size="11" transform="rotate(-90 14 ' + (padT + plotH / 2) + ')">CACHE HIT %</text>';
+
+        if (frontier.length >= 2) {
+          const d = frontier.map(function (p, i) { return (i === 0 ? "M" : "L") + p.x.toFixed(1) + " " + p.y.toFixed(1); }).join(" ");
+          out += '<path d="' + d + '" fill="none" stroke="' + cGreen + '" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.85" />';
+        }
+
+        pts.forEach(function (p, idx) {
+          const isAnthropic = p.m.provider === "Anthropic";
+          const fill = isAnthropic ? cGreen : cAmber;
+          const shortName = p.m.model.replace("google/", "").replace("-contributor-free", "");
+          out += '<g>';
+          out += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r.toFixed(1) + '" fill="' + fill + '" fill-opacity="0.22" stroke="' + fill + '" stroke-width="1.75">' +
+            '<title>' + p.m.model + ' (' + p.m.harness + ')\nTotal: ' + fmtTok(p.m.total_tokens) + '\nOutput: ' + fmtTok(p.m.output_tokens) + '\nCache Hit: ' + p.m.cache_hit_pct + '%</title></circle>';
+          const labelPlacements = {
+            "claude-opus-5-5": { dx: -(p.r + 6), dy: -10, anchor: "end" },
+            "claude-fable-5-1": { dx: p.r + 6, dy: 16, anchor: "start" },
+            "claude-sonnet-5-5": { dx: -(p.r + 6), dy: 4, anchor: "end" },
+            "gpt-6.2-sol": { dx: p.r + 6, dy: 4, anchor: "start" },
+            "gpt-6-astra": { dx: -(p.r + 6), dy: 4, anchor: "end" },
+            "claude-haiku-5-5": { dx: p.r + 6, dy: 4, anchor: "start" }
+          };
+          const lp = labelPlacements[p.m.model];
+          if (lp) {
+            out += '<text x="' + (p.x + lp.dx).toFixed(1) + '" y="' + (p.y + lp.dy).toFixed(1) + '" text-anchor="' + lp.anchor + '" fill="' + cInk + '" font-family="monospace" font-size="10.5">' + shortName + '</text>';
+          }
+          out += '</g>';
+        });
+
+        svg.innerHTML = out;
+      }
+
+      function renderTable() {
+        const filtered = activeData.models.filter(function (m) {
+          return activeFilter === "all" || m.harness === activeFilter;
+        }).slice().sort(function (a, b) {
+          return (b[activeSort] || 0) - (a[activeSort] || 0);
+        });
+
+        const tbody = document.getElementById("rankingBody");
+        tbody.innerHTML = filtered.map(function (m, idx) {
+          const badgeCls = m.harness === "claude-code" ? "g" : "a";
+          return (
+            '<tr>' +
+              '<td class="rank-num">' + String(idx + 1).padStart(2, "0") + '</td>' +
+              '<td class="model-name">' + m.model + '</td>' +
+              '<td>' + m.provider + '</td>' +
+              '<td><span class="badge ' + badgeCls + '">' + m.harness + '</span></td>' +
+              '<td class="num">' + m.sessions.toLocaleString() + '</td>' +
+              '<td class="num">' + m.turns.toLocaleString() + '</td>' +
+              '<td class="num">' + fmtTok(m.cache_read_tokens) + '</td>' +
+              '<td class="num" style="color:' + (m.cache_hit_pct >= 80 ? 'var(--green)' : 'var(--amber)') + ';">' + Number(m.cache_hit_pct).toFixed(1) + '%</td>' +
+              '<td class="num" style="color:var(--green);">' + fmtTok(m.output_tokens) + '</td>' +
+              '<td class="num">' + m.avg_output_per_turn.toLocaleString() + '</td>' +
+              '<td class="num"><strong>' + fmtTok(m.total_tokens) + '</strong></td>' +
+            '</tr>'
+          );
+        }).join("");
+      }
+
+      document.querySelectorAll("[data-xmode]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          xMode = btn.getAttribute("data-xmode");
+          document.querySelectorAll("[data-xmode]").forEach(function (b) { b.classList.toggle("active", b === btn); });
+          renderPareto();
+        });
+      });
+
+      document.querySelectorAll("[data-filter]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeFilter = btn.getAttribute("data-filter");
+          document.querySelectorAll("[data-filter]").forEach(function (b) { b.classList.toggle("active", b === btn); });
+          renderTable();
+        });
+      });
+
+      document.querySelectorAll("[data-sort]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeSort = btn.getAttribute("data-sort");
+          document.querySelectorAll("[data-sort]").forEach(function (b) { b.classList.toggle("active-a", b === btn); });
+          renderTable();
+        });
+      });
+
+      const copyBtn = document.getElementById("copyContribBtn");
+      copyBtn.addEventListener("click", function () {
+        const txt = document.getElementById("contribPre").textContent.trim();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).catch(function () {});
+        }
+        copyBtn.textContent = "Copied";
+        copyBtn.classList.add("copied");
+        setTimeout(function () { copyBtn.textContent = "Copy"; copyBtn.classList.remove("copied"); }, 1400);
+      });
+
+      function renderAll() {
+        renderKpis();
+        renderHarnesses();
+        renderPareto();
+        renderTable();
+      }
+      renderAll();
+
+      if (typeof fetch === "function") {
+        fetch("./data.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+          if (d && Array.isArray(d.models) && d.models.length > 0) {
+            activeData = d;
+            renderAll();
+          }
+        }).catch(function () {});
+      }
+    })();
+  </script>
+</body>
+</html>

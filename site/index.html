@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>cbash | Super fast Rust POSIX hub for every AI CLI, free model, and compute cluster</title>
   <meta name="description" content="Tired of playing flag roulette across every AI CLI and 4 logins? You are not alone. cbash is a 100% open source (MIT), super fast Rust binary putting one POSIX CLI contract in front of 11 AI backends, 4 built-in free open models, 9 compute backends, and an Argon2id local vault." />
+  <meta name="author" content="Ric Fulop, MIT Center for Bits and Atoms" />
   <link rel="canonical" href="https://cbash.ai" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://cbash.ai" />
@@ -1767,9 +1768,10 @@
       <nav class="nav-links" aria-label="Primary sections">
         <a href="#install">Install</a>
         <a href="#collapser">Collapser</a>
-        <a href="#fatigue">Diagnose</a>
         <a href="#matrix">Matrix</a>
         <a href="#security">Contract</a>
+        <a href="#sdk">SDK</a>
+        <a href="tokenmaxxing/">Tokenmaxxing</a>
         <a href="#open-source">Open Source</a>
       </nav>
 
@@ -1822,9 +1824,9 @@
 
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;">
             <a class="btn btn-primary" href="#get-started">All Install Commands</a>
-            <a class="btn" href="#collapser">Try Live Collapser</a>
-            <a class="btn" href="#fatigue">Take Sanity Test</a>
-            <a class="btn" href="https://github.com/ricfulop/cbash/blob/main/spec/CBASH-1.md" target="_blank" rel="noopener noreferrer">CBASH-1 Spec</a>
+            <a class="btn" href="tokenmaxxing/">Tokenmaxxing Leaderboard</a>
+            <a class="btn" href="#sdk">Developer SDK</a>
+            <a class="btn" href="#collapser">Live Collapser</a>
           </div>
         </div>
 
@@ -2408,10 +2410,105 @@ fi</div>
       </div>
     </section>
 
+    <section id="sdk" class="section">
+      <div class="wrap">
+        <div class="section-header">
+          <div class="section-idx">05 / SDK</div>
+          <div>
+            <h2>Connect Your Agentic App to User Subscriptions</h2>
+            <p class="section-desc">
+              Stop asking users to paste API keys into your IDE extension, agent harness, or desktop app. Shell out to <code>cbash sdk discover --json</code> to detect every Claude, Codex, Gemini, Grok, GPU, and free endpoint already authenticated on their machine — with zero secrets exposed.
+            </p>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <article class="spec-card">
+            <div class="card-kicker" style="color:var(--brand-blue);">ZERO-DEPENDENCY APP INTEGRATION</div>
+            <h3>5 Lines to Discover &amp; Run Any Subscription</h3>
+            <p>
+              <code>cbash sdk discover --json</code> returns a stable <code>cbash-sdk/v1</code> manifest containing masked account hints, capabilities, and ready-to-spawn <code>invoke.argv</code> arrays. Your app never touches vendor credentials or logs the user out.
+            </p>
+
+            <div class="install-card" style="margin-top:14px;">
+              <div class="install-head">
+                <div class="install-tabs" role="tablist" aria-label="SDK language">
+                  <button class="install-tab active" type="button" role="tab" aria-selected="true" data-sdk-lang="ts">TypeScript</button>
+                  <button class="install-tab" type="button" role="tab" aria-selected="false" data-sdk-lang="python">Python</button>
+                  <button class="install-tab" type="button" role="tab" aria-selected="false" data-sdk-lang="rust">Rust</button>
+                  <button class="install-tab" type="button" role="tab" aria-selected="false" data-sdk-lang="go">Go</button>
+                  <button class="install-tab" type="button" role="tab" aria-selected="false" data-sdk-lang="mcp">MCP / Agent</button>
+                </div>
+                <button class="copy-btn" type="button" data-copy-target="sdkCode">Copy</button>
+              </div>
+              <div class="install-body">
+                <pre id="sdkCode">import { execFileSync, spawn } from "node:child_process";
+
+const { subscriptions } = JSON.parse(
+  execFileSync("cbash", ["sdk", "discover", "--json"], { encoding: "utf8" })
+);
+
+// Spawn any user subscription with streaming NDJSON + read-only guard
+const [bin, ...args] = subscriptions[0].invoke.argv;
+const child = spawn(bin, [...args, "--permission", "readonly", "Review diff"]);</pre>
+              </div>
+              <div class="install-foot">
+                <span class="install-ok">Zero API keys stored in your app</span>
+                <span>CLI: <code>cbash sdk snippet ts|python|rust|go|mcp</code></span>
+              </div>
+            </div>
+
+            <div class="oss-actions" style="margin-top:16px;">
+              <a class="btn btn-primary" href="https://github.com/ricfulop/cbash/blob/main/docs/sdk.md" target="_blank" rel="noopener noreferrer">Read Full SDK Docs</a>
+              <a class="btn" href="tokenmaxxing/">Tokenmaxxing Leaderboard</a>
+            </div>
+          </article>
+
+          <article class="spec-card">
+            <div class="card-kicker" style="color:var(--brand-red);">CBASH-SDK/V1 DISCOVERY PAYLOAD</div>
+            <h3>One Machine Contract for Every Agent Tool</h3>
+            <p>
+              Emails are masked by default (<code>r***@gmail.com</code>), raw tokens and vendor credential files are never returned, and exit code <code>12</code> lets your agent fail over to the next subscription automatically.
+            </p>
+
+            <div class="install-card" style="margin-top:14px;">
+              <div class="install-head">
+                <span>$ cbash sdk discover --json</span>
+                <button class="copy-btn" type="button" data-copy-target="sdkSchema">Copy</button>
+              </div>
+              <div class="install-body">
+                <pre id="sdkSchema">{
+  "sdk_version": "cbash-sdk/v1",
+  "subscriptions": [
+    {
+      "id": "claude",
+      "provider": "claude",
+      "tier": "personal",
+      "plan": "max",
+      "signed_in": true,
+      "account_hint": "r***@gmail.com",
+      "invoke": {
+        "argv": ["cbash", "run", "-P", "claude", "-f", "ndjson"],
+        "chat_argv": ["cbash", "chat", "-P", "claude"]
+      }
+    }
+  ],
+  "compute_services": [
+    { "service": "modal", "category": "compute", "detail": "active" },
+    { "service": "prime-intellect", "category": "compute" }
+  ]
+}</pre>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <section id="open-source" class="section">
       <div class="wrap">
         <div class="section-header">
-          <div class="section-idx">05 / OPEN SOURCE</div>
+          <div class="section-idx">06 / OPEN SOURCE</div>
           <div>
             <h2>100% Open Source Under MIT</h2>
             <p class="section-desc">
@@ -2539,14 +2636,15 @@ cbash conformance cbash</pre>
         <svg viewBox="0 0 1303 349" width="76" height="20" role="img" aria-label="CBASH logo" style="color:var(--ink);">
           <path fill="currentColor" fill-rule="evenodd" d="M51 0 L0 52 L0 296 L52 348 L177 348 L227 297 L227 245 L177 245 L176 273 L153 297 L76 296 L51 270 L51 78 L77 52 L153 52 L176 76 L176 104 L227 104 L227 51 L177 0 Z M263 0 L263 348 L444 348 L495 296 L495 205 L466 176 L495 146 L495 50 L446 0 Z M313 53 L418 52 L443 77 L443 120 L419 145 L314 145 Z M313 200 L418 199 L443 224 L443 271 L419 296 L314 296 Z M625 0 L625 23 L535 114 L535 348 L585 348 L586 247 L714 247 L714 347 L764 348 L765 113 L675 23 L675 0 Z M585 136 L650 70 L715 136 L715 195 L586 196 Z M854 0 L802 53 L802 144 L854 197 L953 197 L977 221 L977 272 L953 297 L878 297 L854 273 L853 245 L803 245 L803 296 L854 348 L976 348 L1027 296 L1027 197 L976 145 L878 145 L854 121 L854 76 L877 52 L953 52 L977 76 L977 104 L1027 104 L1027 52 L976 0 Z M1063 0 L1063 348 L1113 347 L1114 197 L1252 197 L1253 348 L1302 348 L1302 0 L1253 0 L1252 146 L1114 145 L1113 1 Z" />
         </svg>
-        <span><strong>cbash.ai</strong>. 100% open source MIT licensed POSIX CLI hub written in Rust.</span>
+        <span><strong>cbash.ai</strong> · (c) 2026, written by Ric Fulop, MIT Center for Bits and Atoms · MIT License.</span>
       </div>
       <div class="footer-links">
         <a href="https://github.com/ricfulop/cbash" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="#sdk">Developer SDK</a>
+        <a href="tokenmaxxing/">Tokenmaxxing</a>
         <a href="https://github.com/ricfulop/cbash/blob/main/spec/CBASH-1.md" target="_blank" rel="noopener noreferrer">CBASH-1</a>
-        <a href="https://github.com/ricfulop/cbash/blob/main/docs/compute-and-free-inference.md" target="_blank" rel="noopener noreferrer">Compute &amp; Free Models</a>
         <a href="https://github.com/ricfulop/cbash/blob/main/docs/vault-security.md" target="_blank" rel="noopener noreferrer">Vault</a>
-        <a href="fonts/CBASH-Terminal-Regular.ttf" download>CBASH Terminal Font</a>
+        <a href="fonts/CBASH-Terminal-Regular.ttf" download>Font</a>
       </div>
     </div>
   </footer>
@@ -2678,6 +2776,29 @@ cbash conformance cbash</pre>
       if (typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent || '')) {
         selectInstallOs('windows');
       }
+
+      /* Developer SDK Language Tabs */
+      const SDK_SNIPPETS = {
+        ts: 'import { execFileSync, spawn } from "node:child_process";\n\nconst { subscriptions } = JSON.parse(\n  execFileSync("cbash", ["sdk", "discover", "--json"], { encoding: "utf8" })\n);\n\n// Spawn any user subscription with streaming NDJSON + read-only guard\nconst [bin, ...args] = subscriptions[0].invoke.argv;\nconst child = spawn(bin, [...args, "--permission", "readonly", "Review diff"]);',
+        python: 'import json, subprocess\n\nsubs = json.loads(\n    subprocess.check_output(["cbash", "sdk", "discover", "--json"], text=True)\n)["subscriptions"]\n\nfor sub in subs:\n    res = subprocess.run([*sub["invoke"]["argv"], "Review diff"], capture_output=True, text=True)\n    if res.returncode == 0:\n        print(res.stdout); break\n    if res.returncode == 12:  # rate limited -> fail over to next account\n        continue',
+        rust: 'use std::process::Command;\n\nlet out = Command::new("cbash")\n    .args(["sdk", "discover", "--json"])\n    .output()?;\nlet doc: serde_json::Value = serde_json::from_slice(&out.stdout)?;\nlet argv = &doc["subscriptions"][0]["invoke"]["argv"];',
+        go: 'out, err := exec.Command("cbash", "sdk", "discover", "--json").Output()\nif err != nil { return err }\nvar doc struct {\n    Subscriptions []struct {\n        ID     string `json:"id"`\n        Invoke struct { Argv []string `json:"argv"` } `json:"invoke"`\n    } `json:"subscriptions"`\n}\n_ = json.Unmarshal(out, &doc)',
+        mcp: '# 1. Discover every ready AI & GPU subscription on the user machine:\ncbash sdk discover --json\n\n# 2. Invoke with uniform NDJSON events + read-only sandbox:\ncbash run -P <subscription.id> --permission readonly -f ndjson "Summarize diff"\n\n# 3. Fail over automatically on POSIX exit codes:\n#    11 = auth expired   12 = rate limited   13 = unsupported'
+      };
+
+      const sdkTabs = document.querySelectorAll('[data-sdk-lang]');
+      const sdkCodeEl = document.getElementById('sdkCode');
+      sdkTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const lang = tab.getAttribute('data-sdk-lang');
+          if (sdkCodeEl && SDK_SNIPPETS[lang]) sdkCodeEl.textContent = SDK_SNIPPETS[lang];
+          sdkTabs.forEach(function (t) {
+            const active = t === tab;
+            t.classList.toggle('active', active);
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+        });
+      });
 
       /* Live Command Collapser + Flag Roulette */
       const PROVIDER_KEYS = ['claude', 'codex', 'gemini', 'opencode', 'huggingface', 'slurm', 'modal'];

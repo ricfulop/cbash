@@ -17,7 +17,11 @@
   &middot;
   <a href="docs/orchestrator-integration.md">Orchestrator Integration</a>
   &middot;
-  <a href="docs/slopalitics-telemetry.md">Slopalitics Telemetry</a>
+  <a href="docs/sdk.md">Developer SDK</a>
+  &middot;
+  <a href="https://cbash.ai/tokenmaxxing/">Tokenmaxxing Leaderboard</a>
+  &middot;
+  <a href="docs/slopalitics-telemetry.md">Analytics &amp; Telemetry</a>
 </p>
 
 ---
@@ -158,12 +162,25 @@ Orchestrators branch on stable POSIX exit codes instead of scraping vendor stder
 | `17` | `NETWORK_ERROR` | Transport or upstream error |
 | `130` | `INTERRUPTED` | Cancelled by `SIGINT` |
 
-## Opt-in anonymized stats (slopalitics)
+## Developer SDK (`cbash-sdk/v1`)
 
-Remote telemetry is **off by default**. Local counters run offline via `cbash stats`. Audit the exact `cbash/telemetry/v1` payload before opting in:
+Embed `cbash` in IDE extensions, agent orchestrators, MCP servers, or CLI apps to discover every signed-in AI subscription and compute cluster on the user's machine with zero API keys stored in your app:
 
 ```sh
-cbash stats --inspect-payload
+cbash sdk discover --json
+cbash sdk snippet ts      # ts, python, rust, go, mcp
+```
+
+See [`docs/sdk.md`](docs/sdk.md) for the schema, security guarantees, and language snippets.
+
+## Model Analytics & Tokenmaxxing Leaderboard
+
+Local model analytics (`cbash analytics` / `cbash tokenmaxxing`) is **on by default** and stays 100% local unless you explicitly opt in during install or via `cbash analytics --opt-in` to contribute anonymized model & token counts (zero prompts, paths, or emails) to **[https://cbash.ai/tokenmaxxing/](https://cbash.ai/tokenmaxxing/)**.
+
+```sh
+cbash analytics                 # inspect local model usage across Claude, Codex, and cbash
+cbash analytics --json          # audit exact anonymized tokenmaxxing/v1 payload
+cbash analytics --opt-in        # opt in to the Tokenmaxxing Leaderboard (--opt-out anytime)
 ```
 
 See [`docs/slopalitics-telemetry.md`](docs/slopalitics-telemetry.md) for the privacy contract and collector schema.
@@ -175,6 +192,6 @@ cbash conformance cbash
 cbash conformance ./my-custom-ai-cli --json
 ```
 
-## License
+## License & Attribution
 
-MIT. See [`LICENSE`](LICENSE).
+MIT License — (c) 2026, written by Ric Fulop, MIT Center for Bits and Atoms. See [`LICENSE`](LICENSE).

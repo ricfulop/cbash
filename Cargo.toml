@@ -1,8 +1,9 @@
 [package]
 name = "cbash"
-version = "0.3.8"
+version = "0.4.0"
 edition = "2021"
 rust-version = "1.78"
+authors = ["Ric Fulop, MIT Center for Bits and Atoms"]
 description = "cbash — POSIX-style CLI spec, multi-account AI & compute hub, free inference catalog, encrypted vault, and conformance suite"
 license = "MIT"
 repository = "https://github.com/ricfulop/cbash"

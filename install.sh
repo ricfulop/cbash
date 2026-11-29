@@ -7,6 +7,7 @@ INSTALL_DIR="${CBASH_INSTALL_DIR:-$HOME/.local/bin}"
 VERSION="${CBASH_VERSION:-latest}"
 FROM_SOURCE=0
 DRY_RUN=0
+NO_SETUP="${CBASH_NO_SETUP:-0}"
 
 use_color() {
   [ -z "${NO_COLOR:-}" ] && [ -t 1 ]
@@ -32,6 +33,7 @@ Options:
   --version <tag>   Install a specific release tag (default: latest)
   --dir <path>      Install directory (default: ~/.local/bin or \$CBASH_INSTALL_DIR)
   --from-source     Build from source via cargo instead of downloading a release archive
+  --no-setup        Skip post-install read-only account scan and leaderboard opt-in prompt
   --dry-run         Print resolved target and URLs without downloading or modifying files
   -h, --help        Show this help message
 EOF
@@ -49,6 +51,10 @@ while [ "$#" -gt 0 ]; do
       ;;
     --from-source)
       FROM_SOURCE=1
+      shift
+      ;;
+    --no-setup)
+      NO_SETUP=1
       shift
       ;;
     --dry-run)
@@ -192,17 +198,27 @@ if ! curl -fsSL "$ARCHIVE_URL" -o "${TMP_DIR}/${ARCHIVE}"; then
   exit 0
 fi
 
-if curl -fsSL "$CHECKSUMS_URL" -o "${TMP_DIR}/checksums.txt" 2>/dev/null; then
-  EXPECTED="$(awk -v file="$ARCHIVE" '$2 == file || $2 == "*" file { print $1; exit }' "${TMP_DIR}/checksums.txt")"
-  if [ -n "$EXPECTED" ]; then
-    ACTUAL="$(sha256_file "${TMP_DIR}/${ARCHIVE}")"
-    if [ "$ACTUAL" != "$EXPECTED" ]; then
-      printf 'Error: SHA-256 checksum mismatch for %s\nexpected: %s\nactual:   %s\n' "$ARCHIVE" "$EXPECTED" "$ACTUAL" >&2
-      exit 1
-    fi
-    printf 'SHA-256 verified (%s).\n' "$ACTUAL"
-  fi
+if ! curl -fsSL "$CHECKSUMS_URL" -o "${TMP_DIR}/checksums.txt"; then
+  printf 'Error: failed to download %s; refusing unverified install.\n' "$CHECKSUMS_URL" >&2
+  exit 1
 fi
+
+EXPECTED="$(awk -v file="$ARCHIVE" '$2 == file || $2 == "*" file { print $1; exit }' "${TMP_DIR}/checksums.txt")"
+if [ -z "$EXPECTED" ]; then
+  printf 'Error: %s has no SHA-256 entry for %s; refusing unverified install.\n' "$CHECKSUMS_URL" "$ARCHIVE" >&2
+  exit 1
+fi
+
+if ! ACTUAL="$(sha256_file "${TMP_DIR}/${ARCHIVE}")"; then
+  printf 'Error: sha256sum, shasum, or openssl is required to verify download integrity.\n' >&2
+  exit 1
+fi
+
+if [ "$ACTUAL" != "$EXPECTED" ]; then
+  printf 'Error: SHA-256 checksum mismatch for %s\nexpected: %s\nactual:   %s\n' "$ARCHIVE" "$EXPECTED" "$ACTUAL" >&2
+  exit 1
+fi
+printf 'SHA-256 verified (%s).\n' "$ACTUAL"
 
 tar -xzf "${TMP_DIR}/${ARCHIVE}" -C "$TMP_DIR"
 mkdir -p "$INSTALL_DIR"
@@ -225,4 +241,26 @@ case ":${PATH}:" in
     ;;
 esac
 
-printf 'Next step: run `%s setup` to detect your AI CLIs, wire free endpoints, and print your rig card.\n' "$BIN_NAME"
+if [ "$NO_SETUP" != "1" ]; then
+  printf '\nScanning known local CLI folders (read-only, zero secrets copied)...\n'
+  "${INSTALL_DIR}/${BIN_NAME}" accounts || true
+
+  if [ -r /dev/tty ] && [ -w /dev/tty ]; then
+    printf '\nLocal model analytics is ON by default (stored only on this machine).\n' > /dev/tty
+    printf 'Contribute fully anonymized model/token counts (zero prompts, paths, or emails)\n' > /dev/tty
+    printf 'to the Tokenmaxxing Model Leaderboard (https://cbash.ai/tokenmaxxing/)? [y/N] ' > /dev/tty
+    if IFS= read -r REPLY < /dev/tty; then
+      case "$REPLY" in
+        y|Y|yes|YES)
+          "${INSTALL_DIR}/${BIN_NAME}" analytics --opt-in -q >/dev/null 2>&1 || true
+          printf 'Opted in to Tokenmaxxing Leaderboard (run `cbash analytics --opt-out` anytime).\n' > /dev/tty
+          ;;
+        *)
+          printf 'Keeping analytics local-only (run `cbash analytics --opt-in` anytime).\n' > /dev/tty
+          ;;
+      esac
+    fi
+  fi
+fi
+
+printf 'Next step: run `%s setup` to save discovered accounts into ~/.config/cbash/config.toml.\n' "$BIN_NAME"

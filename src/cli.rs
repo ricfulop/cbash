@@ -1,6 +1,9 @@
+use crate::analytics::{
+    collect_local_analytics, format_compact_tokens, AnalyticsReport, DEFAULT_LEADERBOARD_URL,
+};
 use crate::auth::{
-    login_all_providers, login_provider, logout_profile, LoginAllItemResult, LoginAllItemStatus,
-    LoginAllOptions, LoginAllReport, LoginOptions,
+    login_all_providers, login_provider, logout_profile, mask_email, LoginAllItemResult,
+    LoginAllItemStatus, LoginAllOptions, LoginAllReport, LoginOptions,
 };
 use crate::brand;
 use crate::compute::{
@@ -25,8 +28,9 @@ use crate::domain::{
 };
 use crate::path_index::PathIndex;
 use crate::providers::{
-    compile_chat_plan, compile_plan, free_catalog_capabilities, profile_available_with_index,
-    provider_capabilities_with_index, supports_directory_isolation, ChatRequest,
+    compile_chat_plan, compile_plan, descriptor, free_catalog_capabilities,
+    profile_available_with_index, provider_capabilities_with_index, supports_directory_isolation,
+    ChatRequest,
 };
 use crate::runner::{execute_and_emit, run_interactive_chat};
 use crate::telemetry::{build_record, record_run, remote_enabled, sample_payload, summarize_stats};
@@ -93,6 +97,11 @@ pub enum Command {
     Card(CardArgs),
     /// Show local usage counters or inspect opt-in anonymized telemetry payloads
     Stats(StatsArgs),
+    /// Show local model analytics and manage Tokenmaxxing Leaderboard opt-in
+    #[command(aliases = ["tokenmaxxing", "leaderboard"])]
+    Analytics(AnalyticsArgs),
+    /// Developer SDK contract and code snippets for agentic apps discovering user subscriptions
+    Sdk(SdkArgs),
     /// Run black-box CBASH-1 conformance checks against any target executable
     Conformance(ConformanceArgs),
     /// Check for or install a SHA-256 verified cbash release update
@@ -496,6 +505,54 @@ pub struct StatsArgs {
 }
 
 #[derive(Debug, Args)]
+pub struct AnalyticsArgs {
+    /// Opt in to contributing anonymized model/token counts to the Tokenmaxxing Leaderboard
+    #[arg(long = "opt-in", conflicts_with = "opt_out")]
+    pub opt_in: bool,
+    /// Opt out of contributing anonymized stats to the Tokenmaxxing Leaderboard
+    #[arg(long = "opt-out", conflicts_with = "opt_in")]
+    pub opt_out: bool,
+    /// Export the anonymized tokenmaxxing/v1 JSON snapshot to a file
+    #[arg(long)]
+    pub export: Option<PathBuf>,
+    /// Emit machine-readable tokenmaxxing/v1 JSON
+    #[arg(long)]
+    pub json: bool,
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct SdkArgs {
+    #[command(subcommand)]
+    pub action: SdkAction,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum SdkAction {
+    /// Emit cbash-sdk/v1 subscription discovery JSON for agentic apps (secrets never exposed)
+    Discover {
+        /// Skip live CLI auth probes and read saved config + local metadata only
+        #[arg(long)]
+        cached: bool,
+        /// Reveal full account emails instead of masked emails
+        #[arg(long = "show-identity")]
+        show_identity: bool,
+        /// Include unsigned profiles/folders alongside ready subscriptions
+        #[arg(long)]
+        all: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print a zero-dependency integration snippet for an app language or agent harness
+    Snippet {
+        /// Target language or runtime: ts, python, rust, go, mcp
+        #[arg(default_value = "ts")]
+        lang: String,
+    },
+}
+
+#[derive(Debug, Args)]
 pub struct ConformanceArgs {
     pub executable: PathBuf,
     #[arg(long)]
@@ -524,6 +581,8 @@ pub struct UpdateArgs {
     pub quiet: bool,
     #[arg(long, hide = true)]
     pub target_path: Option<PathBuf>,
+    #[arg(long = "allow-unsafe-update-url", hide = true)]
+    pub allow_unsafe_url: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -747,6 +806,8 @@ pub fn run_cli(cli: Cli) -> ExitCode {
         Command::Logout(args) => handle_logout(args, &config_path, &state_dir),
         Command::Card(args) => handle_card(args, &config_path, &state_dir),
         Command::Stats(args) => handle_stats(args, &config_path, &state_dir),
+        Command::Analytics(args) => handle_analytics(args, &config_path, &state_dir),
+        Command::Sdk(args) => handle_sdk(args, &config_path, &state_dir),
         Command::Conformance(args) => handle_conformance(args),
         Command::Update(args) => handle_update(args),
     }
@@ -3618,6 +3679,7 @@ fn handle_update(args: UpdateArgs) -> ExitCode {
         api_url: None,
         download_base: None,
         current_version_override: None,
+        allow_unsafe_url: args.allow_unsafe_url,
     };
 
     match run_update(&opts) {
@@ -3637,6 +3699,543 @@ fn handle_update(args: UpdateArgs) -> ExitCode {
         Err(err) => {
             eprintln!("{}: {err}", err.exit_code().name());
             err.exit_code()
+        }
+    }
+}
+
+fn render_analytics_report(report: &AnalyticsReport, use_color: bool, quiet: bool) -> String {
+    use std::fmt::Write as _;
+
+    let mut out = String::new();
+    let rule = brand::muted(&"─".repeat(78), use_color);
+    if !quiet {
+        let _ = writeln!(
+            out,
+            "{} analytics  {}",
+            brand::styled_name(use_color),
+            brand::amber("TOKENMAXXING LEADERBOARD", use_color)
+        );
+        let _ = writeln!(out, "{rule}");
+    }
+
+    if report.models.is_empty() {
+        let _ = writeln!(
+            out,
+            "{}",
+            brand::muted(
+                "No local model usage logs detected yet. Run prompts via cbash, Claude Code, or Codex.",
+                use_color
+            )
+        );
+    } else {
+        let model_w = report
+            .models
+            .iter()
+            .map(|r| r.model.len())
+            .max()
+            .unwrap_or(5)
+            .max(5);
+        let harness_w = report
+            .models
+            .iter()
+            .map(|r| r.harness.len())
+            .max()
+            .unwrap_or(7)
+            .max(7);
+
+        if !quiet {
+            let _ = writeln!(
+                out,
+                "  {:<model_w$}  {:<harness_w$}  {:>7}  {:>9}  {:>9}  {:>6}  {:>9}",
+                "MODEL", "HARNESS", "SESS", "CACHE RD", "OUTPUT", "CACHE%", "TOTAL"
+            );
+        }
+        for row in &report.models {
+            let _ = writeln!(
+                out,
+                "  {:<model_w$}  {}  {:>7}  {:>9}  {}  {}  {}",
+                row.model,
+                brand::muted(&format!("{:<harness_w$}", row.harness), use_color),
+                row.sessions,
+                format_compact_tokens(row.cache_read_tokens),
+                brand::green(
+                    &format!("{:>9}", format_compact_tokens(row.output_tokens)),
+                    use_color
+                ),
+                brand::amber(&format!("{:>5}%", row.cache_hit_pct), use_color),
+                format_compact_tokens(row.total_tokens),
+            );
+        }
+    }
+
+    if !quiet {
+        let _ = writeln!(out, "{rule}");
+        let _ = writeln!(
+            out,
+            "Totals: {} tokens across {} model(s), {} sessions, {} turns ({}% cache hit)",
+            brand::green(
+                &format_compact_tokens(report.totals.total_tokens),
+                use_color
+            ),
+            report.totals.models,
+            report.totals.sessions,
+            report.totals.turns,
+            report.totals.cache_hit_pct,
+        );
+        let opt_badge = if report.leaderboard_opt_in {
+            brand::green("opted-in (anonymized)", use_color)
+        } else {
+            brand::amber("local-only (opt-in available)", use_color)
+        };
+        let _ = writeln!(
+            out,
+            "Local analytics: {}   Tokenmaxxing leaderboard: {opt_badge}",
+            if report.local_analytics_enabled {
+                brand::green("enabled", use_color)
+            } else {
+                brand::muted("disabled", use_color)
+            }
+        );
+        let _ = writeln!(
+            out,
+            "Leaderboard: {}   Toggle: cbash analytics --opt-in | --opt-out",
+            brand::muted(&report.leaderboard_url, use_color)
+        );
+    }
+
+    out
+}
+
+fn handle_analytics(args: AnalyticsArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
+    let mut config = match Config::load(config_path) {
+        Ok(c) => c,
+        Err(err) => {
+            eprintln!("{err}");
+            return err.exit_code();
+        }
+    };
+
+    if args.opt_in || args.opt_out {
+        config.telemetry.local_log = true;
+        config.telemetry.leaderboard_opt_in = args.opt_in;
+        if config.telemetry.leaderboard_url.is_none() {
+            config.telemetry.leaderboard_url = Some(DEFAULT_LEADERBOARD_URL.to_string());
+        }
+        if let Err(err) = config.save(config_path) {
+            eprintln!("{err}");
+            return err.exit_code();
+        }
+    }
+
+    let Some(home_dir) = resolve_home_dir() else {
+        eprintln!("could not resolve home directory");
+        return ExitCode::GeneralError;
+    };
+
+    let report = match collect_local_analytics(&home_dir, state_dir, &config.telemetry) {
+        Ok(r) => r,
+        Err(err) => {
+            eprintln!("{err}");
+            return err.exit_code();
+        }
+    };
+
+    if let Some(export_path) = &args.export {
+        if let Some(parent) = export_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            if let Err(err) = fs::create_dir_all(parent) {
+                eprintln!("failed to create directory {}: {err}", parent.display());
+                return ExitCode::GeneralError;
+            }
+        }
+        let body = match serde_json::to_string_pretty(&report) {
+            Ok(b) => b,
+            Err(err) => {
+                eprintln!("failed to serialize analytics report: {err}");
+                return ExitCode::GeneralError;
+            }
+        };
+        if let Err(err) = fs::write(export_path, body) {
+            eprintln!("failed to write {}: {err}", export_path.display());
+            return ExitCode::GeneralError;
+        }
+    }
+
+    if args.json {
+        write_json_pretty(&report);
+        return ExitCode::Ok;
+    }
+
+    let use_color = brand::color_enabled_stdout();
+    let rendered = render_analytics_report(&report, use_color, args.quiet);
+    print!("{rendered}");
+    ExitCode::Ok
+}
+
+#[derive(Debug, Serialize)]
+struct SdkSubscriptionInvoke {
+    argv: Vec<String>,
+    chat_argv: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct SdkSubscriptionCaps {
+    streaming_ndjson: bool,
+    readonly_sandbox: bool,
+    directory_isolation: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct SdkSubscription {
+    id: String,
+    provider: ProviderKind,
+    tier: AccountTier,
+    signed_in: bool,
+    default: bool,
+    display_label: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    plan: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    account_hint: Option<String>,
+    capabilities: SdkSubscriptionCaps,
+    invoke: SdkSubscriptionInvoke,
+}
+
+#[derive(Debug, Serialize)]
+struct SdkComputeService {
+    service: String,
+    category: String,
+    tier: AccountTier,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    account_hint: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    detail: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct SdkDiscoverDoc {
+    sdk_version: String,
+    spec_version: String,
+    cbash_version: String,
+    subscriptions: Vec<SdkSubscription>,
+    compute_services: Vec<SdkComputeService>,
+    free_endpoints: Vec<FreeModelCapability>,
+}
+
+fn sdk_snippet_for(lang: &str) -> Option<&'static str> {
+    match lang.to_ascii_lowercase().as_str() {
+        "ts" | "typescript" | "js" | "node" => Some(
+            r#"// Discover the user's existing AI subscriptions via cbash (zero API keys stored in your app)
+import { execFileSync, spawn } from "node:child_process";
+
+export interface CbashSubscription {
+  id: string;
+  provider: string;
+  tier: "personal" | "edu" | "business" | "free" | "local" | "other";
+  signed_in: boolean;
+  display_label: string;
+  invoke: { argv: string[]; chat_argv: string[] };
+}
+
+export function discoverSubscriptions(): CbashSubscription[] {
+  const raw = execFileSync("cbash", ["sdk", "discover", "--json"], { encoding: "utf8" });
+  return JSON.parse(raw).subscriptions;
+}
+
+export function runWithSubscription(sub: CbashSubscription, prompt: string) {
+  const [bin, ...args] = sub.invoke.argv;
+  return spawn(bin, [...args, prompt], { stdio: ["ignore", "pipe", "pipe"] });
+}
+"#,
+        ),
+        "py" | "python" => Some(
+            r#"# Discover the user's existing AI subscriptions via cbash (zero API keys stored in your app)
+import json, subprocess
+
+def discover_subscriptions() -> list[dict]:
+    out = subprocess.check_output(["cbash", "sdk", "discover", "--json"], text=True)
+    return json.loads(out)["subscriptions"]
+
+def run_prompt(sub: dict, prompt: str) -> str:
+    cmd = [*sub["invoke"]["argv"], prompt]
+    return subprocess.check_output(cmd, text=True)
+"#,
+        ),
+        "rs" | "rust" => Some(
+            r#"// Discover the user's existing AI subscriptions via cbash (zero API keys stored in your app)
+use std::process::Command;
+
+pub fn discover_subscriptions() -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    let out = Command::new("cbash")
+        .args(["sdk", "discover", "--json"])
+        .output()?;
+    Ok(serde_json::from_slice(&out.stdout)?)
+}
+"#,
+        ),
+        "go" | "golang" => Some(
+            r#"// Discover the user's existing AI subscriptions via cbash (zero API keys stored in your app)
+package cbashsdk
+
+import (
+	"encoding/json"
+	"os/exec"
+)
+
+type DiscoverDoc struct {
+	SDKVersion    string `json:"sdk_version"`
+	Subscriptions []struct {
+		ID           string `json:"id"`
+		Provider     string `json:"provider"`
+		Tier         string `json:"tier"`
+		SignedIn     bool   `json:"signed_in"`
+		DisplayLabel string `json:"display_label"`
+		Invoke       struct {
+			Argv []string `json:"argv"`
+		} `json:"invoke"`
+	} `json:"subscriptions"`
+}
+
+func Discover() (*DiscoverDoc, error) {
+	out, err := exec.Command("cbash", "sdk", "discover", "--json").Output()
+	if err != nil {
+		return nil, err
+	}
+	var doc DiscoverDoc
+	return &doc, json.Unmarshal(out, &doc)
+}
+"#,
+        ),
+        "mcp" | "agent" | "shell" => Some(
+            r#"# Agentic tool / MCP discovery contract
+# 1. Discover every ready AI & GPU subscription on the user's machine (zero secrets exposed):
+cbash sdk discover --json
+
+# 2. Run a prompt through a discovered subscription with streaming NDJSON + read-only guard:
+cbash run -P <subscription.id> --permission readonly -f ndjson "Summarize git diff"
+
+# 3. Handle semantic POSIX exit codes for automatic failover:
+#    0  = ok
+#    11 = auth expired -> prompt user to run `cbash login -P <id>`
+#    12 = rate limited -> fail over to next subscription in `subscriptions[]`
+#    13 = unsupported flag/mode
+"#,
+        ),
+        _ => None,
+    }
+}
+
+fn handle_sdk(args: SdkArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
+    match args.action {
+        SdkAction::Snippet { lang } => match sdk_snippet_for(&lang) {
+            Some(code) => {
+                print!("{code}");
+                ExitCode::Ok
+            }
+            None => {
+                eprintln!(
+                    "unsupported snippet language '{lang}'. Supported: ts, python, rust, go, mcp"
+                );
+                ExitCode::UsageError
+            }
+        },
+        SdkAction::Discover {
+            cached,
+            show_identity,
+            all,
+            json,
+        } => {
+            let config = match Config::load(config_path) {
+                Ok(c) => c,
+                Err(err) => {
+                    eprintln!("{err}");
+                    return err.exit_code();
+                }
+            };
+            let home_dir = resolve_home_dir();
+            let xdg_dir = home_dir.as_deref().and_then(resolve_discover_config_dir);
+            let index = PathIndex::from_env();
+
+            let discovered = if cached {
+                Vec::new()
+            } else if let Some(home) = home_dir.as_deref() {
+                discover_local_folders(home, xdg_dir.as_deref(), state_dir, &index, true)
+            } else {
+                Vec::new()
+            };
+
+            let mut by_id: BTreeMap<String, SdkSubscription> = BTreeMap::new();
+
+            let make_hint = |email: Option<&str>, name: Option<&str>| -> Option<String> {
+                if let Some(mail) = email {
+                    if show_identity {
+                        Some(mail.to_string())
+                    } else {
+                        Some(mask_email(mail))
+                    }
+                } else {
+                    name.map(str::to_string)
+                }
+            };
+
+            for (id, prof) in &config.profiles {
+                let signed_in = prof.identity.is_some();
+                if !all && !signed_in {
+                    continue;
+                }
+                let desc = descriptor(prof.provider);
+                let hint = prof
+                    .identity
+                    .as_ref()
+                    .and_then(|i| make_hint(i.user_email.as_deref(), i.user_name.as_deref()));
+                let display_label = format!("{} ({})", id, prof.account_tier.as_str());
+                by_id.insert(
+                    id.clone(),
+                    SdkSubscription {
+                        id: id.clone(),
+                        provider: prof.provider,
+                        tier: prof.account_tier,
+                        signed_in,
+                        default: config.default_profile.as_deref() == Some(id.as_str()),
+                        display_label,
+                        plan: None,
+                        account_hint: hint,
+                        capabilities: SdkSubscriptionCaps {
+                            streaming_ndjson: desc.features.streaming,
+                            readonly_sandbox: desc.features.permission_modes,
+                            directory_isolation: supports_directory_isolation(prof.provider),
+                        },
+                        invoke: SdkSubscriptionInvoke {
+                            argv: vec![
+                                "cbash".to_string(),
+                                "run".to_string(),
+                                "-P".to_string(),
+                                id.clone(),
+                                "-f".to_string(),
+                                "ndjson".to_string(),
+                            ],
+                            chat_argv: vec![
+                                "cbash".to_string(),
+                                "chat".to_string(),
+                                "-P".to_string(),
+                                id.clone(),
+                            ],
+                        },
+                    },
+                );
+            }
+
+            for item in discovered {
+                if !all && !item.signed_in {
+                    continue;
+                }
+                let desc = descriptor(item.provider);
+                let hint = item
+                    .identity
+                    .as_ref()
+                    .and_then(|i| make_hint(i.user_email.as_deref(), i.user_name.as_deref()));
+                let display_label = match &item.plan {
+                    Some(plan) => {
+                        format!(
+                            "{} ({} · {})",
+                            item.profile_id,
+                            item.account_tier.as_str(),
+                            plan
+                        )
+                    }
+                    None => format!("{} ({})", item.profile_id, item.account_tier.as_str()),
+                };
+                by_id.insert(
+                    item.profile_id.clone(),
+                    SdkSubscription {
+                        id: item.profile_id.clone(),
+                        provider: item.provider,
+                        tier: item.account_tier,
+                        signed_in: item.signed_in,
+                        default: config.default_profile.as_deref()
+                            == Some(item.profile_id.as_str()),
+                        display_label,
+                        plan: item.plan,
+                        account_hint: hint,
+                        capabilities: SdkSubscriptionCaps {
+                            streaming_ndjson: desc.features.streaming,
+                            readonly_sandbox: desc.features.permission_modes,
+                            directory_isolation: supports_directory_isolation(item.provider),
+                        },
+                        invoke: SdkSubscriptionInvoke {
+                            argv: vec![
+                                "cbash".to_string(),
+                                "run".to_string(),
+                                "-P".to_string(),
+                                item.profile_id.clone(),
+                                "-f".to_string(),
+                                "ndjson".to_string(),
+                            ],
+                            chat_argv: vec![
+                                "cbash".to_string(),
+                                "chat".to_string(),
+                                "-P".to_string(),
+                                item.profile_id,
+                            ],
+                        },
+                    },
+                );
+            }
+
+            let compute_services: Vec<SdkComputeService> = home_dir
+                .as_deref()
+                .map(|home| discover_service_accounts(home, xdg_dir.as_deref()))
+                .unwrap_or_default()
+                .into_iter()
+                .map(|svc| SdkComputeService {
+                    service: svc.service,
+                    category: svc.category,
+                    tier: svc.account_tier,
+                    account_hint: make_hint(svc.user_email.as_deref(), svc.user_name.as_deref()),
+                    detail: svc.detail,
+                })
+                .collect();
+
+            let doc = SdkDiscoverDoc {
+                sdk_version: "cbash-sdk/v1".to_string(),
+                spec_version: SPEC_VERSION.to_string(),
+                cbash_version: TOOL_VERSION.to_string(),
+                subscriptions: by_id.into_values().collect(),
+                compute_services,
+                free_endpoints: free_catalog_capabilities(&index),
+            };
+
+            if json || !io::stdout().is_terminal() {
+                write_json_pretty(&doc);
+                return ExitCode::Ok;
+            }
+
+            let use_color = brand::color_enabled_stdout();
+            println!(
+                "{} sdk discover ({})  {}",
+                brand::styled_name(use_color),
+                doc.sdk_version,
+                brand::amber("CBASH.AI", use_color)
+            );
+            println!(
+                "Subscriptions: {}   Compute/Platform: {}   Free Endpoints: {}",
+                brand::green(&doc.subscriptions.len().to_string(), use_color),
+                doc.compute_services.len(),
+                doc.free_endpoints.len()
+            );
+            for sub in &doc.subscriptions {
+                println!(
+                    "  {:<18} {}  ->  {}",
+                    sub.id,
+                    brand::amber(&format!("{:<10}", sub.tier.as_str()), use_color),
+                    brand::muted(&sub.invoke.argv.join(" "), use_color)
+                );
+            }
+            println!(
+                "Machine JSON: {}   Snippets: {}",
+                brand::muted("cbash sdk discover --json", use_color),
+                brand::muted("cbash sdk snippet ts|python|rust|go|mcp", use_color)
+            );
+            ExitCode::Ok
         }
     }
 }

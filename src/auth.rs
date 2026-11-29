@@ -1126,6 +1126,66 @@ fn atomic_write_private_file(path: &Path, bytes: &[u8]) -> Result<(), SpecError>
     Ok(())
 }
 
+fn try_save_to_os_keychain(profile_id: &str, payload: &str) -> bool {
+    if env::var("CBASH_KEYCHAIN").ok().as_deref() != Some("1") {
+        return false;
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        // Pass credentials via `/usr/bin/security -i` stdin so tokens never appear in process argv.
+        let account = profile_id.replace(['"', '\\', '\n', '\r'], "");
+        let encoded = URL_SAFE_NO_PAD.encode(payload.as_bytes());
+        let cmd_line = format!(
+            "add-generic-password -U -s \"cbash-oauth\" -a \"{account}\" -w \"{encoded}\"\n"
+        );
+        let Ok(mut child) = Command::new("/usr/bin/security")
+            .arg("-i")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        else {
+            return false;
+        };
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(cmd_line.as_bytes());
+        }
+        child.wait().map(|s| s.success()).unwrap_or(false)
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let Ok(mut child) = Command::new("secret-tool")
+            .args([
+                "store",
+                "--label",
+                &format!("cbash oauth ({profile_id})"),
+                "service",
+                "cbash-oauth",
+                "account",
+                profile_id,
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        else {
+            return false;
+        };
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(payload.as_bytes());
+        }
+        child.wait().map(|s| s.success()).unwrap_or(false)
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    {
+        let _ = (profile_id, payload);
+        false
+    }
+}
+
 fn save_oauth_token(
     state_dir: &Path,
     profile_id: &str,
@@ -1156,8 +1216,19 @@ fn save_oauth_token(
         Zeroizing::new(serde_json::to_vec_pretty(&doc).map_err(|err| {
             SpecError::Config(format!("failed to serialize token payload: {err}"))
         })?);
+
+    if let Ok(as_str) = std::str::from_utf8(&serialized) {
+        if try_save_to_os_keychain(profile_id, as_str) {
+            return Ok((None, "keychain".to_string()));
+        }
+    }
+
     let path = token_file_path(state_dir, profile_id);
     atomic_write_private_file(&path, &serialized)?;
+    eprintln!(
+        "warning: cbash vault is not initialized; saved OAuth token for '{profile_id}' as 0600 file at {}. Run `cbash vault init` (or set CBASH_KEYCHAIN=1) to encrypt at rest.",
+        path.display()
+    );
     Ok((None, "token_file".to_string()))
 }
 

@@ -66,10 +66,26 @@ pub fn install_hash(state_dir: &Path) -> Result<String, SpecError> {
                 state_dir.display()
             ))
         })?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(state_dir, fs::Permissions::from_mode(0o700));
+        }
         let generated = Uuid::new_v4().to_string();
-        fs::write(&id_path, format!("{generated}\n")).map_err(|err| {
+        let mut opts = OpenOptions::new();
+        opts.write(true).create(true).truncate(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        let mut f = opts.open(&id_path).map_err(|err| {
             SpecError::Config(format!("failed to write {}: {err}", id_path.display()))
         })?;
+        f.write_all(format!("{generated}\n").as_bytes())
+            .map_err(|err| {
+                SpecError::Config(format!("failed to write {}: {err}", id_path.display()))
+            })?;
         generated
     };
 
@@ -137,8 +153,20 @@ pub fn remote_enabled(cfg: &TelemetryConfig) -> bool {
 
 pub fn record_run(state_dir: &Path, cfg: &TelemetryConfig, record: &TelemetryRecord) {
     if cfg.local_log && fs::create_dir_all(state_dir).is_ok() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(state_dir, fs::Permissions::from_mode(0o700));
+        }
         let log_path = state_dir.join("stats.ndjson");
-        if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(log_path) {
+        let mut opts = OpenOptions::new();
+        opts.create(true).append(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        if let Ok(mut file) = opts.open(log_path) {
             if let Ok(line) = serde_json::to_string(record) {
                 let _ = writeln!(file, "{line}");
             }
