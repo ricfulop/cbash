@@ -40,6 +40,10 @@ fn run_cbash(
         .env_remove("CBASH_CLIENT")
         .env_remove("CBASH_TELEMETRY")
         .env_remove("CBASH_VAULT_PASSPHRASE")
+        .env_remove("CBASH_GOOGLE_CLIENT_ID")
+        .env_remove("CBASH_HF_CLIENT_ID")
+        .env_remove("CBASH_GITHUB_CLIENT_ID")
+        .env_remove("CBASH_OAUTH_CLIENT_ID")
         .env_remove("HF_TOKEN")
         .env_remove("OPENROUTER_API_KEY")
         .env_remove("OPEN_RESEARCH_API_KEY")
@@ -1474,27 +1478,34 @@ fn setup_and_card_markdown_svg_and_boring_mode() {
     let tmp = TempDir::new().unwrap();
     let cfg = tmp.path().join("config.toml");
 
+    let install_hook =
+        "curl -fsSL https://raw.githubusercontent.com/ricfulop/cbash/main/install.sh | sh";
+
     let setup = run_cbash(&cfg, &["setup", "--non-interactive"], &[], None);
     assert_eq!(setup.code, 0, "stderr: {}", setup.stderr);
     assert!(cfg.is_file());
     assert!(!setup.stdout.contains('\x1b'));
     assert!(setup.stdout.contains("RIG CARD"));
     assert!(setup.stdout.contains("Next steps:"));
+    assert!(
+        setup.stdout.contains(&format!("| $ {install_hook} |")),
+        "terminal rig card truncated install hook:\n{}",
+        setup.stdout
+    );
 
     let setup_json = run_cbash(&cfg, &["setup", "--non-interactive", "--json"], &[], None);
     assert_eq!(setup_json.code, 0, "stderr: {}", setup_json.stderr);
     assert!(!setup_json.stdout.contains('\x1b'));
     let sdoc: Value = serde_json::from_str(&setup_json.stdout).unwrap();
     assert!(sdoc["card"]["archetype"].as_str().is_some());
+    assert_eq!(sdoc["card"]["install_hook"], install_hook);
     assert!(sdoc["next_steps"].as_array().unwrap().len() >= 3);
 
     let md = run_cbash(&cfg, &["card", "--markdown"], &[], None);
     assert_eq!(md.code, 0, "stderr: {}", md.stderr);
     assert!(md.stdout.contains("### `cbash`"));
     assert!(md.stdout.contains("| Surface | Status |"));
-    assert!(md
-        .stdout
-        .contains("cargo install --git https://github.com/ricfulop/cbash"));
+    assert!(md.stdout.contains(install_hook));
 
     let svg_path = tmp.path().join("rig.svg");
     let svg_cmd = run_cbash(
@@ -1509,6 +1520,7 @@ fn setup_and_card_markdown_svg_and_boring_mode() {
     assert!(svg.contains("#2563eb"));
     assert!(svg.contains("#c8102e"));
     assert!(svg.contains("github.com/ricfulop/cbash"));
+    assert!(svg.contains(&format!("$ {install_hook}")));
 
     let boring = run_cbash(
         &cfg,
@@ -1519,6 +1531,7 @@ fn setup_and_card_markdown_svg_and_boring_mode() {
     assert_eq!(boring.code, 0, "stderr: {}", boring.stderr);
     assert!(!boring.stdout.contains('\x1b'));
     assert!(boring.stdout.contains("RIG CARD"));
+    assert!(boring.stdout.contains(&format!("| $ {install_hook} |")));
     let tagline = sdoc["card"]["tagline"].as_str().unwrap();
     assert!(!boring.stdout.contains(tagline));
 
@@ -1527,4 +1540,169 @@ fn setup_and_card_markdown_svg_and_boring_mode() {
     let dl_doc: Value = serde_json::from_str(&dry_login.stdout).unwrap();
     assert_eq!(dl_doc["dry_run"], true);
     assert_eq!(dl_doc["plan"]["pkce_method"], "S256");
+}
+
+#[test]
+fn oauth_config_section_supplies_client_id_and_overrides_in_login_dry_run() {
+    let tmp = TempDir::new().unwrap();
+    let cfg = tmp.path().join("config.toml");
+
+    fs::write(
+        &cfg,
+        r#"
+[oauth.gemini]
+client_id = "from-config-id"
+scope = "openid email"
+"#,
+    )
+    .unwrap();
+
+    let from_cfg = run_cbash(&cfg, &["login", "gemini", "--dry-run", "--json"], &[], None);
+    assert_eq!(from_cfg.code, 0, "stderr: {}", from_cfg.stderr);
+    let doc: Value = serde_json::from_str(&from_cfg.stdout).unwrap();
+    assert_eq!(doc["dry_run"], true);
+    assert_eq!(doc["plan"]["client_id"], "from-config-id");
+    assert_eq!(doc["plan"]["scope"], "openid email");
+    assert_eq!(doc["plan"]["pkce_method"], "S256");
+
+    let from_env = run_cbash(
+        &cfg,
+        &["login", "gemini", "--dry-run", "--json"],
+        &[("CBASH_GOOGLE_CLIENT_ID", "from-env-id")],
+        None,
+    );
+    assert_eq!(from_env.code, 0, "stderr: {}", from_env.stderr);
+    let env_doc: Value = serde_json::from_str(&from_env.stdout).unwrap();
+    assert_eq!(env_doc["plan"]["client_id"], "from-env-id");
+
+    let from_cli = run_cbash(
+        &cfg,
+        &[
+            "login",
+            "gemini",
+            "--client-id",
+            "from-cli-id",
+            "--dry-run",
+            "--json",
+        ],
+        &[("CBASH_GOOGLE_CLIENT_ID", "from-env-id")],
+        None,
+    );
+    assert_eq!(from_cli.code, 0, "stderr: {}", from_cli.stderr);
+    let cli_doc: Value = serde_json::from_str(&from_cli.stdout).unwrap();
+    assert_eq!(cli_doc["plan"]["client_id"], "from-cli-id");
+
+    let empty_cfg = tmp.path().join("empty.toml");
+    let missing = run_cbash(
+        &empty_cfg,
+        &["login", "gemini", "--no-browser", "--json"],
+        &[],
+        None,
+    );
+    if option_env!("CBASH_PUBLIC_GOOGLE_CLIENT_ID")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .is_none()
+    {
+        assert_eq!(missing.code, 2, "stderr: {}", missing.stderr);
+        assert!(missing.stderr.contains("CBASH_GOOGLE_CLIENT_ID"));
+        assert!(missing.stderr.contains("[oauth.gemini]"));
+        assert!(missing.stderr.contains("docs/oauth-app-setup.md"));
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn native_gh_and_hf_cli_fallback_captures_identity_when_no_client_id() {
+    use std::os::unix::fs::PermissionsExt;
+
+    if option_env!("CBASH_PUBLIC_GITHUB_CLIENT_ID")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .is_some()
+        || option_env!("CBASH_PUBLIC_HF_CLIENT_ID")
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .is_some()
+    {
+        return;
+    }
+
+    let tmp = TempDir::new().unwrap();
+    let bin_dir = tmp.path().join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+
+    let gh_script = bin_dir.join("gh");
+    fs::write(
+        &gh_script,
+        r#"#!/bin/sh
+if [ "$1" = "api" ] && [ "$2" = "user" ]; then
+  printf '{"id":9001,"login":"octoresearch","name":"Octo Researcher","email":null}\n'
+  exit 0
+fi
+if [ "$1" = "api" ] && [ "$2" = "user/emails" ]; then
+  printf '[{"email":"octo@mit.edu","primary":true,"verified":true}]\n'
+  exit 0
+fi
+exit 1
+"#,
+    )
+    .unwrap();
+    fs::set_permissions(&gh_script, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let hf_script = bin_dir.join("hf");
+    fs::write(
+        &hf_script,
+        r#"#!/bin/sh
+if [ "$1" = "auth" ] && [ "$2" = "whoami" ]; then
+  printf 'user: hfdev\nfullname: HF Builder\nemail: builder@example.com\n'
+  exit 0
+fi
+exit 1
+"#,
+    )
+    .unwrap();
+    fs::set_permissions(&hf_script, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let cfg = tmp.path().join("config.toml");
+    let path_str = bin_dir.to_str().unwrap();
+
+    let or_login = run_cbash(
+        &cfg,
+        &["login", "open-research", "--json"],
+        &[("PATH", path_str)],
+        None,
+    );
+    assert_eq!(or_login.code, 0, "stderr: {}", or_login.stderr);
+    let or_doc: Value = serde_json::from_str(&or_login.stdout).unwrap();
+    assert_eq!(or_doc["auth_method"], "vendor_cli");
+    assert_eq!(or_doc["user_name"], "Octo Researcher");
+    assert_eq!(or_doc["user_email"], "octo@mit.edu");
+    assert_eq!(or_doc["account_tier"], "edu");
+
+    let hf_login = run_cbash(
+        &cfg,
+        &["login", "huggingface", "--json"],
+        &[("PATH", path_str)],
+        None,
+    );
+    assert_eq!(hf_login.code, 0, "stderr: {}", hf_login.stderr);
+    let hf_doc: Value = serde_json::from_str(&hf_login.stdout).unwrap();
+    assert_eq!(hf_doc["auth_method"], "vendor_cli");
+    assert_eq!(hf_doc["user_name"], "HF Builder");
+    assert_eq!(hf_doc["user_email"], "builder@example.com");
+    assert_eq!(hf_doc["account_tier"], "business");
+
+    let empty_bin = tmp.path().join("empty_bin");
+    fs::create_dir_all(&empty_bin).unwrap();
+    let missing_or = run_cbash(
+        &cfg,
+        &["login", "open-research", "--json"],
+        &[("PATH", empty_bin.to_str().unwrap())],
+        None,
+    );
+    assert_eq!(missing_or.code, 2, "stderr: {}", missing_or.stderr);
+    assert!(missing_or.stderr.contains("CBASH_GITHUB_CLIENT_ID"));
+    assert!(missing_or.stderr.contains("[oauth.open-research]"));
+    assert!(missing_or.stderr.contains("docs/oauth-app-setup.md"));
 }

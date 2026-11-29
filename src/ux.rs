@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::env;
 
 pub const INSTALL_HOOK: &str =
-    "cargo install --git https://github.com/ricfulop/cbash && cbash setup";
+    "curl -fsSL https://raw.githubusercontent.com/ricfulop/cbash/main/install.sh | sh";
 
 const ANSI_BLUE: &str = "\x1b[38;2;37;99;235m";
 const ANSI_RED: &str = "\x1b[38;2;200;16;46m";
@@ -378,7 +378,7 @@ impl RigCard {
         show_identity: bool,
         voice: VoiceMode,
     ) -> String {
-        const INNER_W: usize = 72;
+        const INNER_W: usize = 82;
         let rule = "-".repeat(INNER_W + 2);
         let top = if use_color {
             format!("{ANSI_BLUE}+{rule}+{ANSI_RESET}")
@@ -607,20 +607,20 @@ impl RigCard {
 
         let mut svg = String::new();
         svg.push_str(&format!(
-            r##"<svg xmlns="http://www.w3.org/2000/svg" width="680" height="{total_height}" viewBox="0 0 680 {total_height}" role="img" aria-label="cbash rig card">
-  <rect width="680" height="{total_height}" rx="14" fill="#0d1117"/>
-  <rect x="14" y="14" width="652" height="{}" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="740" height="{total_height}" viewBox="0 0 740 {total_height}" role="img" aria-label="cbash rig card">
+  <rect width="740" height="{total_height}" rx="14" fill="#0d1117"/>
+  <rect x="14" y="14" width="712" height="{}" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
   <text x="34" y="54" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="26" font-weight="800"><tspan fill="#2563eb">c</tspan><tspan fill="#c8102e">b</tspan><tspan fill="#2563eb">ash</tspan><tspan fill="#8b949e" font-size="14" font-weight="500">  v{}  {}</tspan></text>
   <rect x="34" y="68" width="210" height="24" rx="12" fill="#c8102e"/>
   <text x="48" y="84" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#ffffff">{}</text>
   <text x="34" y="112" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#9da7b3">{}</text>
-  <line x1="34" y1="120" x2="646" y2="120" stroke="#30363d" stroke-width="1"/>
+  <line x1="34" y1="120" x2="706" y2="120" stroke="#30363d" stroke-width="1"/>
 "##,
             total_height - 28,
             escape_xml(&self.tool_version),
             escape_xml(&self.platform),
             escape_xml(&self.archetype),
-            escape_xml(&truncate_chars(&self.tagline, 80)),
+            escape_xml(&truncate_chars(&self.tagline, 86)),
         ));
 
         for (idx, (label, value)) in rows.iter().enumerate() {
@@ -630,14 +630,14 @@ impl RigCard {
   <text x="144" y="{y}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#e6edf3">{}</text>
 "##,
                 escape_xml(label),
-                escape_xml(&truncate_chars(value, 58)),
+                escape_xml(&truncate_chars(value, 64)),
             ));
         }
 
         svg.push_str(&format!(
-            r##"  <line x1="34" y1="{}" x2="646" y2="{}" stroke="#30363d" stroke-width="1"/>
+            r##"  <line x1="34" y1="{}" x2="706" y2="{}" stroke="#30363d" stroke-width="1"/>
   <text x="34" y="{}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#8b949e">$ {}</text>
-  <text x="646" y="{}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#2563eb">github.com/ricfulop/cbash</text>
+  <text x="706" y="{}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#2563eb">github.com/ricfulop/cbash</text>
 </svg>
 "##,
             footer_y - 12,
@@ -762,10 +762,14 @@ mod tests {
         assert!(!term_masked.contains('\x1b'));
         assert!(term_masked.contains("r***@mit.edu"));
         assert!(!term_masked.contains("ricfulop@mit.edu"));
+        assert!(term_masked.contains(&format!("| $ {INSTALL_HOOK} |")));
 
         let term_revealed = card.render_terminal(false, true, VoiceMode::Quiet);
         assert!(term_revealed.contains("ricfulop@mit.edu"));
         assert!(!term_revealed.contains(&card.tagline));
+
+        let md = card.render_markdown(false);
+        assert!(md.contains(INSTALL_HOOK));
 
         let svg = card.render_svg(false);
         assert!(svg.starts_with("<svg"));
@@ -773,6 +777,7 @@ mod tests {
         assert!(svg.contains("#c8102e"));
         assert!(svg.contains("r***@mit.edu"));
         assert!(!svg.contains("ricfulop@mit.edu"));
+        assert!(svg.contains(&format!("$ {INSTALL_HOOK}")));
     }
 
     #[test]

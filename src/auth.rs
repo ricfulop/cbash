@@ -174,6 +174,10 @@ pub fn extract_identity_from_userinfo(
     (name, email, sub)
 }
 
+fn non_empty_static(raw: Option<&'static str>) -> Option<&'static str> {
+    raw.map(str::trim).filter(|s| !s.is_empty())
+}
+
 #[derive(Debug, Clone)]
 pub struct OAuthEndpointSpec {
     pub provider: ProviderKind,
@@ -183,6 +187,7 @@ pub struct OAuthEndpointSpec {
     pub emails_url: Option<String>,
     pub scope: String,
     pub client_id_env: &'static str,
+    pub builtin_client_id: Option<&'static str>,
     pub openrouter_pkce: bool,
 }
 
@@ -195,7 +200,8 @@ pub fn default_oauth_spec(provider: ProviderKind) -> Option<OAuthEndpointSpec> {
             userinfo_url: Some("https://openidconnect.googleapis.com/v1/userinfo".to_string()),
             emails_url: None,
             scope: "openid email profile".to_string(),
-            client_id_env: "CBASH_GEMINI_CLIENT_ID",
+            client_id_env: "CBASH_GOOGLE_CLIENT_ID",
+            builtin_client_id: non_empty_static(option_env!("CBASH_PUBLIC_GOOGLE_CLIENT_ID")),
             openrouter_pkce: false,
         }),
         ProviderKind::Huggingface => Some(OAuthEndpointSpec {
@@ -206,6 +212,7 @@ pub fn default_oauth_spec(provider: ProviderKind) -> Option<OAuthEndpointSpec> {
             emails_url: None,
             scope: "openid profile email".to_string(),
             client_id_env: "CBASH_HF_CLIENT_ID",
+            builtin_client_id: non_empty_static(option_env!("CBASH_PUBLIC_HF_CLIENT_ID")),
             openrouter_pkce: false,
         }),
         ProviderKind::OpenResearch => Some(OAuthEndpointSpec {
@@ -215,7 +222,8 @@ pub fn default_oauth_spec(provider: ProviderKind) -> Option<OAuthEndpointSpec> {
             userinfo_url: Some("https://api.github.com/user".to_string()),
             emails_url: Some("https://api.github.com/user/emails".to_string()),
             scope: "read:user user:email".to_string(),
-            client_id_env: "CBASH_OPEN_RESEARCH_CLIENT_ID",
+            client_id_env: "CBASH_GITHUB_CLIENT_ID",
+            builtin_client_id: non_empty_static(option_env!("CBASH_PUBLIC_GITHUB_CLIENT_ID")),
             openrouter_pkce: false,
         }),
         ProviderKind::Openrouter => Some(OAuthEndpointSpec {
@@ -226,6 +234,7 @@ pub fn default_oauth_spec(provider: ProviderKind) -> Option<OAuthEndpointSpec> {
             emails_url: None,
             scope: String::new(),
             client_id_env: "CBASH_OPENROUTER_CLIENT_ID",
+            builtin_client_id: None,
             openrouter_pkce: true,
         }),
         _ => None,
@@ -278,6 +287,8 @@ pub struct LoginOutcome {
 #[derive(Debug, Clone, Serialize)]
 pub struct LoginDryRunPlan {
     pub method: AuthMethod,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub authorize_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -892,11 +903,31 @@ fn save_oauth_token(
     Ok((None, "token_file".to_string()))
 }
 
-fn resolve_oauth_spec(opts: &LoginOptions) -> Result<OAuthEndpointSpec, SpecError> {
+fn non_empty_trimmed(opt: Option<&String>) -> Option<String> {
+    opt.map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
+fn resolve_oauth_spec(
+    opts: &LoginOptions,
+    config: &Config,
+) -> Result<OAuthEndpointSpec, SpecError> {
     let base = default_oauth_spec(opts.provider);
-    let authorize_url = opts
-        .authorize_url
-        .clone()
+    let cfg = config.oauth.get(opts.provider.as_str());
+
+    let authorize_override = non_empty_trimmed(opts.authorize_url.as_ref())
+        .or_else(|| non_empty_trimmed(cfg.and_then(|c| c.authorize_url.as_ref())));
+    let token_override = non_empty_trimmed(opts.token_url.as_ref())
+        .or_else(|| non_empty_trimmed(cfg.and_then(|c| c.token_url.as_ref())));
+    let userinfo_override = non_empty_trimmed(opts.userinfo_url.as_ref())
+        .or_else(|| non_empty_trimmed(cfg.and_then(|c| c.userinfo_url.as_ref())));
+    let scope_override = non_empty_trimmed(opts.scope.as_ref())
+        .or_else(|| non_empty_trimmed(cfg.and_then(|c| c.scope.as_ref())));
+
+    let has_custom_endpoints = authorize_override.is_some() || token_override.is_some();
+
+    let authorize_url = authorize_override
         .or_else(|| base.as_ref().map(|b| b.authorize_url.clone()))
         .ok_or_else(|| {
             SpecError::Unsupported(format!(
@@ -904,9 +935,7 @@ fn resolve_oauth_spec(opts: &LoginOptions) -> Result<OAuthEndpointSpec, SpecErro
                 opts.provider
             ))
         })?;
-    let token_url = opts
-        .token_url
-        .clone()
+    let token_url = token_override
         .or_else(|| base.as_ref().map(|b| b.token_url.clone()))
         .ok_or_else(|| {
             SpecError::Unsupported(format!(
@@ -914,27 +943,24 @@ fn resolve_oauth_spec(opts: &LoginOptions) -> Result<OAuthEndpointSpec, SpecErro
                 opts.provider
             ))
         })?;
-    let userinfo_url = opts
-        .userinfo_url
+    let userinfo_url = userinfo_override
         .clone()
         .or_else(|| base.as_ref().and_then(|b| b.userinfo_url.clone()));
-    let emails_url = if opts.userinfo_url.is_some() {
+    let emails_url = if userinfo_override.is_some() {
         None
     } else {
         base.as_ref().and_then(|b| b.emails_url.clone())
     };
-    let scope = opts
-        .scope
-        .clone()
+    let scope = scope_override
         .or_else(|| base.as_ref().map(|b| b.scope.clone()))
         .unwrap_or_else(|| "openid email profile".to_string());
     let client_id_env = base
         .as_ref()
         .map(|b| b.client_id_env)
         .unwrap_or("CBASH_OAUTH_CLIENT_ID");
-    let openrouter_pkce = base.as_ref().map(|b| b.openrouter_pkce).unwrap_or(false)
-        && opts.authorize_url.is_none()
-        && opts.token_url.is_none();
+    let builtin_client_id = base.as_ref().and_then(|b| b.builtin_client_id);
+    let openrouter_pkce =
+        base.as_ref().map(|b| b.openrouter_pkce).unwrap_or(false) && !has_custom_endpoints;
 
     Ok(OAuthEndpointSpec {
         provider: opts.provider,
@@ -944,24 +970,195 @@ fn resolve_oauth_spec(opts: &LoginOptions) -> Result<OAuthEndpointSpec, SpecErro
         emails_url,
         scope,
         client_id_env,
+        builtin_client_id,
         openrouter_pkce,
     })
 }
 
-fn resolve_client_id(opts: &LoginOptions, spec: &OAuthEndpointSpec) -> Option<String> {
-    opts.client_id
-        .clone()
-        .filter(|s| !s.trim().is_empty())
-        .or_else(|| {
-            env::var(spec.client_id_env)
-                .ok()
-                .filter(|s| !s.trim().is_empty())
-        })
-        .or_else(|| {
-            env::var("CBASH_OAUTH_CLIENT_ID")
-                .ok()
-                .filter(|s| !s.trim().is_empty())
-        })
+fn resolve_client_id_from(
+    cli_client_id: Option<&str>,
+    env_client_id: Option<&str>,
+    config_client_id: Option<&str>,
+    builtin_client_id: Option<&str>,
+) -> Option<String> {
+    [
+        cli_client_id,
+        env_client_id,
+        config_client_id,
+        builtin_client_id,
+    ]
+    .into_iter()
+    .flatten()
+    .map(str::trim)
+    .find(|s| !s.is_empty())
+    .map(str::to_string)
+}
+
+fn resolve_client_id(
+    opts: &LoginOptions,
+    spec: &OAuthEndpointSpec,
+    config: &Config,
+) -> Option<String> {
+    let env_val = env::var(spec.client_id_env)
+        .ok()
+        .filter(|s| !s.trim().is_empty());
+    let config_val = config
+        .oauth
+        .get(opts.provider.as_str())
+        .and_then(|o| o.client_id.as_deref());
+    resolve_client_id_from(
+        opts.client_id.as_deref(),
+        env_val.as_deref(),
+        config_val,
+        spec.builtin_client_id,
+    )
+}
+
+fn sniff_gh_cli_identity() -> Option<(Option<String>, Option<String>, Option<String>)> {
+    if !PathIndex::from_env().contains("gh") {
+        return None;
+    }
+    let out = Command::new("gh")
+        .args(["api", "user"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let val: Value = serde_json::from_slice(&out.stdout).ok()?;
+    let (user_name, mut user_email, subject) = extract_identity_from_userinfo(&val);
+    if user_name.is_none() && user_email.is_none() && subject.is_none() {
+        return None;
+    }
+    if user_email.is_none() {
+        if let Ok(emails_out) = Command::new("gh")
+            .args(["api", "user/emails"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .output()
+        {
+            if emails_out.status.success() {
+                if let Ok(emails_val) = serde_json::from_slice::<Value>(&emails_out.stdout) {
+                    user_email = extract_github_primary_email(&emails_val);
+                }
+            }
+        }
+    }
+    Some((user_name, user_email, subject))
+}
+
+fn parse_hf_whoami_output(raw: &str) -> Option<(Option<String>, Option<String>, Option<String>)> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if trimmed.starts_with('{') {
+        let val: Value = serde_json::from_str(trimmed).ok()?;
+        let (mut name, email, sub) = extract_identity_from_userinfo(&val);
+        if name.is_none() {
+            name = non_empty_str(val.get("username")).or_else(|| non_empty_str(val.get("user")));
+        }
+        return if name.is_some() || email.is_some() || sub.is_some() {
+            Some((name, email, sub))
+        } else {
+            None
+        };
+    }
+
+    let mut full_name: Option<String> = None;
+    let mut username: Option<String> = None;
+    let mut email: Option<String> = None;
+    let mut sub: Option<String> = None;
+    let mut bare_first: Option<String> = None;
+
+    for line in trimmed.lines() {
+        let l = line.trim();
+        if l.is_empty() {
+            continue;
+        }
+        if l.to_ascii_lowercase().contains("not logged in") {
+            return None;
+        }
+        if let Some((k, v)) = l.split_once(':') {
+            let key = k.trim().to_ascii_lowercase();
+            let val = v.trim();
+            if val.is_empty() {
+                continue;
+            }
+            match key.as_str() {
+                "name" | "fullname" => {
+                    full_name.get_or_insert_with(|| val.to_string());
+                }
+                "user" | "username" => {
+                    username.get_or_insert_with(|| val.to_string());
+                }
+                "email" => {
+                    email.get_or_insert_with(|| val.to_string());
+                }
+                "id" | "sub" => {
+                    sub.get_or_insert_with(|| val.to_string());
+                }
+                _ => {}
+            }
+        } else if bare_first.is_none() && !l.contains(char::is_whitespace) {
+            bare_first = Some(l.to_string());
+        }
+    }
+
+    let name = full_name.or(username).or(bare_first);
+    if name.is_none() && email.is_none() && sub.is_none() {
+        None
+    } else {
+        Some((name, email, sub))
+    }
+}
+
+fn sniff_hf_cli_identity() -> Option<(Option<String>, Option<String>, Option<String>)> {
+    if !PathIndex::from_env().contains("hf") {
+        return None;
+    }
+    let out = Command::new("hf")
+        .args(["auth", "whoami"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    parse_hf_whoami_output(&stdout)
+}
+
+fn try_native_cli_identity(
+    provider: ProviderKind,
+) -> Option<(Option<String>, Option<String>, Option<String>)> {
+    match provider {
+        ProviderKind::OpenResearch => sniff_gh_cli_identity(),
+        ProviderKind::Huggingface => sniff_hf_cli_identity(),
+        _ => None,
+    }
+}
+
+fn missing_client_id_error(provider: ProviderKind, env_var: &str) -> SpecError {
+    let provider_id = provider.as_str();
+    let cli_hint = match provider {
+        ProviderKind::OpenResearch => {
+            " Or authenticate with `gh auth login` to reuse your GitHub CLI session."
+        }
+        ProviderKind::Huggingface => {
+            " Or authenticate with `hf auth login` to reuse your Hugging Face CLI session."
+        }
+        _ => "",
+    };
+    SpecError::Config(format!(
+        "no OAuth client ID configured for '{provider_id}'. Pass --client-id <id>, set {env_var}, or add [oauth.{provider_id}] client_id = \"...\" in config.toml.{cli_hint} See docs/oauth-app-setup.md for setup instructions."
+    ))
 }
 
 fn run_oauth_pkce_login(
@@ -970,8 +1167,8 @@ fn run_oauth_pkce_login(
     state_dir: &Path,
     opts: &LoginOptions,
 ) -> Result<LoginOutcome, SpecError> {
-    let spec = resolve_oauth_spec(opts)?;
-    let client_id = resolve_client_id(opts, &spec);
+    let spec = resolve_oauth_spec(opts, config)?;
+    let client_id = resolve_client_id(opts, &spec, config);
 
     if opts.dry_run {
         let port_label = if opts.redirect_port == 0 {
@@ -1001,6 +1198,7 @@ fn run_oauth_pkce_login(
             token_storage: None,
             plan: Some(LoginDryRunPlan {
                 method: AuthMethod::OAuthPkce,
+                client_id,
                 authorize_url: Some(spec.authorize_url),
                 token_url: Some(spec.token_url),
                 userinfo_url: spec.userinfo_url,
@@ -1018,10 +1216,69 @@ fn run_oauth_pkce_login(
     }
 
     if !spec.openrouter_pkce && client_id.is_none() {
-        return Err(SpecError::Usage(format!(
-            "OAuth client ID required for '{}'; pass --client-id <id> or set {}",
-            opts.provider, spec.client_id_env
-        )));
+        let no_custom_urls = opts.authorize_url.is_none() && opts.token_url.is_none();
+        if no_custom_urls {
+            if let Some((user_name, user_email, subject)) = try_native_cli_identity(opts.provider) {
+                let inferred_tier = opts
+                    .explicit_tier
+                    .or_else(|| user_email.as_deref().map(infer_tier_from_email))
+                    .or_else(|| {
+                        config
+                            .profiles
+                            .get(&opts.profile_id)
+                            .map(|p| p.account_tier)
+                    })
+                    .unwrap_or(AccountTier::Personal);
+
+                let identity = ProviderIdentity {
+                    user_name: user_name.clone(),
+                    user_email: user_email.clone(),
+                    subject: subject.clone(),
+                    auth_method: AuthMethod::VendorCli,
+                    signed_in_at: utc_now_rfc3339(),
+                };
+
+                let entry = config
+                    .profiles
+                    .entry(opts.profile_id.clone())
+                    .or_insert_with(|| ProfileConfig {
+                        provider: opts.provider,
+                        account_tier: inferred_tier,
+                        model: None,
+                        binary: None,
+                        config_dir: None,
+                        endpoint: None,
+                        api_key_env: None,
+                        secret_ref: None,
+                        permission: None,
+                        env: BTreeMap::new(),
+                        extra_args: Vec::new(),
+                        identity: None,
+                    });
+                entry.provider = opts.provider;
+                entry.account_tier = inferred_tier;
+                entry.identity = Some(identity);
+
+                if config.default_profile.is_none() {
+                    config.default_profile = Some(opts.profile_id.clone());
+                }
+                config.save(config_path)?;
+
+                return Ok(LoginOutcome {
+                    profile: opts.profile_id.clone(),
+                    provider: opts.provider,
+                    account_tier: inferred_tier,
+                    auth_method: AuthMethod::VendorCli,
+                    dry_run: false,
+                    user_name,
+                    user_email,
+                    subject,
+                    token_storage: Some("vendor_cli".to_string()),
+                    plan: None,
+                });
+            }
+        }
+        return Err(missing_client_id_error(opts.provider, spec.client_id_env));
     }
 
     let listener = TcpListener::bind(("127.0.0.1", opts.redirect_port)).map_err(|err| {
@@ -1289,6 +1546,7 @@ fn run_vendor_cli_login(
             token_storage: None,
             plan: Some(LoginDryRunPlan {
                 method: AuthMethod::VendorCli,
+                client_id: None,
                 authorize_url: None,
                 token_url: None,
                 userinfo_url: None,
@@ -1409,7 +1667,11 @@ pub fn login_provider(
     state_dir: &Path,
     opts: &LoginOptions,
 ) -> Result<LoginOutcome, SpecError> {
-    let explicit_oauth = opts.authorize_url.is_some() || opts.token_url.is_some();
+    let config_oauth = config.oauth.get(opts.provider.as_str()).is_some_and(|c| {
+        non_empty_trimmed(c.authorize_url.as_ref()).is_some()
+            || non_empty_trimmed(c.token_url.as_ref()).is_some()
+    });
+    let explicit_oauth = opts.authorize_url.is_some() || opts.token_url.is_some() || config_oauth;
     if explicit_oauth || default_oauth_spec(opts.provider).is_some() {
         run_oauth_pkce_login(config, config_path, state_dir, opts)
     } else if supports_vendor_cli_login(opts.provider) {
@@ -1584,5 +1846,180 @@ mod tests {
                 Some("4242".to_string())
             )
         );
+    }
+
+    #[test]
+    fn client_id_four_tier_precedence_and_empty_filtering() {
+        assert_eq!(
+            resolve_client_id_from(
+                Some("cli-id"),
+                Some("env-id"),
+                Some("cfg-id"),
+                Some("builtin-id")
+            ),
+            Some("cli-id".to_string())
+        );
+        assert_eq!(
+            resolve_client_id_from(
+                Some("   "),
+                Some("env-id"),
+                Some("cfg-id"),
+                Some("builtin-id")
+            ),
+            Some("env-id".to_string())
+        );
+        assert_eq!(
+            resolve_client_id_from(None, Some(""), Some("cfg-id"), Some("builtin-id")),
+            Some("cfg-id".to_string())
+        );
+        assert_eq!(
+            resolve_client_id_from(None, None, Some("  "), Some("builtin-id")),
+            Some("builtin-id".to_string())
+        );
+        assert_eq!(resolve_client_id_from(None, None, None, Some("  ")), None);
+        assert_eq!(resolve_client_id_from(None, None, None, None), None);
+    }
+
+    #[test]
+    fn oauth_config_overrides_endpoints_scope_and_client_id_below_cli_flags() {
+        use crate::config::OAuthClientConfig;
+
+        let mut cfg = Config::default();
+        cfg.oauth.insert(
+            "gemini".to_string(),
+            OAuthClientConfig {
+                client_id: Some("cfg-google-id".to_string()),
+                authorize_url: Some("https://idp.example/auth".to_string()),
+                token_url: Some("https://idp.example/token".to_string()),
+                userinfo_url: Some("https://idp.example/userinfo".to_string()),
+                scope: Some("openid email".to_string()),
+            },
+        );
+
+        let base_opts = LoginOptions {
+            provider: ProviderKind::Gemini,
+            profile_id: "gemini-default".to_string(),
+            explicit_tier: None,
+            client_id: None,
+            authorize_url: None,
+            token_url: None,
+            userinfo_url: None,
+            scope: None,
+            redirect_port: 0,
+            timeout_secs: 60,
+            no_browser: true,
+            dry_run: true,
+            json_output: true,
+        };
+
+        let spec = resolve_oauth_spec(&base_opts, &cfg).expect("resolve from config");
+        assert_eq!(spec.client_id_env, "CBASH_GOOGLE_CLIENT_ID");
+        assert_eq!(spec.authorize_url, "https://idp.example/auth");
+        assert_eq!(spec.token_url, "https://idp.example/token");
+        assert_eq!(
+            spec.userinfo_url.as_deref(),
+            Some("https://idp.example/userinfo")
+        );
+        assert_eq!(spec.scope, "openid email");
+        assert_eq!(
+            resolve_client_id_from(
+                base_opts.client_id.as_deref(),
+                None,
+                cfg.oauth.get("gemini").and_then(|o| o.client_id.as_deref()),
+                spec.builtin_client_id,
+            ),
+            Some("cfg-google-id".to_string())
+        );
+
+        let mut cli_opts = base_opts;
+        cli_opts.client_id = Some("cli-google-id".to_string());
+        cli_opts.authorize_url = Some("https://cli.example/auth".to_string());
+        cli_opts.token_url = Some("https://cli.example/token".to_string());
+        cli_opts.userinfo_url = Some("https://cli.example/userinfo".to_string());
+        cli_opts.scope = Some("openid".to_string());
+
+        let cli_spec = resolve_oauth_spec(&cli_opts, &cfg).expect("cli overrides config");
+        assert_eq!(cli_spec.authorize_url, "https://cli.example/auth");
+        assert_eq!(cli_spec.token_url, "https://cli.example/token");
+        assert_eq!(
+            cli_spec.userinfo_url.as_deref(),
+            Some("https://cli.example/userinfo")
+        );
+        assert_eq!(cli_spec.scope, "openid");
+        assert_eq!(
+            resolve_client_id(&cli_opts, &cli_spec, &cfg),
+            Some("cli-google-id".to_string())
+        );
+    }
+
+    #[test]
+    fn default_oauth_specs_name_exact_env_vars_and_openrouter_requires_no_client_id() {
+        let gemini = default_oauth_spec(ProviderKind::Gemini).unwrap();
+        assert_eq!(gemini.client_id_env, "CBASH_GOOGLE_CLIENT_ID");
+        assert!(!gemini.openrouter_pkce);
+
+        let hf = default_oauth_spec(ProviderKind::Huggingface).unwrap();
+        assert_eq!(hf.client_id_env, "CBASH_HF_CLIENT_ID");
+        assert!(!hf.openrouter_pkce);
+
+        let or = default_oauth_spec(ProviderKind::OpenResearch).unwrap();
+        assert_eq!(or.client_id_env, "CBASH_GITHUB_CLIENT_ID");
+        assert!(!or.openrouter_pkce);
+
+        let openrouter = default_oauth_spec(ProviderKind::Openrouter).unwrap();
+        assert!(openrouter.openrouter_pkce);
+    }
+
+    #[test]
+    fn missing_client_id_error_is_config_error_with_actionable_guidance() {
+        for (provider, env_var) in [
+            (ProviderKind::Gemini, "CBASH_GOOGLE_CLIENT_ID"),
+            (ProviderKind::Huggingface, "CBASH_HF_CLIENT_ID"),
+            (ProviderKind::OpenResearch, "CBASH_GITHUB_CLIENT_ID"),
+        ] {
+            let err = missing_client_id_error(provider, env_var);
+            match &err {
+                SpecError::Config(msg) => {
+                    assert!(msg.contains(env_var), "missing {env_var}: {msg}");
+                    let section = format!("[oauth.{}]", provider.as_str());
+                    assert!(msg.contains(&section), "missing {section}: {msg}");
+                    assert!(
+                        msg.contains("docs/oauth-app-setup.md"),
+                        "missing docs link: {msg}"
+                    );
+                }
+                other => panic!("expected SpecError::Config, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn parse_hf_whoami_output_handles_json_kv_bare_and_logged_out() {
+        let kv = "user:  ricfulop\nfullname: Ric Fulop\nemail: ricfulop@mit.edu\norgs:  mit\n";
+        assert_eq!(
+            parse_hf_whoami_output(kv),
+            Some((
+                Some("Ric Fulop".to_string()),
+                Some("ricfulop@mit.edu".to_string()),
+                None
+            ))
+        );
+
+        let json_raw = r#"{"name":"openweights","fullname":"Open Weights","email":"ow@gmail.com","id":"hf-7"}"#;
+        assert_eq!(
+            parse_hf_whoami_output(json_raw),
+            Some((
+                Some("openweights".to_string()),
+                Some("ow@gmail.com".to_string()),
+                Some("hf-7".to_string())
+            ))
+        );
+
+        assert_eq!(
+            parse_hf_whoami_output("octocat\n"),
+            Some((Some("octocat".to_string()), None, None))
+        );
+
+        assert_eq!(parse_hf_whoami_output("Not logged in\n"), None);
     }
 }

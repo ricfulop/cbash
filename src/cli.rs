@@ -2138,6 +2138,9 @@ fn handle_login(args: LoginArgs, config_path: &Path, state_dir: &Path) -> ExitCo
             outcome.auth_method
         );
         if let Some(plan) = &outcome.plan {
+            if let Some(cid) = &plan.client_id {
+                let _ = writeln!(out, "  client_id: {cid}");
+            }
             if let Some(url) = &plan.authorize_url {
                 let _ = writeln!(out, "  authorize_url: {url}");
             }
