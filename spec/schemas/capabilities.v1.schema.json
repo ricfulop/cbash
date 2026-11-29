@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ricfulop/cbash/schemas/capabilities.v1.schema.json",
+  "title": "CBASH-1 Capabilities Document",
+  "type": "object",
+  "required": ["spec_version", "tool", "platform", "profiles", "providers"],
+  "properties": {
+    "spec_version": {
+      "const": "cbash/v1"
+    },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "platform": {
+      "type": "object",
+      "required": ["os", "arch"],
+      "properties": {
+        "os": { "type": "string" },
+        "arch": { "type": "string" }
+      }
+    },
+    "default_profile": {
+      "type": ["string", "null"]
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "provider", "account_tier", "available"],
+        "properties": {
+          "id": { "type": "string" },
+          "provider": { "type": "string" },
+          "account_tier": {
+            "type": "string",
+            "enum": ["personal", "edu", "business", "local", "other"]
+          },
+          "model": { "type": ["string", "null"] },
+          "available": { "type": "boolean" }
+        }
+      }
+    },
+    "providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "binary", "installed", "features"],
+        "properties": {
+          "id": { "type": "string" },
+          "binary": { "type": "string" },
+          "installed": { "type": "boolean" },
+          "isolation_env": { "type": ["string", "null"] },
+          "features": {
+            "type": "object",
+            "required": ["streaming", "sessions", "system_prompt", "permission_modes", "multi_account"],
+            "properties": {
+              "streaming": { "type": "boolean" },
+              "sessions": { "type": "boolean" },
+              "system_prompt": { "type": "boolean" },
+              "permission_modes": { "type": "boolean" },
+              "multi_account": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

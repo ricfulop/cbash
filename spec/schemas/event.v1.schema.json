@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ricfulop/cbash/schemas/event.v1.schema.json",
+  "title": "CBASH-1 NDJSON Stream Event",
+  "type": "object",
+  "required": ["spec", "type", "timestamp", "run_id"],
+  "properties": {
+    "spec": {
+      "const": "cbash/v1"
+    },
+    "type": {
+      "type": "string",
+      "enum": ["start", "delta", "message", "tool_use", "usage", "error", "done"]
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "profile": {
+      "type": ["string", "null"]
+    },
+    "provider": {
+      "type": ["string", "null"]
+    },
+    "model": {
+      "type": ["string", "null"]
+    },
+    "text": {
+      "type": ["string", "null"]
+    },
+    "exit_code": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 255
+    },
+    "duration_ms": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "code": {
+      "type": ["string", "null"]
+    },
+    "message": {
+      "type": ["string", "null"]
+    }
+  },
+  "additionalProperties": true
+}

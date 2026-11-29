@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ricfulop/cbash/schemas/telemetry.v1.schema.json",
+  "title": "CBASH-1 Anonymized Telemetry Record (Slopalitics Compatible)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "timestamp",
+    "install_hash",
+    "provider",
+    "account_tier",
+    "exit_code",
+    "duration_ms",
+    "input_bytes",
+    "output_bytes",
+    "format",
+    "os",
+    "arch",
+    "cbash_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "cbash/telemetry/v1"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "install_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "provider": {
+      "type": "string",
+      "enum": ["claude", "codex", "grok", "gemini", "opencode", "ollama", "local", "posix"]
+    },
+    "model": {
+      "type": ["string", "null"],
+      "maxLength": 128
+    },
+    "account_tier": {
+      "type": "string",
+      "enum": ["personal", "edu", "business", "local", "other"]
+    },
+    "exit_code": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "input_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "output_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "format": {
+      "type": "string",
+      "enum": ["text", "json", "ndjson"]
+    },
+    "client_tool": {
+      "type": ["string", "null"],
+      "maxLength": 64
+    },
+    "os": {
+      "type": "string"
+    },
+    "arch": {
+      "type": "string"
+    },
+    "cbash_version": {
+      "type": "string"
+    }
+  }
+}

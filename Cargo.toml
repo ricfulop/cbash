@@ -1,0 +1,30 @@
+[package]
+name = "cbash"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.78"
+description = "cbash — POSIX-style CLI specification, multi-account hub, conformance suite, and opt-in telemetry for AI CLIs"
+license = "MIT"
+repository = "https://github.com/ricfulop/cbash"
+homepage = "https://github.com/ricfulop/cbash"
+keywords = ["ai", "cli", "posix", "llm", "orchestrator"]
+categories = ["command-line-utilities", "development-tools"]
+
+[[bin]]
+name = "cbash"
+path = "src/main.rs"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+clap = { version = "4.5", features = ["derive", "env"] }
+dirs = "5.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+thiserror = "2.0"
+toml = "0.8"
+ureq = { version = "2.12", default-features = false, features = ["json", "tls"] }
+uuid = { version = "1.11", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3.14"

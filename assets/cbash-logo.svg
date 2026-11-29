@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 156" role="img" aria-label="cbash logo">
+  <defs>
+    <style>
+      .bg { fill: #0d1117; stroke: #263042; stroke-width: 2; }
+      .prompt { fill: #6e7681; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size: 62px; font-weight: 700; }
+      .cba-blue { fill: #2563eb; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size: 76px; font-weight: 800; letter-spacing: -1.5px; }
+      .cba-red { fill: #c8102e; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size: 76px; font-weight: 800; letter-spacing: -1.5px; }
+      .cursor { fill: #2563eb; }
+      .sub { fill: #9aa4b2; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size: 15px; font-weight: 500; letter-spacing: 0.3px; }
+    </style>
+  </defs>
+  <rect class="bg" x="4" y="4" width="552" height="148" rx="14" />
+  <circle cx="30" cy="24" r="5.5" fill="#c8102e" />
+  <circle cx="48" cy="24" r="5.5" fill="#2563eb" />
+  <circle cx="66" cy="24" r="5.5" fill="#3b4659" />
+  <text x="56" y="98">
+    <tspan class="prompt">$ </tspan><tspan class="cba-blue">c</tspan><tspan class="cba-red">b</tspan><tspan class="cba-blue">ash</tspan>
+  </text>
+  <rect class="cursor" x="368" y="45" width="15" height="58" rx="2" opacity="0.9" />
+  <text class="sub" x="56" y="130">POSIX CLI spec and multi-account hub for AI tools</text>
+</svg>
