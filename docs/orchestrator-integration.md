@@ -12,9 +12,12 @@ cbash capabilities --json
 
 The JSON response matches [`spec/schemas/capabilities.v1.schema.json`](../spec/schemas/capabilities.v1.schema.json):
 
-- `default_profile`: the user's preferred profile, or `null`.
-- `profiles`: every configured subscription profile (for example `claude-personal`, `claude-edu`, `codex-business`, `local-qwen`), its `provider`, `account_tier`, default `model`, and whether the backend binary or endpoint is currently `available`.
-- `providers`: feature flags (`streaming`, `sessions`, `system_prompt`, `permission_modes`, `multi_account`) for each registered driver.
+- `default_profile` and `default_compute`: the user's active defaults, or `null`.
+- `profiles`: every configured inference profile (for example `claude-personal`, `claude-edu`, `codex-business`, `free-huggingface`, `free-open-research`, `local-qwen`), its `provider`, `account_tier`, default `model`, and whether the backend is `available`.
+- `providers`: feature flags (`streaming`, `sessions`, `system_prompt`, `permission_modes`, `multi_account`) for each registered inference driver.
+- `free_models`: built-in zero-cost open-model inference endpoints (`open-research`, `huggingface`, `openrouter`, `ollama`) with live token or binary `ready` flags.
+- `compute_profiles` and `compute_providers`: connected compute and sandbox accounts (`modal`, `tinker`, `hf-jobs`, `open-research`, `kubernetes`, `vercel-sandbox`, `prime-intellect`, `slurm`, `ray`).
+- `vault`: whether the local Argon2id + XChaCha20-Poly1305 secret vault is initialized.
 
 ## 2. Invoke any profile with one command shape
 

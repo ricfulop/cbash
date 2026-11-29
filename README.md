@@ -3,59 +3,67 @@
 </p>
 
 <p align="center">
-  <strong>One POSIX CLI contract for every AI tool and every subscription account.</strong>
+  <strong>One fast POSIX CLI hub for every AI model, free inference endpoint, compute cluster, and encrypted secret.</strong>
 </p>
 
 <p align="center">
   <a href="spec/CBASH-1.md">Specification (CBASH-1)</a>
   &middot;
+  <a href="docs/compute-and-free-inference.md">Free Inference &amp; Compute</a>
+  &middot;
+  <a href="docs/vault-security.md">Encrypted Vault</a>
+  &middot;
   <a href="docs/orchestrator-integration.md">Orchestrator Integration</a>
   &middot;
   <a href="docs/slopalitics-telemetry.md">Slopalitics Telemetry</a>
-  &middot;
-  <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
 ---
 
-AI CLIs do not agree on basic command flags. Claude Code uses `-p` and `--output-format stream-json`. Codex uses `exec --json` and `CODEX_HOME`. Gemini CLI uses `-p` and `--approval-mode`. OpenCode uses `run --format json`. Local models speak HTTP or `ollama run`. When you hold personal, edu, and business subscriptions across several providers, memorizing flags and juggling auth directories breaks down.
+AI CLIs disagree on every flag, auth directory, and exit code. Compute tools and sandboxes multiply the problem across Modal, Tinker, HF Jobs, Open Research, Kubernetes, Vercel Sandboxes, Prime Intellect, Slurm, and Ray.
 
-`cbash` fixes that at the terminal boundary. It ships three artifacts in one repository:
+`cbash` puts one fast Rust binary and one POSIX contract in front of all of them. Connect a coding tool or orchestrator once via `cbash capabilities --json` and expose:
 
-1. **The CBASH-1 specification** ([`spec/CBASH-1.md`](spec/CBASH-1.md)) and JSON Schemas ([`spec/schemas/`](spec/schemas/)) defining POSIX flags, multi-account isolation, NDJSON event streams, semantic exit codes, and opt-in telemetry.
-2. **The `cbash` Rust binary**, a single zero-dependency executable for macOS, Linux, and Windows terminals (PowerShell, CMD, Git Bash, WSL).
-3. **A built-in conformance suite** (`cbash conformance <binary>`) that verifies any AI CLI or wrapper against CBASH-1.
+1. **Multi-account AI CLIs** (`claude`, `codex`, `grok`, `gemini`, `opencode`, `ollama`, `local`, `posix`) with isolated personal, edu, and business profiles.
+2. **Built-in free open-model inference** (`open-research`, `huggingface`, `openrouter`, and local `ollama`) discoverable out of the box via `cbash free`.
+3. **Compute and sandbox accounts** (`modal`, `tinker`, `hf-jobs`, `open-research`, `kubernetes`, `vercel-sandbox`, `prime-intellect`, `slurm`, `ray`) via `cbash compute`.
+4. **Encrypted local secret storage** (`cbash vault`) using Argon2id and XChaCha20-Poly1305 AEAD, loaded lazily so normal invocations stay fast.
+5. **Built-in CBASH-1 conformance suite** (`cbash conformance <binary>`) and opt-in anonymized telemetry (`cbash stats`) for backends such as slopalitics.
 
-## Connect once, use every tool
-
-When you plug a new coding tool, editor plugin, or multi-agent orchestrator into `cbash`, it connects once via `cbash capabilities --json` and gets every configured provider, account profile, and local model behind one interface.
+## Connect once, use everything
 
 ```sh
-# Discover every installed provider and configured subscription profile
+# Discover installed CLIs, free inference endpoints, compute accounts, and vault status in one call
 cbash capabilities --json
 
-# Pipe a diff to your work Claude subscription
-git diff | cbash run -P claude-work "Review this diff for race conditions"
+# Pipe a diff to any subscription or free model with identical flags
+git diff | cbash run -P claude-work        "Review this diff for race conditions"
+git diff | cbash run -P claude-edu         "Review this diff for race conditions"
+git diff | cbash run -P codex-work         "Review this diff for race conditions"
+git diff | cbash run -P free-huggingface   "Review this diff for race conditions"
+git diff | cbash run -P free-open-research "Review this diff for race conditions"
+git diff | cbash run -P free-openrouter    "Review this diff for race conditions"
 
-# Run the same command against your edu account, Codex, Grok, Gemini, or a local model
-git diff | cbash run -P claude-edu   "Review this diff for race conditions"
-git diff | cbash run -P codex-work   "Review this diff for race conditions"
-git diff | cbash run -P grok-main    "Review this diff for race conditions"
-git diff | cbash run -P gemini-main  "Review this diff for race conditions"
-git diff | cbash run -P local-qwen   "Review this diff for race conditions"
+# List built-in free inference connections and see which tokens are ready
+cbash free
 
-# Stream structured NDJSON for orchestrators and scripts
-cbash run -P codex-work -f ndjson --permission readonly "List all public exports"
+# Connect and target compute or sandbox accounts from the same hub
+cbash compute add slurm-lab --backend slurm --tier edu --partition gpu --gpu a100:1
+cbash compute add modal-dev --backend modal --tier personal
+cbash compute add prime-rl  --backend prime-intellect --tier personal
+cbash compute run -C slurm-lab --dry-run -- python train.py
 
-# Inspect the exact translated vendor command without executing it
-cbash run -P claude-work --dry-run "Hello"
+# Store inference keys encrypted locally (Argon2id + XChaCha20-Poly1305, 0600 permissions)
+cbash vault init
+cbash vault set HF_TOKEN --from-env HF_TOKEN
+cbash profile add hf-secure --provider huggingface --tier free --secret-ref vault:HF_TOKEN
 ```
 
 ## Quick start
 
 ### Install from source
 
-Requires Rust 1.78 or newer.
+Requires Rust 1.78 or newer. Release builds enable thin LTO and symbol stripping for low startup latency.
 
 ```sh
 git clone https://github.com/ricfulop/cbash.git
@@ -63,45 +71,44 @@ cd cbash
 cargo install --path .
 ```
 
-### Auto-detect installed AI CLIs
+### Auto-detect installed CLIs and free endpoints
 
 ```sh
 cbash init
 cbash doctor
 ```
 
-`cbash init` scans `PATH` for `claude`, `codex`, `grok`, `gemini`, `opencode`, and `ollama`, then writes an initial config file:
+`cbash init` scans `PATH` in a single pass for installed AI CLIs and registers ready-to-use free inference profiles (`free-open-research`, `free-huggingface`, `free-openrouter`) in:
 
 - macOS and Linux: `$XDG_CONFIG_HOME/cbash/config.toml` (defaults to `~/.config/cbash/config.toml`)
 - Windows: `%APPDATA%\cbash\config.toml`
 - Override anywhere: `CBASH_CONFIG=/path/to/config.toml`
 
-### Manage multiple accounts per provider
-
-Keep personal, edu, and business subscriptions isolated without overwriting global credentials.
-
-```sh
-cbash profile add claude-personal --provider claude --tier personal --model claude-sonnet-4-6
-cbash profile add claude-edu      --provider claude --tier edu      --model claude-opus-4-6
-cbash profile add codex-business  --provider codex  --tier business --model gpt-5.4
-cbash profile add local-qwen      --provider local  --tier local    --model qwen2.5-coder:32b \
-  --endpoint http://127.0.0.1:11434/v1/chat/completions
-
-cbash profile list
-cbash profile use claude-personal
-```
-
-Each profile gets its own isolated config home (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME`, `XDG_CONFIG_HOME`) or `api_key_env` variable reference. Secrets stay out of `config.toml`.
-
 ## Provider translation matrix
 
-| Concept | `cbash` (CBASH-1) | `claude` | `codex` | `gemini` | `opencode` | `local` (HTTP) |
+| Concept | `cbash` (CBASH-1) | `claude` | `codex` | `gemini` | `opencode` | `huggingface` / `openrouter` / `open-research` |
 | --- | --- | --- | --- | --- | --- | --- |
 | One-shot prompt | `cbash run "<prompt>"` | `claude -p "<prompt>"` | `codex exec "<prompt>"` | `gemini -p "<prompt>"` | `opencode run "<prompt>"` | `POST /v1/chat/completions` |
 | Model | `-m <id>` | `--model <id>` | `-m <id>` | `-m <id>` | `-m <id>` | `"model": "<id>"` |
 | Structured stream | `-f ndjson` | `--output-format stream-json` | `--json` | `--output-format stream-json` | `--format json` | Wrapped in `cbash/v1` |
 | Permission policy | `--permission readonly` | `--permission-mode plan` | `--sandbox read-only` | `--approval-mode default` | Default guarded | N/A |
-| Account isolation | `-P <profile>` | `CLAUDE_CONFIG_DIR` | `CODEX_HOME` | `GEMINI_CLI_HOME` | `XDG_CONFIG_HOME` | `endpoint` + `api_key_env` |
+| Account isolation | `-P <profile>` | `CLAUDE_CONFIG_DIR` | `CODEX_HOME` | `GEMINI_CLI_HOME` | `XDG_CONFIG_HOME` | `api_key_env` or `vault:<KEY>` |
+
+## Compute and sandbox backends
+
+| Backend | Category | CLI or transport | Auth or isolation |
+| --- | --- | --- | --- |
+| `modal` | Serverless | `modal` | `MODAL_PROFILE`, `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET` |
+| `tinker` | Training | `tinker` | `TINKER_API_KEY` |
+| `hf-jobs` | Serverless | `hf jobs run` | `HF_TOKEN` |
+| `open-research` | Cluster | Open Research API / CLI | `OPEN_RESEARCH_API_KEY` |
+| `kubernetes` | Cluster | `kubectl` | `KUBECONFIG`, `--context`, `--namespace` |
+| `vercel-sandbox` | Sandbox | `vercel` | `VERCEL_TOKEN` |
+| `prime-intellect` | Sandbox | `prime` | `PRIME_API_KEY` |
+| `slurm` | Cluster | `srun` / `sbatch` | Partition, account, GPU spec, optional SSH target |
+| `ray` | Cluster | `ray job submit` | `RAY_ADDRESS` |
+
+See [`docs/compute-and-free-inference.md`](docs/compute-and-free-inference.md) for examples.
 
 ## Semantic exit codes
 
@@ -112,7 +119,7 @@ Orchestrators branch on stable POSIX exit codes instead of scraping vendor stder
 | `0` | `OK` | Command succeeded |
 | `2` | `USAGE_ERROR` | Invalid flags, missing prompt, or invalid config |
 | `10` | `PROVIDER_NOT_FOUND` | Provider binary or endpoint missing |
-| `11` | `AUTH_ERROR` | Expired or missing credentials |
+| `11` | `AUTH_ERROR` | Expired credentials or failed vault decryption |
 | `12` | `RATE_LIMITED` | Quota exhausted (fail over to next account profile) |
 | `13` | `UNSUPPORTED` | Flag or model unsupported by backend |
 | `14` | `CONTEXT_EXCEEDED` | Input exceeded context window |
@@ -123,21 +130,15 @@ Orchestrators branch on stable POSIX exit codes instead of scraping vendor stder
 
 ## Opt-in anonymized stats (slopalitics)
 
-`cbash` logs local operational counters so you can run `cbash stats` offline to see which providers and models you use, how fast they respond, and where rate limits hit.
-
-Remote telemetry is **off by default**. If you opt in (`telemetry.enabled = true` or `CBASH_TELEMETRY=1`), `cbash` sends strictly anonymized `cbash/telemetry/v1` counters to your configured collector endpoint (such as a slopalitics backend). Prompts, outputs, file paths, usernames, hostnames, API keys, and custom profile names are never included.
-
-Audit the exact JSON payload before enabling anything:
+Remote telemetry is **off by default**. Local counters run offline via `cbash stats`. Audit the exact `cbash/telemetry/v1` payload before opting in:
 
 ```sh
 cbash stats --inspect-payload
 ```
 
-See [`docs/slopalitics-telemetry.md`](docs/slopalitics-telemetry.md) for the full privacy contract and collector schema.
+See [`docs/slopalitics-telemetry.md`](docs/slopalitics-telemetry.md) for the privacy contract and collector schema.
 
 ## Conformance testing
-
-Verify `cbash` or any third-party AI CLI against CBASH-1:
 
 ```sh
 cbash conformance cbash
