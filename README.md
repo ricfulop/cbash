@@ -63,9 +63,25 @@ cbash profile add hf-secure --provider huggingface --tier free --secret-ref vaul
 
 ## Quick start
 
-### Install from source
+### One-line install (macOS, Linux, WSL, Windows)
 
-Requires Rust 1.78 or newer. Release builds enable thin LTO and symbol stripping for low startup latency.
+**macOS, Linux, and WSL:**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ricfulop/cbash/main/install.sh | sh
+```
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/ricfulop/cbash/main/install.ps1 | iex
+```
+
+Both installers download the SHA-256 verified release binary for your platform and fall back to building from source with `cargo` if no prebuilt archive matches.
+
+### Build from source
+
+Requires Rust 1.78 or newer. Release builds enable thin LTO and symbol stripping for ~7-9 ms startup latency.
 
 ```sh
 git clone https://github.com/ricfulop/cbash.git

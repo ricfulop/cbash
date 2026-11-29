@@ -33,6 +33,8 @@ When the OAuth provider returns an OIDC `id_token` or UserInfo payload, `cbash`:
 3. Stores the access token inside your encrypted `cbash vault` (when initialized and unlocked) or an owner-only (`0600`) per-profile token file, never in `config.toml`.
 4. Never includes `user_name` or `user_email` in `cbash/telemetry/v1` slopalitics payloads.
 
+Client IDs resolve in order: `--client-id`, `CBASH_<PROVIDER>_CLIENT_ID`, `[oauth.<provider>]` in `config.toml`, then compile-time public client IDs baked into official release builds. See [`docs/oauth-app-setup.md`](oauth-app-setup.md) to register public PKCE apps for official releases. If no client ID is configured for `open-research` or `huggingface`, `cbash login` falls back to an authenticated `gh` or `hf` CLI to capture `user_name` and `user_email`.
+
 ## Check who is signed in (`cbash whoami` and `cbash logout`)
 
 ```sh
