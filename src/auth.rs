@@ -1,5 +1,7 @@
 use crate::brand;
-use crate::config::{default_profile_config_dir, expand_tilde, Config, ProfileConfig};
+use crate::config::{
+    default_profile_config_dir, expand_tilde, is_default_claude_dir, Config, ProfileConfig,
+};
 use crate::domain::{
     utc_now_rfc3339, AccountTier, AuthMethod, ExitCode, ProviderIdentity, ProviderKind, SpecError,
     TOOL_VERSION,
@@ -1920,7 +1922,9 @@ fn vendor_cli_login_spec(
     let mut env_map = BTreeMap::new();
     match provider {
         ProviderKind::Claude => {
-            env_map.insert("CLAUDE_CONFIG_DIR".to_string(), dir_str);
+            if !is_default_claude_dir(config_dir, None) {
+                env_map.insert("CLAUDE_CONFIG_DIR".to_string(), dir_str);
+            }
             Some((bin, vec!["auth".to_string(), "login".to_string()], env_map))
         }
         ProviderKind::Codex => {
@@ -1964,24 +1968,38 @@ pub fn sniff_local_identity(
                 .unwrap_or((None, None, None))
         }
         ProviderKind::Claude => {
-            let output = Command::new("claude")
-                .args(["auth", "status", "--json"])
-                .env("CLAUDE_CONFIG_DIR", config_dir)
-                .stdin(Stdio::null())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::null())
-                .output();
-            let Ok(out) = output else {
-                return (None, None, None);
-            };
-            if !out.status.success() {
-                return (None, None, None);
+            let probe =
+                |use_env: bool| -> Option<(Option<String>, Option<String>, Option<String>)> {
+                    let mut cmd = Command::new("claude");
+                    cmd.args(["auth", "status", "--json"])
+                        .stdin(Stdio::null())
+                        .stdout(Stdio::piped())
+                        .stderr(Stdio::null());
+                    if use_env {
+                        cmd.env("CLAUDE_CONFIG_DIR", config_dir);
+                    } else {
+                        cmd.env_remove("CLAUDE_CONFIG_DIR");
+                    }
+                    let out = cmd.output().ok()?;
+                    if !out.status.success() {
+                        return None;
+                    }
+                    let val = serde_json::from_slice::<Value>(&out.stdout).ok()?;
+                    if val.get("loggedIn").and_then(Value::as_bool) == Some(false) {
+                        return None;
+                    }
+                    let account = val.get("account").unwrap_or(&val);
+                    Some(extract_identity_from_userinfo(account))
+                };
+
+            if is_default_claude_dir(config_dir, None) {
+                if let Some(id) = probe(false) {
+                    if id.0.is_some() || id.1.is_some() || id.2.is_some() {
+                        return id;
+                    }
+                }
             }
-            let Ok(val) = serde_json::from_slice::<Value>(&out.stdout) else {
-                return (None, None, None);
-            };
-            let account = val.get("account").unwrap_or(&val);
-            extract_identity_from_userinfo(account)
+            probe(true).unwrap_or((None, None, None))
         }
         _ => (None, None, None),
     }
@@ -2058,6 +2076,9 @@ fn run_vendor_cli_login(
 
     let mut cmd = Command::new(&program);
     cmd.args(&args);
+    if opts.provider == ProviderKind::Claude && !env_map.contains_key("CLAUDE_CONFIG_DIR") {
+        cmd.env_remove("CLAUDE_CONFIG_DIR");
+    }
     for (k, v) in &env_map {
         cmd.env(k, v);
     }

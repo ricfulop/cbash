@@ -1,4 +1,4 @@
-use crate::config::{expand_tilde, ProfileConfig};
+use crate::config::{expand_tilde, is_default_claude_dir, ProfileConfig};
 use crate::domain::{
     AccountTier, FreeModelCapability, InvocationPlan, OutputFormat, PermissionMode,
     ProviderCapability, ProviderFeatures, ProviderKind, RunRequest, SpecError, TransportKind,
@@ -337,10 +337,13 @@ fn build_profile_env(
     }
 
     if let Some(dir) = prof.config_dir.as_deref().filter(|d| !d.trim().is_empty()) {
-        let expanded = expand_tilde(dir).to_string_lossy().into_owned();
+        let expanded_path = expand_tilde(dir);
+        let expanded = expanded_path.to_string_lossy().into_owned();
         match kind {
             ProviderKind::Claude => {
-                env_map.insert("CLAUDE_CONFIG_DIR".to_string(), expanded);
+                if !is_default_claude_dir(&expanded_path, None) {
+                    env_map.insert("CLAUDE_CONFIG_DIR".to_string(), expanded);
+                }
             }
             ProviderKind::Codex => {
                 env_map.insert("CODEX_HOME".to_string(), expanded);

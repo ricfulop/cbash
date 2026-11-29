@@ -120,6 +120,9 @@ fn execute_subprocess(
     Option<RunErrorDetail>,
 ) {
     let mut cmd = Command::new(program);
+    if plan.provider == ProviderKind::Claude && !plan.env.contains_key("CLAUDE_CONFIG_DIR") {
+        cmd.env_remove("CLAUDE_CONFIG_DIR");
+    }
     cmd.args(args)
         .envs(&plan.env)
         .stdin(Stdio::null())
@@ -625,6 +628,9 @@ pub fn run_interactive_chat(plan: &InvocationPlan) -> ExitCode {
     };
 
     let mut cmd = Command::new(program);
+    if plan.provider == ProviderKind::Claude && !plan.env.contains_key("CLAUDE_CONFIG_DIR") {
+        cmd.env_remove("CLAUDE_CONFIG_DIR");
+    }
     cmd.args(args)
         .envs(&plan.env)
         .stdin(Stdio::inherit())

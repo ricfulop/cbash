@@ -2536,15 +2536,16 @@ fn build_test_release_archive(
         "zip" => {
             #[cfg(windows)]
             {
-                let src = staged_bin.display().to_string().replace('\'', "''");
+                let src = stage.display().to_string().replace('\'', "''");
                 let dst = archive_path.display().to_string().replace('\'', "''");
-                let script =
-                    format!("Compress-Archive -Path '{src}' -DestinationPath '{dst}' -Force");
+                let script = format!(
+                    "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory('{src}', '{dst}')"
+                );
                 let status = Command::new("powershell")
                     .args(["-NoProfile", "-Command", &script])
                     .status()
-                    .expect("run powershell Compress-Archive");
-                assert!(status.success(), "Compress-Archive failed");
+                    .expect("run powershell ZipFile::CreateFromDirectory");
+                assert!(status.success(), "ZipFile::CreateFromDirectory failed");
             }
             #[cfg(not(windows))]
             {

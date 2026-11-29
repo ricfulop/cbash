@@ -324,14 +324,14 @@ fn extract_archive(archive_path: &Path, extract_dir: &Path, ext: &str) -> Result
                 let archive_esc = archive_path.display().to_string().replace('\'', "''");
                 let dest_esc = extract_dir.display().to_string().replace('\'', "''");
                 let script = format!(
-                    "Expand-Archive -LiteralPath '{archive_esc}' -DestinationPath '{dest_esc}' -Force"
+                    "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; if (Test-Path -LiteralPath '{dest_esc}') {{ Remove-Item -LiteralPath '{dest_esc}' -Recurse -Force }}; [System.IO.Compression.ZipFile]::ExtractToDirectory('{archive_esc}', '{dest_esc}')"
                 );
                 Command::new("powershell")
                     .args(["-NoProfile", "-Command", &script])
                     .output()
                     .map_err(|err| {
                         SpecError::General(format!(
-                            "failed to invoke powershell Expand-Archive: {err}"
+                            "failed to invoke powershell ZipFile extraction: {err}"
                         ))
                     })?
             }

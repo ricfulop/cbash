@@ -1,5 +1,5 @@
 use crate::auth::infer_tier_from_email;
-use crate::config::{expand_tilde, Config, ProfileConfig};
+use crate::config::{expand_tilde, is_default_claude_dir, resolve_home_dir, Config, ProfileConfig};
 use crate::domain::{utc_now_rfc3339, AccountTier, AuthMethod, ProviderIdentity, ProviderKind};
 use crate::path_index::PathIndex;
 use base64::engine::general_purpose::{URL_SAFE, URL_SAFE_NO_PAD};
@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-const CLAUDE_SNIFF_TIMEOUT: Duration = Duration::from_secs(3);
+const CLAUDE_SNIFF_TIMEOUT: Duration = Duration::from_secs(8);
 
 const IGNORED_SUFFIX_TOKENS: [&str; 7] =
     ["backup", "bak", "tmp", "temp", "old", "trash", "archive"];
@@ -125,6 +125,17 @@ pub fn format_display_dir(home_dir: &Path, path: &Path) -> String {
         return format!("~/{rel_str}");
     }
     path.to_string_lossy().into_owned()
+}
+
+fn is_non_claude_code_app_dir(path: &Path) -> bool {
+    let has_operon = path.join("operon-cli.db").exists();
+    if !has_operon {
+        return false;
+    }
+    let has_claude_code_markers = path.join("settings.json").exists()
+        || path.join("projects").is_dir()
+        || path.join("sessions").is_dir();
+    !has_claude_code_markers
 }
 
 fn directory_has_entries(path: &Path) -> bool {
@@ -344,18 +355,26 @@ fn sniff_codex_folder(config_dir: &Path, profile_id: &str) -> SniffOutcome {
 fn run_command_with_timeout(
     program: &Path,
     args: &[&str],
-    env_key: &str,
-    env_val: &Path,
+    env_set: Option<(&str, &Path)>,
+    env_remove: Option<&str>,
+    home_override: Option<&Path>,
     timeout: Duration,
 ) -> Option<Vec<u8>> {
-    let mut child = Command::new(program)
-        .args(args)
-        .env(env_key, env_val)
+    let mut cmd = Command::new(program);
+    cmd.args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
+        .stderr(Stdio::null());
+    if let Some(key) = env_remove {
+        cmd.env_remove(key);
+    }
+    if let Some((key, val)) = env_set {
+        cmd.env(key, val);
+    }
+    if let Some(home) = home_override {
+        cmd.env("HOME", home);
+    }
+    let mut child = cmd.spawn().ok()?;
 
     let stdout_pipe = child.stdout.take();
     let reader = std::thread::spawn(move || {
@@ -395,11 +414,16 @@ fn parse_claude_auth_status(val: &Value, profile_id: &str) -> SniffOutcome {
     let email = non_empty_str(val.get("email"))
         .or_else(|| non_empty_str(val.pointer("/account/email")))
         .or_else(|| non_empty_str(val.pointer("/oauthAccount/emailAddress")));
+    let org_name = non_empty_str(val.get("orgName")).filter(|org| {
+        !email
+            .as_deref()
+            .is_some_and(|mail| org.starts_with(mail) && org.ends_with("Organization"))
+    });
     let name = non_empty_str(val.get("name"))
         .or_else(|| non_empty_str(val.pointer("/account/name")))
         .or_else(|| non_empty_str(val.pointer("/account/displayName")))
         .or_else(|| non_empty_str(val.pointer("/oauthAccount/displayName")))
-        .or_else(|| non_empty_str(val.get("orgName")));
+        .or(org_name);
     let subject = value_as_id(val.get("accountUuid"))
         .or_else(|| value_as_id(val.pointer("/account/uuid")))
         .or_else(|| value_as_id(val.get("sub")))
@@ -440,8 +464,28 @@ fn parse_claude_auth_status(val: &Value, profile_id: &str) -> SniffOutcome {
     }
 }
 
+fn probe_claude_status_once(
+    bin: &Path,
+    profile_id: &str,
+    env_set: Option<(&str, &Path)>,
+    env_remove: Option<&str>,
+    home_override: Option<&Path>,
+) -> Option<SniffOutcome> {
+    let stdout = run_command_with_timeout(
+        bin,
+        &["auth", "status", "--json"],
+        env_set,
+        env_remove,
+        home_override,
+        CLAUDE_SNIFF_TIMEOUT,
+    )?;
+    let val = serde_json::from_slice::<Value>(&stdout).ok()?;
+    Some(parse_claude_auth_status(&val, profile_id))
+}
+
 fn sniff_claude_folder(
     config_dir: &Path,
+    home_dir: Option<&Path>,
     profile_id: &str,
     claude_binary: Option<&Path>,
 ) -> SniffOutcome {
@@ -453,27 +497,30 @@ fn sniff_claude_folder(
         };
     };
 
-    let Some(stdout) = run_command_with_timeout(
+    if is_default_claude_dir(config_dir, home_dir) {
+        if let Some(outcome) =
+            probe_claude_status_once(bin, profile_id, None, Some("CLAUDE_CONFIG_DIR"), home_dir)
+        {
+            if outcome.signed_in {
+                return outcome;
+            }
+        }
+    }
+
+    if let Some(outcome) = probe_claude_status_once(
         bin,
-        &["auth", "status", "--json"],
-        "CLAUDE_CONFIG_DIR",
-        config_dir,
-        CLAUDE_SNIFF_TIMEOUT,
-    ) else {
-        return SniffOutcome {
-            account_tier: default_tier,
-            ..SniffOutcome::default()
-        };
-    };
+        profile_id,
+        Some(("CLAUDE_CONFIG_DIR", config_dir)),
+        None,
+        home_dir,
+    ) {
+        return outcome;
+    }
 
-    let Ok(val) = serde_json::from_slice::<Value>(&stdout) else {
-        return SniffOutcome {
-            account_tier: default_tier,
-            ..SniffOutcome::default()
-        };
-    };
-
-    parse_claude_auth_status(&val, profile_id)
+    SniffOutcome {
+        account_tier: default_tier,
+        ..SniffOutcome::default()
+    }
 }
 
 fn extract_non_secret_json_identity(
@@ -634,7 +681,13 @@ pub fn sniff_discovered_identity(
         ProviderKind::Codex => sniff_codex_folder(config_dir, profile_id),
         ProviderKind::Claude => {
             let claude_bin = index.resolve("claude");
-            sniff_claude_folder(config_dir, profile_id, claude_bin.as_deref())
+            let home_dir = resolve_home_dir();
+            sniff_claude_folder(
+                config_dir,
+                home_dir.as_deref(),
+                profile_id,
+                claude_bin.as_deref(),
+            )
         }
         ProviderKind::Gemini | ProviderKind::Grok | ProviderKind::Opencode => {
             sniff_generic_folder(provider, config_dir, profile_id)
@@ -683,6 +736,9 @@ fn scan_directory_entries<F>(
             continue;
         }
         if !directory_has_entries(&path) {
+            continue;
+        }
+        if provider == ProviderKind::Claude && is_non_claude_code_app_dir(&path) {
             continue;
         }
         if !seen_ids.insert(profile_id.clone()) {
@@ -759,7 +815,12 @@ pub fn discover_local_folders(
             if cand.provider == ProviderKind::Claude && claude_bin.is_some() {
                 let bin_ref = claude_bin.as_deref();
                 let handle = scope.spawn(move || {
-                    let outcome = sniff_claude_folder(&cand.config_dir, &cand.profile_id, bin_ref);
+                    let outcome = sniff_claude_folder(
+                        &cand.config_dir,
+                        Some(home_dir),
+                        &cand.profile_id,
+                        bin_ref,
+                    );
                     (idx, outcome)
                 });
                 claude_handles.push(handle);
@@ -1309,5 +1370,99 @@ exit 0
         assert!(!c4.signed_in);
         assert_eq!(c4.account_tier, AccountTier::Business);
         assert!(c4.identity.is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sniff_claude_default_folder_probes_with_unset_env_and_skips_operon_dir() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let tmp = TempDir::new().unwrap();
+        let home = tmp.path().join("home");
+        let bin_dir = tmp.path().join("bin");
+        let state_dir = tmp.path().join("state");
+        fs::create_dir_all(&home).unwrap();
+        fs::create_dir_all(&bin_dir).unwrap();
+        fs::create_dir_all(&state_dir).unwrap();
+
+        for dir in [".claude", ".claude-2", ".claude-3"] {
+            let p = home.join(dir);
+            fs::create_dir_all(&p).unwrap();
+            fs::write(p.join("settings.json"), "{}").unwrap();
+        }
+        // Operon / Claude-for-Science directory without Claude Code markers should be skipped.
+        let operon = home.join(".claude-science");
+        fs::create_dir_all(&operon).unwrap();
+        fs::write(operon.join("operon-cli.db"), "sqlite").unwrap();
+
+        // Mimic real Claude Code macOS Keychain behavior: default ~/.claude is only loggedIn
+        // when CLAUDE_CONFIG_DIR is unset; setting CLAUDE_CONFIG_DIR=~/.claude reports loggedIn=false.
+        let claude_script = bin_dir.join("claude");
+        fs::write(
+            &claude_script,
+            r#"#!/bin/sh
+if [ -z "${CLAUDE_CONFIG_DIR+x}" ]; then
+  echo '{"loggedIn":true,"email":"personal@gmail.com","orgName":"personal@gmail.com'\''sOrganization","subscriptionType":"max"}'
+  exit 0
+fi
+case "$CLAUDE_CONFIG_DIR" in
+  */.claude)
+    echo '{"loggedIn":false,"authMethod":"none"}'
+    exit 1
+    ;;
+  */.claude-2)
+    echo '{"loggedIn":true,"email":"work1@acme.com","orgName":"Acme","subscriptionType":"team"}'
+    exit 0
+    ;;
+  */.claude-3)
+    echo '{"loggedIn":true,"email":"work2@acme.com","orgName":"Acme","subscriptionType":"team"}'
+    exit 0
+    ;;
+esac
+echo '{"loggedIn":false}'
+exit 1
+"#,
+        )
+        .unwrap();
+        fs::set_permissions(&claude_script, fs::Permissions::from_mode(0o755)).unwrap();
+
+        let index = PathIndex::from_dirs(vec![bin_dir]);
+        let discovered = discover_local_folders(&home, None, &state_dir, &index, true);
+        let ids: Vec<&str> = discovered.iter().map(|d| d.profile_id.as_str()).collect();
+        assert_eq!(ids, vec!["claude", "claude-2", "claude-3"]);
+
+        let c1 = &discovered[0];
+        assert!(
+            c1.signed_in,
+            "default ~/.claude must be detected via unset CLAUDE_CONFIG_DIR"
+        );
+        assert_eq!(c1.account_tier, AccountTier::Personal);
+        assert_eq!(c1.plan.as_deref(), Some("max"));
+        assert_eq!(
+            c1.identity.as_ref().and_then(|i| i.user_email.as_deref()),
+            Some("personal@gmail.com")
+        );
+        // Auto-generated "<email>'sOrganization" orgName is suppressed as display name.
+        assert_eq!(
+            c1.identity.as_ref().and_then(|i| i.user_name.as_deref()),
+            None
+        );
+
+        assert!(discovered[1].signed_in);
+        assert_eq!(
+            discovered[1]
+                .identity
+                .as_ref()
+                .and_then(|i| i.user_email.as_deref()),
+            Some("work1@acme.com")
+        );
+        assert!(discovered[2].signed_in);
+        assert_eq!(
+            discovered[2]
+                .identity
+                .as_ref()
+                .and_then(|i| i.user_email.as_deref()),
+            Some("work2@acme.com")
+        );
     }
 }

@@ -129,6 +129,30 @@ pub fn resolve_home_dir() -> Option<PathBuf> {
     dirs::home_dir()
 }
 
+/// Returns true when `config_dir` points to the user's default `~/.claude`
+/// directory. Claude Code stores its default macOS Keychain credentials under
+/// the unsuffixed service name (`Claude Code-credentials`) and `~/.claude.json`
+/// only when `CLAUDE_CONFIG_DIR` is unset; explicitly setting
+/// `CLAUDE_CONFIG_DIR=~/.claude` hashes the path into a different Keychain slot
+/// and causes Claude Code to report the default account as logged out.
+pub fn is_default_claude_dir(config_dir: &Path, home_dir: Option<&Path>) -> bool {
+    let home = match home_dir {
+        Some(h) => h.to_path_buf(),
+        None => match resolve_home_dir() {
+            Some(h) => h,
+            None => return false,
+        },
+    };
+    let default_dir = home.join(".claude");
+    if config_dir == default_dir {
+        return true;
+    }
+    match (fs::canonicalize(config_dir), fs::canonicalize(&default_dir)) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => false,
+    }
+}
+
 pub fn resolve_discover_config_dir(home_dir: &Path) -> Option<PathBuf> {
     if let Ok(explicit) = env::var("CBASH_HOME") {
         if !explicit.trim().is_empty() {
