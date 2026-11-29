@@ -104,12 +104,12 @@ sha256_file() {
 }
 
 install_from_source() {
-  if command -v cargo >/dev/null 2>&1; then
-    CARGO_CMD="cargo"
-  elif command -v rustup >/dev/null 2>&1; then
+  if command -v rustup >/dev/null 2>&1 && rustup run stable cargo --version >/dev/null 2>&1; then
     CARGO_CMD="rustup run stable cargo"
+  elif command -v cargo >/dev/null 2>&1 && cargo --version >/dev/null 2>&1; then
+    CARGO_CMD="cargo"
   else
-    printf 'Error: cargo is required for source installation. Install Rust from https://rustup.rs\n' >&2
+    printf 'Error: working cargo is required for source installation. Install Rust from https://rustup.rs\n' >&2
     exit 1
   fi
   printf 'Building %s from source via %s...\n' "$(brand)" "$CARGO_CMD"
@@ -138,7 +138,7 @@ resolve_tag() {
   printf '%s' "$tag"
 }
 
-printf '%s installer — one POSIX shell for every AI CLI, free model, and compute box.\n' "$(brand)"
+printf '%s installer - one POSIX shell for every AI CLI, free model, and compute box.\n' "$(brand)"
 
 if [ "$FROM_SOURCE" -eq 1 ]; then
   install_from_source
