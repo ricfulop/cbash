@@ -27,6 +27,7 @@ use crate::providers::{
 };
 use crate::runner::{execute_and_emit, run_interactive_chat};
 use crate::telemetry::{build_record, record_run, remote_enabled, sample_payload, summarize_stats};
+use crate::update::{normalize_tag, run_update, UpdateOptions, UpdateReport, UpdateStatus};
 use crate::ux::{self, RigCard, VoiceMode};
 use crate::vault;
 use clap::{Args, Parser, Subcommand};
@@ -88,6 +89,9 @@ pub enum Command {
     Stats(StatsArgs),
     /// Run black-box CBASH-1 conformance checks against any target executable
     Conformance(ConformanceArgs),
+    /// Check for or install a SHA-256 verified cbash release update
+    #[command(alias = "upgrade")]
+    Update(UpdateArgs),
 }
 
 #[derive(Debug, Args)]
@@ -478,6 +482,30 @@ pub struct ConformanceArgs {
     pub json: bool,
 }
 
+#[derive(Debug, Args)]
+pub struct UpdateArgs {
+    /// Check whether a newer release is available without downloading or modifying the binary
+    #[arg(long)]
+    pub check: bool,
+    /// Install or check a specific release version tag (e.g. 0.3.6 or v0.3.6)
+    #[arg(long = "version")]
+    pub version: Option<String>,
+    /// Reinstall even if the current version is already up to date
+    #[arg(long)]
+    pub force: bool,
+    /// Show the update plan without downloading or writing files
+    #[arg(long = "dry-run")]
+    pub dry_run: bool,
+    /// Emit machine-readable JSON output
+    #[arg(long)]
+    pub json: bool,
+    /// Suppress extra commentary
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
+    #[arg(long, hide = true)]
+    pub target_path: Option<PathBuf>,
+}
+
 #[derive(Debug, Serialize)]
 struct ProfileListItem {
     id: String,
@@ -672,6 +700,7 @@ pub fn run_cli(cli: Cli) -> ExitCode {
         Command::Card(args) => handle_card(args, &config_path, &state_dir),
         Command::Stats(args) => handle_stats(args, &config_path, &state_dir),
         Command::Conformance(args) => handle_conformance(args),
+        Command::Update(args) => handle_update(args),
     }
 }
 
@@ -3108,6 +3137,116 @@ fn handle_conformance(args: ConformanceArgs) -> ExitCode {
     }
 }
 
+fn render_update_report(report: &UpdateReport, use_color: bool, voice: VoiceMode) -> String {
+    use std::fmt::Write as _;
+
+    let mut out = String::new();
+    let mode_tag = match report.status {
+        UpdateStatus::DryRun => " (dry-run)",
+        UpdateStatus::UpdateAvailable => " (check)",
+        UpdateStatus::UpToDate | UpdateStatus::Updated => "",
+    };
+    let _ = writeln!(
+        out,
+        "{} {}{}  {}",
+        brand::styled_name(use_color),
+        brand::bold("update", use_color),
+        brand::muted(mode_tag, use_color),
+        brand::amber("CBASH.AI", use_color)
+    );
+    let _ = writeln!(out, "{}", brand::hairline(72, use_color));
+
+    let status_badge = match report.status {
+        UpdateStatus::Updated => brand::green("[updated]", use_color),
+        UpdateStatus::UpToDate => brand::green("[up to date]", use_color),
+        UpdateStatus::UpdateAvailable => brand::amber("[update available]", use_color),
+        UpdateStatus::DryRun => brand::amber("[dry-run]", use_color),
+    };
+    let _ = writeln!(
+        out,
+        "  {} {}  {} -> {}",
+        brand::muted("Status: ", use_color),
+        status_badge,
+        brand::muted(&normalize_tag(&report.current_version), use_color),
+        brand::bold(&report.latest_version, use_color),
+    );
+    let _ = writeln!(
+        out,
+        "  {} {}",
+        brand::muted("Target: ", use_color),
+        report.target
+    );
+    let _ = writeln!(
+        out,
+        "  {} {}",
+        brand::muted("Install:", use_color),
+        report.install_path
+    );
+    if let Some(sha) = &report.sha256 {
+        let verified_badge = if report.sha256_verified {
+            brand::green("[verified]", use_color)
+        } else {
+            brand::amber("[unverified]", use_color)
+        };
+        let _ = writeln!(
+            out,
+            "  {} {} {verified_badge}",
+            brand::muted("SHA-256:", use_color),
+            brand::muted(sha, use_color)
+        );
+    } else if matches!(
+        report.status,
+        UpdateStatus::DryRun | UpdateStatus::UpdateAvailable
+    ) {
+        let _ = writeln!(
+            out,
+            "  {} {}",
+            brand::muted("Archive:", use_color),
+            brand::muted(&report.archive_url, use_color)
+        );
+    }
+
+    let _ = writeln!(out, "{}", brand::hairline(72, use_color));
+    let _ = writeln!(out, "{}", report.message);
+    if voice.is_spicy() && report.status == UpdateStatus::UpdateAvailable {
+        let _ = writeln!(out, "  {} cbash update", brand::amber(">", use_color));
+    }
+    out
+}
+
+fn handle_update(args: UpdateArgs) -> ExitCode {
+    let opts = UpdateOptions {
+        check_only: args.check,
+        version: args.version,
+        force: args.force,
+        dry_run: args.dry_run,
+        target_path: args.target_path,
+        api_url: None,
+        download_base: None,
+        current_version_override: None,
+    };
+
+    match run_update(&opts) {
+        Ok(report) => {
+            if args.json {
+                write_json_pretty(&report);
+            } else {
+                let use_color = brand::color_enabled_stdout();
+                let voice = VoiceMode::from_flags(args.quiet, args.json);
+                let rendered = render_update_report(&report, use_color, voice);
+                let mut out = BufWriter::new(io::stdout().lock());
+                let _ = write!(out, "{rendered}");
+                let _ = out.flush();
+            }
+            ExitCode::Ok
+        }
+        Err(err) => {
+            eprintln!("{}: {err}", err.exit_code().name());
+            err.exit_code()
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3192,6 +3331,39 @@ mod tests {
         assert!(plain.contains("1 failed"));
 
         let colored = render_login_all_report(&report, true, VoiceMode::Quiet);
+        assert!(colored.contains("38;2;0;230;118m"));
+        assert!(colored.contains("38;2;255;176;0m"));
+        assert!(!colored.contains("37;99;235"), "found legacy blue");
+        assert!(!colored.contains("200;16;46"), "found legacy red");
+    }
+
+    #[test]
+    fn render_update_report_uses_cbash_palette_and_plain_mode() {
+        let report = UpdateReport {
+            current_version: "0.3.6".to_string(),
+            latest_version: "v0.4.0".to_string(),
+            target: "aarch64-apple-darwin".to_string(),
+            archive_url:
+                "https://github.com/ricfulop/cbash/releases/download/v0.4.0/cbash-v0.4.0-aarch64-apple-darwin.tar.gz"
+                    .to_string(),
+            checksums_url:
+                "https://github.com/ricfulop/cbash/releases/download/v0.4.0/checksums.txt"
+                    .to_string(),
+            install_path: "/usr/local/bin/cbash".to_string(),
+            sha256_verified: true,
+            sha256: Some("a".repeat(64)),
+            status: UpdateStatus::Updated,
+            message: "Updated cbash v0.3.6 -> v0.4.0 at /usr/local/bin/cbash".to_string(),
+        };
+
+        let plain = render_update_report(&report, false, VoiceMode::Quiet);
+        assert!(!plain.contains('\x1b'));
+        assert!(plain.contains("cbash update"));
+        assert!(plain.contains("CBASH.AI"));
+        assert!(plain.contains("[updated]"));
+        assert!(plain.contains("[verified]"));
+
+        let colored = render_update_report(&report, true, VoiceMode::Quiet);
         assert!(colored.contains("38;2;0;230;118m"));
         assert!(colored.contains("38;2;255;176;0m"));
         assert!(!colored.contains("37;99;235"), "found legacy blue");

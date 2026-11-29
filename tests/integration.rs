@@ -1,13 +1,15 @@
 use cbash::auth::PkcePair;
 use cbash::domain::ExitCode;
 use cbash::runner::classify_stderr;
+use cbash::update::{release_target_for, sha256_hex};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use tempfile::TempDir;
@@ -49,6 +51,8 @@ fn run_cbash(
         .env_remove("OPENROUTER_API_KEY")
         .env_remove("OPEN_RESEARCH_API_KEY")
         .env_remove("OPEN_RESEARCH_BASE_URL")
+        .env_remove("CBASH_UPDATE_API_URL")
+        .env_remove("CBASH_UPDATE_DOWNLOAD_BASE")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
@@ -2426,4 +2430,309 @@ fn discover_and_setup_imports_multi_claude_folders_and_login_all_skips_signed_in
     let ds_doc: Value = serde_json::from_str(&disc_save.stdout).unwrap();
     assert_eq!(ds_doc["saved"], true);
     assert_eq!(ds_doc["imported_count"], 0);
+}
+
+struct MockReleaseServer {
+    addr: SocketAddr,
+    stop: Arc<AtomicBool>,
+    handle: Option<thread::JoinHandle<()>>,
+}
+
+impl MockReleaseServer {
+    fn start(routes: BTreeMap<String, (&'static str, Vec<u8>)>) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
+        let addr = listener.local_addr().expect("local addr");
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_bg = Arc::clone(&stop);
+
+        let handle = thread::spawn(move || {
+            while !stop_bg.load(Ordering::SeqCst) {
+                let Ok((mut stream, _)) = listener.accept() else {
+                    break;
+                };
+                if stop_bg.load(Ordering::SeqCst) {
+                    break;
+                }
+                let req = read_http_request(&mut stream);
+                let path = req
+                    .lines()
+                    .next()
+                    .and_then(|line| line.split_whitespace().nth(1))
+                    .unwrap_or("");
+                if let Some((content_type, body)) = routes.get(path) {
+                    let header = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
+                    let _ = stream.write_all(header.as_bytes());
+                    let _ = stream.write_all(body);
+                } else {
+                    let body = format!("not found: {path}");
+                    let header = format!(
+                        "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
+                    let _ = stream.write_all(header.as_bytes());
+                    let _ = stream.write_all(body.as_bytes());
+                }
+                let _ = stream.flush();
+                let _ = stream.shutdown(std::net::Shutdown::Both);
+            }
+        });
+
+        Self {
+            addr,
+            stop,
+            handle: Some(handle),
+        }
+    }
+
+    fn url(&self, path: &str) -> String {
+        format!("http://{}{}", self.addr, path)
+    }
+}
+
+impl Drop for MockReleaseServer {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        let _ = TcpStream::connect(self.addr);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+fn build_test_release_archive(
+    tmp: &Path,
+    archive_name: &str,
+    ext: &str,
+    payload: &[u8],
+) -> Vec<u8> {
+    let stage = tmp.join("archive-stage");
+    fs::create_dir_all(&stage).unwrap();
+    let bin_name = if cfg!(windows) { "cbash.exe" } else { "cbash" };
+    let staged_bin = stage.join(bin_name);
+    fs::write(&staged_bin, payload).unwrap();
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&staged_bin, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    let archive_path = tmp.join(archive_name);
+    match ext {
+        "tar.gz" => {
+            let status = Command::new("tar")
+                .arg("-czf")
+                .arg(&archive_path)
+                .arg("-C")
+                .arg(&stage)
+                .arg(bin_name)
+                .status()
+                .expect("run tar");
+            assert!(status.success(), "tar failed to create test archive");
+        }
+        "zip" => {
+            #[cfg(windows)]
+            {
+                let src = staged_bin.display().to_string().replace('\'', "''");
+                let dst = archive_path.display().to_string().replace('\'', "''");
+                let script =
+                    format!("Compress-Archive -Path '{src}' -DestinationPath '{dst}' -Force");
+                let status = Command::new("powershell")
+                    .args(["-NoProfile", "-Command", &script])
+                    .status()
+                    .expect("run powershell Compress-Archive");
+                assert!(status.success(), "Compress-Archive failed");
+            }
+            #[cfg(not(windows))]
+            {
+                let status = Command::new("zip")
+                    .arg("-j")
+                    .arg(&archive_path)
+                    .arg(&staged_bin)
+                    .status()
+                    .expect("run zip");
+                assert!(status.success(), "zip failed to create test archive");
+            }
+        }
+        other => panic!("unsupported test archive ext: {other}"),
+    }
+
+    fs::read(&archive_path).unwrap()
+}
+
+#[test]
+fn update_check_dry_run_and_verified_loopback_install() {
+    let Some((target, ext)) = release_target_for(std::env::consts::OS, std::env::consts::ARCH)
+    else {
+        return;
+    };
+
+    let tmp = TempDir::new().unwrap();
+    let cfg = tmp.path().join("config.toml");
+
+    let original_payload = b"#!/bin/sh\necho old-cbash-v0\n";
+    let new_payload = b"#!/bin/sh\necho new-cbash-v9.9.9\n";
+    let target_bin = tmp.path().join(if cfg!(windows) {
+        "fake-cbash.exe"
+    } else {
+        "fake-cbash"
+    });
+    fs::write(&target_bin, original_payload).unwrap();
+
+    let archive_name = format!("cbash-v9.9.9-{target}.{ext}");
+    let archive_bytes = build_test_release_archive(tmp.path(), &archive_name, ext, new_payload);
+    let archive_sha = sha256_hex(&archive_bytes);
+    let checksums_body = format!("{archive_sha}  {archive_name}\n").into_bytes();
+
+    let mut routes = BTreeMap::new();
+    routes.insert(
+        "/releases/latest".to_string(),
+        ("application/json", br#"{"tag_name":"v9.9.9"}"#.to_vec()),
+    );
+    routes.insert(
+        format!("/download/v9.9.9/{archive_name}"),
+        ("application/octet-stream", archive_bytes),
+    );
+    routes.insert(
+        "/download/v9.9.9/checksums.txt".to_string(),
+        ("text/plain", checksums_body),
+    );
+    let server = MockReleaseServer::start(routes);
+
+    let api_url = server.url("/releases/latest");
+    let download_base = server.url("/download");
+    let env = [
+        ("CBASH_UPDATE_API_URL", api_url.as_str()),
+        ("CBASH_UPDATE_DOWNLOAD_BASE", download_base.as_str()),
+    ];
+    let target_str = target_bin.to_str().unwrap();
+
+    // 1. `cbash update --check --json` detects v9.9.9 without downloading or modifying binary
+    let check = run_cbash(
+        &cfg,
+        &["update", "--check", "--target-path", target_str, "--json"],
+        &env,
+        None,
+    );
+    assert_eq!(check.code, 0, "stderr: {}", check.stderr);
+    let check_doc: Value = serde_json::from_str(&check.stdout).unwrap();
+    assert_eq!(check_doc["status"], "update_available");
+    assert_eq!(check_doc["latest_version"], "v9.9.9");
+    assert_eq!(check_doc["sha256_verified"], false);
+    assert_eq!(fs::read(&target_bin).unwrap(), original_payload);
+
+    // Alias `upgrade` works identically and emits zero ANSI when piped
+    let alias_human = run_cbash(&cfg, &["upgrade", "--check"], &env, None);
+    assert_eq!(alias_human.code, 0, "stderr: {}", alias_human.stderr);
+    assert!(!alias_human.stdout.contains('\x1b'));
+    assert!(alias_human.stdout.contains("v9.9.9"));
+
+    // 2. `cbash update --dry-run --json` reports dry_run and leaves target untouched
+    let dry = run_cbash(
+        &cfg,
+        &["update", "--dry-run", "--target-path", target_str, "--json"],
+        &env,
+        None,
+    );
+    assert_eq!(dry.code, 0, "stderr: {}", dry.stderr);
+    let dry_doc: Value = serde_json::from_str(&dry.stdout).unwrap();
+    assert_eq!(dry_doc["status"], "dry_run");
+    assert_eq!(dry_doc["latest_version"], "v9.9.9");
+    assert_eq!(fs::read(&target_bin).unwrap(), original_payload);
+
+    // 3. `cbash update --target-path <tmp/fake-cbash> --json` downloads, verifies SHA-256, and atomically installs
+    let updated = run_cbash(
+        &cfg,
+        &["update", "--target-path", target_str, "--json"],
+        &env,
+        None,
+    );
+    assert_eq!(updated.code, 0, "stderr: {}", updated.stderr);
+    let up_doc: Value = serde_json::from_str(&updated.stdout).unwrap();
+    assert_eq!(up_doc["status"], "updated");
+    assert_eq!(up_doc["latest_version"], "v9.9.9");
+    assert_eq!(up_doc["sha256_verified"], true);
+    assert_eq!(up_doc["sha256"], archive_sha);
+    assert_eq!(fs::read(&target_bin).unwrap(), new_payload);
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(&target_bin).unwrap().permissions().mode();
+        assert_ne!(mode & 0o111, 0, "installed binary should be executable");
+    }
+}
+
+#[test]
+fn update_rejects_tampered_sha256_and_preserves_original_binary() {
+    let Some((target, ext)) = release_target_for(std::env::consts::OS, std::env::consts::ARCH)
+    else {
+        return;
+    };
+
+    let tmp = TempDir::new().unwrap();
+    let cfg = tmp.path().join("config.toml");
+
+    let original_payload = b"original-trusted-cbash-binary-bytes";
+    let tampered_payload = b"tampered-untrusted-binary-bytes";
+    let target_bin = tmp.path().join(if cfg!(windows) {
+        "fake-cbash.exe"
+    } else {
+        "fake-cbash"
+    });
+    fs::write(&target_bin, original_payload).unwrap();
+
+    let archive_name = format!("cbash-v9.9.9-{target}.{ext}");
+    let archive_bytes =
+        build_test_release_archive(tmp.path(), &archive_name, ext, tampered_payload);
+    let bogus_sha = "0".repeat(64);
+    let checksums_body = format!("{bogus_sha}  {archive_name}\n").into_bytes();
+
+    let mut routes = BTreeMap::new();
+    routes.insert(
+        "/releases/latest".to_string(),
+        ("application/json", br#"{"tag_name":"v9.9.9"}"#.to_vec()),
+    );
+    routes.insert(
+        format!("/download/v9.9.9/{archive_name}"),
+        ("application/octet-stream", archive_bytes),
+    );
+    routes.insert(
+        "/download/v9.9.9/checksums.txt".to_string(),
+        ("text/plain", checksums_body),
+    );
+    let server = MockReleaseServer::start(routes);
+
+    let api_url = server.url("/releases/latest");
+    let download_base = server.url("/download");
+    let env = [
+        ("CBASH_UPDATE_API_URL", api_url.as_str()),
+        ("CBASH_UPDATE_DOWNLOAD_BASE", download_base.as_str()),
+    ];
+    let target_str = target_bin.to_str().unwrap();
+
+    let out = run_cbash(
+        &cfg,
+        &["update", "--target-path", target_str, "--json"],
+        &env,
+        None,
+    );
+    assert_eq!(
+        out.code, 11,
+        "expected exit code 11 (AuthError), got {}: stdout={} stderr={}",
+        out.code, out.stdout, out.stderr
+    );
+    assert!(
+        out.stderr.contains("SHA-256 checksum mismatch"),
+        "expected checksum mismatch message in stderr: {}",
+        out.stderr
+    );
+    assert_eq!(
+        fs::read(&target_bin).unwrap(),
+        original_payload,
+        "original binary must remain completely untouched after checksum failure"
+    );
 }

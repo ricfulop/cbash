@@ -10,5 +10,6 @@ pub mod path_index;
 pub mod providers;
 pub mod runner;
 pub mod telemetry;
+pub mod update;
 pub mod ux;
 pub mod vault;
