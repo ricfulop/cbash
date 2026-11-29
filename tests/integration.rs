@@ -29,6 +29,7 @@ fn run_cbash(
     let mut cmd = Command::new(CBASH_BIN);
     cmd.args(args)
         .env("CBASH_CONFIG", config_path)
+        .env_remove("CBASH_HOME")
         .env_remove("CBASH_PROFILE")
         .env_remove("CBASH_PROVIDER")
         .env_remove("CBASH_COMPUTE")
@@ -50,6 +51,10 @@ fn run_cbash(
         .env_remove("OPEN_RESEARCH_BASE_URL")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+
+    if let Some(parent) = config_path.parent() {
+        cmd.env("CBASH_HOME", parent);
+    }
 
     for (k, v) in extra_env {
         cmd.env(k, v);
@@ -2233,4 +2238,192 @@ fn login_all_continues_after_provider_failure_and_returns_first_failure_code() {
     assert_eq!(results[1]["user_name"], "Codex Dev");
     assert_eq!(results[1]["user_email"], "codex@mit.edu");
     assert_eq!(results[1]["account_tier"], "edu");
+}
+
+#[test]
+fn discover_and_setup_imports_multi_claude_folders_and_login_all_skips_signed_in() {
+    let tmp = TempDir::new().unwrap();
+    let cfg = tmp.path().join("cbash").join("config.toml");
+    let home = tmp.path().join("home");
+    let bin_dir = tmp.path().join("bin");
+    fs::create_dir_all(&home).unwrap();
+    fs::create_dir_all(&bin_dir).unwrap();
+
+    for dir in [".claude", ".claude-2", ".claude-3", ".claude-science"] {
+        let path = home.join(dir);
+        fs::create_dir_all(&path).unwrap();
+        fs::write(path.join("settings.json"), r#"{"theme":"dark"}"#).unwrap();
+    }
+
+    let codex_dir = home.join(".codex");
+    fs::create_dir_all(&codex_dir).unwrap();
+    // Payload: {"sub":"auth0|ric","name":"Ric Fulop","email":"ricfulop@mit.edu","https://api.openai.com/auth":{"chatgpt_plan_type":"pro"}}
+    let codex_jwt = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJhdXRoMHxyaWMiLCJuYW1lIjoiUmljIEZ1bG9wIiwiZW1haWwiOiJyaWNmdWxvcEBtaXQuZWR1IiwiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS9hdXRoIjp7ImNoYXRncHRfcGxhbl90eXBlIjoicHJvIn19.sig";
+    fs::write(
+        codex_dir.join("auth.json"),
+        serde_json::json!({
+            "tokens": {
+                "id_token": codex_jwt,
+                "access_token": "tok-secret-do-not-copy"
+            }
+        })
+        .to_string(),
+    )
+    .unwrap();
+
+    let codex_backup = home.join(".codex-backup-20260913-132040");
+    fs::create_dir_all(&codex_backup).unwrap();
+    fs::write(codex_backup.join("auth.json"), "{}").unwrap();
+
+    let grokbot = home.join(".grokbot");
+    fs::create_dir_all(&grokbot).unwrap();
+    fs::write(grokbot.join("state.json"), "{}").unwrap();
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // Stub claude CLI that returns loggedIn=false so we verify unsigned claude folders
+        let claude_bin = bin_dir.join("claude");
+        fs::write(
+            &claude_bin,
+            "#!/bin/sh\necho '{\"loggedIn\":false}'\nexit 0\n",
+        )
+        .unwrap();
+        fs::set_permissions(&claude_bin, fs::Permissions::from_mode(0o755)).unwrap();
+
+        let codex_bin = bin_dir.join("codex");
+        fs::write(&codex_bin, "#!/bin/sh\nexit 0\n").unwrap();
+        fs::set_permissions(&codex_bin, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    let home_str = home.to_str().unwrap();
+    let path_str = bin_dir.to_str().unwrap();
+    let env = [("CBASH_HOME", home_str), ("PATH", path_str)];
+
+    // 1. Read-only `cbash discover --json`
+    let disc = run_cbash(&cfg, &["discover", "--json"], &env, None);
+    assert_eq!(disc.code, 0, "stderr: {}", disc.stderr);
+    assert!(
+        !cfg.exists(),
+        "read-only discover must not write config.toml"
+    );
+    let ddoc: Value = serde_json::from_str(&disc.stdout).unwrap();
+    assert_eq!(ddoc["saved"], false);
+    assert_eq!(ddoc["total"], 5);
+    assert_eq!(ddoc["signed_in"], 1);
+    let ids: Vec<&str> = ddoc["profiles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|p| p["profile_id"].as_str())
+        .collect();
+    assert_eq!(
+        ids,
+        vec!["claude", "claude-2", "claude-3", "claude-science", "codex"]
+    );
+    let codex_disc = ddoc["profiles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["profile_id"] == "codex")
+        .unwrap();
+    assert_eq!(codex_disc["signed_in"], true);
+    assert_eq!(codex_disc["account_tier"], "edu");
+    assert_eq!(codex_disc["plan"], "pro");
+    assert_eq!(codex_disc["identity"]["user_email"], "ricfulop@mit.edu");
+
+    // 2. Human read-only `cbash discover`
+    let disc_human = run_cbash(&cfg, &["discover"], &env, None);
+    assert_eq!(disc_human.code, 0, "stderr: {}", disc_human.stderr);
+    assert!(!disc_human.stdout.contains('\x1b'));
+    assert!(disc_human.stdout.contains("CBASH.AI"));
+    assert!(disc_human.stdout.contains("claude-science"));
+    assert!(disc_human.stdout.contains("cbash discover --save"));
+    assert!(disc_human.stdout.contains("cbash setup"));
+
+    // 3. `cbash discover --no-sniff --json`
+    let no_sniff = run_cbash(&cfg, &["discover", "--no-sniff", "--json"], &env, None);
+    assert_eq!(no_sniff.code, 0, "stderr: {}", no_sniff.stderr);
+    let ns_doc: Value = serde_json::from_str(&no_sniff.stdout).unwrap();
+    assert_eq!(ns_doc["total"], 5);
+    assert_eq!(ns_doc["signed_in"], 0);
+
+    // 4. `cbash setup --non-interactive --json` registers all 5 without redundant claude-default
+    let setup = run_cbash(&cfg, &["setup", "--non-interactive", "--json"], &env, None);
+    assert_eq!(setup.code, 0, "stderr: {}", setup.stderr);
+    assert!(cfg.is_file());
+    let sdoc: Value = serde_json::from_str(&setup.stdout).unwrap();
+    assert_eq!(sdoc["default_profile"], "codex");
+    assert_eq!(sdoc["discovered_profiles"].as_array().unwrap().len(), 5);
+
+    // Email must be masked in Rig Card by default
+    let accounts = sdoc["card"]["accounts"].as_array().unwrap();
+    let codex_acc = accounts
+        .iter()
+        .find(|a| a["profile"] == "codex")
+        .expect("codex account on rig card");
+    assert_eq!(codex_acc["email_masked"], true);
+    assert_eq!(codex_acc["user_email"], "r***@mit.edu");
+
+    let list = run_cbash(&cfg, &["profile", "list", "--json"], &env, None);
+    assert_eq!(list.code, 0, "stderr: {}", list.stderr);
+    let ldoc: Value = serde_json::from_str(&list.stdout).unwrap();
+    let profile_ids: Vec<&str> = ldoc["profiles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|p| p["id"].as_str())
+        .collect();
+    for expected in ["claude", "claude-2", "claude-3", "claude-science", "codex"] {
+        assert!(
+            profile_ids.contains(&expected),
+            "missing profile {expected} in {profile_ids:?}"
+        );
+    }
+    assert!(
+        !profile_ids.contains(&"claude-default"),
+        "setup should not create redundant claude-default when claude folders were discovered: {profile_ids:?}"
+    );
+    assert!(
+        !profile_ids.contains(&"codex-default"),
+        "setup should not create redundant codex-default when codex folder was discovered: {profile_ids:?}"
+    );
+
+    // Ensure no raw token leaked into config.toml
+    let saved_toml = fs::read_to_string(&cfg).unwrap();
+    assert!(!saved_toml.contains("tok-secret-do-not-copy"));
+
+    // 5. `cbash login --all --dry-run --json` includes all 4 Claude folders and skips signed-in codex
+    let login_all = run_cbash(&cfg, &["login", "--all", "--dry-run", "--json"], &env, None);
+    assert_eq!(login_all.code, 0, "stderr: {}", login_all.stderr);
+    let la_doc: Value = serde_json::from_str(&login_all.stdout).unwrap();
+    let results = la_doc["results"].as_array().unwrap();
+
+    let claude_profiles: Vec<&str> = results
+        .iter()
+        .filter(|r| r["provider"] == "claude")
+        .filter_map(|r| r["profile"].as_str())
+        .collect();
+    assert_eq!(
+        claude_profiles,
+        vec!["claude", "claude-2", "claude-3", "claude-science"]
+    );
+    #[cfg(unix)]
+    for r in results.iter().filter(|r| r["provider"] == "claude") {
+        assert_eq!(r["status"], "dry_run");
+    }
+
+    let codex_login = results
+        .iter()
+        .find(|r| r["profile"] == "codex")
+        .expect("codex entry in login --all");
+    assert_eq!(codex_login["status"], "already_signed_in");
+    assert_eq!(codex_login["user_email"], "ricfulop@mit.edu");
+
+    // 6. `cbash discover --save --json` is idempotent on already-configured config.toml
+    let disc_save = run_cbash(&cfg, &["discover", "--save", "--json"], &env, None);
+    assert_eq!(disc_save.code, 0, "stderr: {}", disc_save.stderr);
+    let ds_doc: Value = serde_json::from_str(&disc_save.stdout).unwrap();
+    assert_eq!(ds_doc["saved"], true);
+    assert_eq!(ds_doc["imported_count"], 0);
 }

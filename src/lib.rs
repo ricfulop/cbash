@@ -4,6 +4,7 @@ pub mod cli;
 pub mod compute;
 pub mod config;
 pub mod conformance;
+pub mod discover;
 pub mod domain;
 pub mod path_index;
 pub mod providers;

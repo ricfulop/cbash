@@ -68,6 +68,10 @@ fn invoke(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
+    if let Some(parent) = config_path.parent() {
+        cmd.env("CBASH_HOME", parent);
+    }
+
     for (k, v) in extra_env {
         cmd.env(k, v);
     }

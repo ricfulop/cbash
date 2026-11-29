@@ -119,14 +119,52 @@ pub struct Config {
     pub oauth: BTreeMap<String, OAuthClientConfig>,
 }
 
+pub fn resolve_home_dir() -> Option<PathBuf> {
+    if let Ok(explicit) = env::var("CBASH_HOME") {
+        let trimmed = explicit.trim();
+        if !trimmed.is_empty() {
+            return Some(PathBuf::from(trimmed));
+        }
+    }
+    dirs::home_dir()
+}
+
+pub fn resolve_discover_config_dir(home_dir: &Path) -> Option<PathBuf> {
+    if let Ok(explicit) = env::var("CBASH_HOME") {
+        if !explicit.trim().is_empty() {
+            return Some(home_dir.join(".config"));
+        }
+    }
+
+    #[cfg(windows)]
+    {
+        if let Ok(appdata) = env::var("APPDATA") {
+            if !appdata.trim().is_empty() {
+                return Some(PathBuf::from(appdata.trim()));
+            }
+        }
+        dirs::config_dir().or_else(|| Some(home_dir.join(".config")))
+    }
+
+    #[cfg(not(windows))]
+    {
+        if let Ok(xdg) = env::var("XDG_CONFIG_HOME") {
+            if !xdg.trim().is_empty() {
+                return Some(expand_tilde(xdg.trim()));
+            }
+        }
+        Some(home_dir.join(".config"))
+    }
+}
+
 pub fn expand_tilde(raw: &str) -> PathBuf {
     if raw == "~" {
-        if let Some(home) = dirs::home_dir() {
+        if let Some(home) = resolve_home_dir() {
             return home;
         }
     }
     if let Some(rest) = raw.strip_prefix("~/").or_else(|| raw.strip_prefix("~\\")) {
-        if let Some(home) = dirs::home_dir() {
+        if let Some(home) = resolve_home_dir() {
             return home.join(rest);
         }
     }
@@ -249,6 +287,9 @@ pub fn init_detected_config_with_index(
         let desc = descriptor(kind);
         if index.contains(desc.default_binary) {
             detected.push(kind);
+            if cfg.profiles.values().any(|p| p.provider == kind) {
+                continue;
+            }
             let id = format!("{}-default", kind.as_str());
             cfg.profiles.entry(id.clone()).or_insert_with(|| {
                 let tier = if kind == ProviderKind::Ollama {

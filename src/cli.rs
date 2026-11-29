@@ -9,9 +9,11 @@ use crate::compute::{
 };
 use crate::config::{
     default_profile_config_dir, init_detected_config_with_index, resolve_config_path,
-    state_dir_for_config, ComputeProfile, Config, ProfileConfig,
+    resolve_discover_config_dir, resolve_home_dir, state_dir_for_config, ComputeProfile, Config,
+    ProfileConfig,
 };
 use crate::conformance::run_conformance;
+use crate::discover::{discover_local_folders, merge_discovered_profiles, DiscoveredProfile};
 use crate::domain::{
     redact_env, AccountTier, AuthMethod, CapabilitiesDoc, ComputeKind, ComputeProfileCapability,
     ComputeProviderCapability, ExitCode, FreeModelCapability, OutputFormat, PermissionMode,
@@ -69,6 +71,8 @@ pub enum Command {
     Doctor(DoctorArgs),
     /// Auto-detect installed AI CLIs and free endpoints to generate config.toml
     Init(InitArgs),
+    /// Discover existing local AI provider folders in $HOME in read-only mode
+    Discover(DiscoverArgs),
     /// Guided onboarding wizard with auto-detection, OAuth sign-in, and shareable rig card
     Setup(SetupArgs),
     /// Authenticate a provider via OAuth 2.0 PKCE, Device Flow, or isolated vendor CLI login
@@ -346,6 +350,20 @@ pub struct InitArgs {
 }
 
 #[derive(Debug, Args)]
+pub struct DiscoverArgs {
+    /// Save discovered profiles into config.toml without modifying provider folders
+    #[arg(long)]
+    pub save: bool,
+    /// Skip spawning provider CLIs (e.g. claude auth status) for instant folder listing
+    #[arg(long = "no-sniff")]
+    pub no_sniff: bool,
+    #[arg(long)]
+    pub json: bool,
+    #[arg(short = 'q', long)]
+    pub quiet: bool,
+}
+
+#[derive(Debug, Args)]
 pub struct SetupArgs {
     #[arg(long = "non-interactive")]
     pub non_interactive: bool,
@@ -355,6 +373,10 @@ pub struct SetupArgs {
     pub oauth: Option<ProviderKind>,
     #[arg(long = "show-identity")]
     pub show_identity: bool,
+    #[arg(long = "no-discover")]
+    pub no_discover: bool,
+    #[arg(long = "no-sniff")]
+    pub no_sniff: bool,
     #[arg(short = 'q', long)]
     pub quiet: bool,
     #[arg(long)]
@@ -582,9 +604,21 @@ struct InitReport {
 }
 
 #[derive(Debug, Serialize)]
+struct DiscoverReport {
+    home_dir: String,
+    config_path: String,
+    saved: bool,
+    imported_count: usize,
+    total: usize,
+    signed_in: usize,
+    profiles: Vec<DiscoveredProfile>,
+}
+
+#[derive(Debug, Serialize)]
 struct SetupReport {
     config_path: String,
     detected_providers: Vec<ProviderKind>,
+    discovered_profiles: Vec<DiscoveredProfile>,
     default_profile: Option<String>,
     profile_count: usize,
     card: RigCard,
@@ -630,6 +664,7 @@ pub fn run_cli(cli: Cli) -> ExitCode {
         Command::Capabilities(args) => handle_capabilities(args, &config_path, &state_dir),
         Command::Doctor(args) => handle_doctor(args, &config_path, &state_dir),
         Command::Init(args) => handle_init(args, &config_path),
+        Command::Discover(args) => handle_discover(args, &config_path, &state_dir),
         Command::Setup(args) => handle_setup(args, &config_path, &state_dir),
         Command::Login(args) => handle_login(args, &config_path, &state_dir),
         Command::Whoami(args) => handle_whoami(args, &config_path),
@@ -2043,12 +2078,226 @@ fn handle_init(args: InitArgs, config_path: &Path) -> ExitCode {
     ExitCode::Ok
 }
 
+fn format_discovered_identity(item: &DiscoveredProfile) -> String {
+    let base = match item.identity.as_ref() {
+        Some(ident) => match (&ident.user_name, &ident.user_email) {
+            (Some(name), Some(email)) => format!("{name} <{email}>"),
+            (Some(name), None) => name.clone(),
+            (None, Some(email)) => email.clone(),
+            (None, None) => "signed in".to_string(),
+        },
+        None => String::new(),
+    };
+    match (base.is_empty(), item.plan.as_deref()) {
+        (false, Some(plan)) => format!("{base} [{plan}]"),
+        (false, None) => base,
+        (true, Some(plan)) => format!("[{plan}]"),
+        (true, None) => "-".to_string(),
+    }
+}
+
+fn render_discover_report(
+    report: &DiscoverReport,
+    no_sniff: bool,
+    use_color: bool,
+    quiet: bool,
+) -> String {
+    use std::fmt::Write as _;
+
+    let mut out = String::new();
+    let mode_tag = match (report.saved, no_sniff) {
+        (true, true) => " (saved, no-sniff)",
+        (true, false) => " (saved)",
+        (false, true) => " (preview, no-sniff)",
+        (false, false) => " (read-only)",
+    };
+    let _ = writeln!(
+        out,
+        "{} {}{}  {}",
+        brand::styled_name(use_color),
+        brand::bold("discover", use_color),
+        brand::muted(mode_tag, use_color),
+        brand::amber("CBASH.AI", use_color)
+    );
+    let _ = writeln!(out, "{}", brand::hairline(72, use_color));
+
+    if report.profiles.is_empty() {
+        let _ = writeln!(
+            out,
+            "  {}",
+            brand::muted(
+                &format!(
+                    "No existing local provider folders found under {}.",
+                    report.home_dir
+                ),
+                use_color
+            )
+        );
+    } else {
+        let profile_w = report
+            .profiles
+            .iter()
+            .map(|p| p.profile_id.len())
+            .max()
+            .unwrap_or(7)
+            .max(7)
+            + 2;
+        let dir_w = report
+            .profiles
+            .iter()
+            .map(|p| p.display_dir.len())
+            .max()
+            .unwrap_or(9)
+            .max(9)
+            + 2;
+
+        let _ = writeln!(
+            out,
+            "  {} {} {} {} {} {}",
+            brand::muted(&format!("{:<profile_w$}", "PROFILE"), use_color),
+            brand::muted(&format!("{:<10}", "PROVIDER"), use_color),
+            brand::muted(&format!("{:<10}", "TIER"), use_color),
+            brand::muted(&format!("{:<12}", "STATUS"), use_color),
+            brand::muted(&format!("{:<dir_w$}", "FOLDER"), use_color),
+            brand::muted("IDENTITY", use_color),
+        );
+
+        for item in &report.profiles {
+            let status_raw = if item.signed_in {
+                format!("{:<12}", "signed in")
+            } else if no_sniff {
+                format!("{:<12}", "not sniffed")
+            } else {
+                format!("{:<12}", "unsigned")
+            };
+            let styled_status = if item.signed_in {
+                brand::green(&status_raw, use_color)
+            } else {
+                brand::muted(&status_raw, use_color)
+            };
+            let ident_str = format_discovered_identity(item);
+            let styled_ident = if item.signed_in {
+                ident_str
+            } else {
+                brand::muted(&ident_str, use_color)
+            };
+            let _ = writeln!(
+                out,
+                "  {:<profile_w$} {} {} {} {} {}",
+                item.profile_id,
+                brand::muted(&format!("{:<10}", item.provider.as_str()), use_color),
+                brand::amber(&format!("{:<10}", item.account_tier.as_str()), use_color),
+                styled_status,
+                brand::muted(&format!("{:<dir_w$}", item.display_dir), use_color),
+                styled_ident,
+            );
+        }
+    }
+
+    let _ = writeln!(out, "{}", brand::hairline(72, use_color));
+    let unsigned = report.total.saturating_sub(report.signed_in);
+    let _ = writeln!(
+        out,
+        "{} {}  {}  {}",
+        brand::bold("Summary:", use_color),
+        brand::bold(&format!("{} discovered", report.total), use_color),
+        brand::green(&format!("{} signed in", report.signed_in), use_color),
+        brand::muted(&format!("{unsigned} unsigned"), use_color),
+    );
+
+    if report.saved {
+        let saved_msg = format!(
+            "Saved {} profile change(s) to {} (provider folders untouched).",
+            report.imported_count, report.config_path
+        );
+        let _ = writeln!(
+            out,
+            "{}",
+            if report.imported_count > 0 {
+                brand::green(&saved_msg, use_color)
+            } else {
+                brand::muted(&saved_msg, use_color)
+            }
+        );
+    } else if !quiet {
+        let _ = writeln!(
+            out,
+            "{}",
+            brand::muted(
+                "Read-only preview. Nothing written to config.toml or any provider folder.",
+                use_color
+            )
+        );
+        let _ = writeln!(
+            out,
+            "  {} cbash discover --save",
+            brand::amber(">", use_color)
+        );
+        let _ = writeln!(out, "  {} cbash setup", brand::amber(">", use_color));
+    }
+
+    out
+}
+
+fn handle_discover(args: DiscoverArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
+    let Some(home_dir) = resolve_home_dir() else {
+        eprintln!("could not resolve home directory (set HOME or CBASH_HOME)");
+        return ExitCode::GeneralError;
+    };
+    let xdg_dir = resolve_discover_config_dir(&home_dir);
+    let index = PathIndex::from_env();
+    let discovered = discover_local_folders(
+        &home_dir,
+        xdg_dir.as_deref(),
+        state_dir,
+        &index,
+        !args.no_sniff,
+    );
+
+    let mut imported_count = 0usize;
+    if args.save {
+        let mut config = match Config::load(config_path) {
+            Ok(c) => c,
+            Err(err) => {
+                eprintln!("{err}");
+                return err.exit_code();
+            }
+        };
+        imported_count = merge_discovered_profiles(&mut config, &discovered);
+        if let Err(err) = config.save(config_path) {
+            eprintln!("{err}");
+            return err.exit_code();
+        }
+    }
+
+    let signed_in = discovered.iter().filter(|d| d.signed_in).count();
+    let report = DiscoverReport {
+        home_dir: home_dir.display().to_string(),
+        config_path: config_path.display().to_string(),
+        saved: args.save,
+        imported_count,
+        total: discovered.len(),
+        signed_in,
+        profiles: discovered,
+    };
+
+    if args.json {
+        write_json_pretty(&report);
+        return ExitCode::Ok;
+    }
+
+    let use_color = brand::color_enabled_stdout();
+    let rendered = render_discover_report(&report, args.no_sniff, use_color, args.quiet);
+    print!("{rendered}");
+    ExitCode::Ok
+}
+
 fn handle_setup(args: SetupArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
-    let existing = if args.force {
-        None
+    let mut base_config = if args.force {
+        Config::default()
     } else {
         match Config::load(config_path) {
-            Ok(c) => Some(c),
+            Ok(c) => c,
             Err(err) => {
                 eprintln!("{err}");
                 return err.exit_code();
@@ -2057,7 +2306,27 @@ fn handle_setup(args: SetupArgs, config_path: &Path, state_dir: &Path) -> ExitCo
     };
 
     let index = PathIndex::from_env();
-    let (mut config, detected) = init_detected_config_with_index(config_path, existing, &index);
+    let discovered = if args.no_discover {
+        Vec::new()
+    } else if let Some(home_dir) = resolve_home_dir() {
+        let xdg_dir = resolve_discover_config_dir(&home_dir);
+        discover_local_folders(
+            &home_dir,
+            xdg_dir.as_deref(),
+            state_dir,
+            &index,
+            !args.no_sniff,
+        )
+    } else {
+        Vec::new()
+    };
+
+    if !discovered.is_empty() {
+        merge_discovered_profiles(&mut base_config, &discovered);
+    }
+
+    let (mut config, detected) =
+        init_detected_config_with_index(config_path, Some(base_config), &index);
     if let Err(err) = config.save(config_path) {
         eprintln!("{err}");
         return err.exit_code();
@@ -2114,6 +2383,7 @@ fn handle_setup(args: SetupArgs, config_path: &Path, state_dir: &Path) -> ExitCo
         let report = SetupReport {
             config_path: config_path.display().to_string(),
             detected_providers: detected,
+            discovered_profiles: discovered,
             default_profile: config.default_profile.clone(),
             profile_count: config.profiles.len(),
             card,
@@ -2132,6 +2402,20 @@ fn handle_setup(args: SetupArgs, config_path: &Path, state_dir: &Path) -> ExitCo
         brand::styled_name(use_color),
         brand::muted(&config_path.display().to_string(), use_color)
     );
+    if !discovered.is_empty() && !args.quiet {
+        let signed = discovered.iter().filter(|d| d.signed_in).count();
+        let _ = writeln!(
+            out,
+            "{}",
+            brand::green(
+                &format!(
+                    "Discovered {} local provider folder(s) ({signed} signed in, read-only).",
+                    discovered.len()
+                ),
+                use_color
+            )
+        );
+    }
     if voice.is_spicy() {
         let _ = writeln!(
             out,
