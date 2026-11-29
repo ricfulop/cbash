@@ -26,9 +26,10 @@ OpenRouter (`cbash login openrouter`) requires no client ID or client secret and
 ## 3. GitHub OAuth (for `cbash login open-research`)
 
 1. Open GitHub **Settings**, **Developer settings**, **OAuth Apps**, **New OAuth App**.
-2. Set Authorization callback URL to `http://127.0.0.1/callback` (GitHub allows any loopback port on `127.0.0.1` for OAuth apps).
-3. Request scopes `read:user user:email`.
-4. Copy the Client ID and set GitHub repository variable `CBASH_PUBLIC_GITHUB_CLIENT_ID`.
+2. Set Authorization callback URL to `http://127.0.0.1/callback` and leave **Allow wildcard matching** unchecked.
+3. Check **Enable Device Flow** (required: GitHub's Authorization Code token endpoint requires a `client_secret`, whereas Device Flow works secretlessly with only the public Client ID) and check **Expire user access tokens**.
+4. Request scopes `read:user user:email`.
+5. Copy the Client ID and set GitHub repository variable `CBASH_PUBLIC_GITHUB_CLIENT_ID`.
 
 ## Setting the GitHub repository variables
 

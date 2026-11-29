@@ -1,10 +1,10 @@
 # Provider OAuth sign-in, user identity, and shareable rig cards
 
-`cbash` connects your provider accounts via OAuth 2.0 with PKCE (`S256`) or isolated vendor CLI sessions, captures your `user_name` and `user_email` per profile, automatically separates `.edu`, personal, and business accounts, and generates shareable terminal, Markdown, and SVG rig cards.
+`cbash` connects your provider accounts via secretless OAuth 2.0 Device Flow (GitHub), OAuth 2.0 with PKCE (`S256`), or isolated vendor CLI sessions, captures your `user_name` and `user_email` per profile, automatically separates `.edu`, personal, and business accounts, and generates shareable terminal, Markdown, and SVG rig cards.
 
 ## Sign in with OAuth (`cbash login`)
 
-Authenticate a provider in your browser over a local loopback callback (`127.0.0.1`) with RFC 7636 PKCE (`S256`) and state CSRF verification:
+Authenticate a provider in your browser via GitHub Device Flow (`open-research`) or local loopback PKCE (`127.0.0.1`) with RFC 7636 `S256` and state CSRF verification:
 
 ```sh
 # OAuth 2.0 PKCE + OIDC UserInfo (captures user_name and user_email)
