@@ -1,0 +1,59 @@
+# Provider OAuth sign-in, user identity, and shareable rig cards
+
+`cbash` connects your provider accounts via OAuth 2.0 with PKCE (`S256`) or isolated vendor CLI sessions, captures your `user_name` and `user_email` per profile, automatically separates `.edu`, personal, and business accounts, and generates shareable terminal, Markdown, and SVG rig cards.
+
+## Sign in with OAuth (`cbash login`)
+
+Authenticate a provider in your browser over a local loopback callback (`127.0.0.1`) with RFC 7636 PKCE (`S256`) and state CSRF verification:
+
+```sh
+# OAuth 2.0 PKCE + OIDC UserInfo (captures user_name and user_email)
+cbash login gemini
+cbash login huggingface
+cbash login open-research
+cbash login openrouter
+
+# Isolated native vendor CLI OAuth (never overwrites your other accounts)
+cbash login claude -P claude-edu --tier edu
+cbash login codex  -P codex-work --tier business
+cbash login opencode -P opencode-main
+
+# Custom enterprise OIDC / Okta / Auth0 / lab SSO
+cbash login open-research \
+  --client-id my-lab-client \
+  --authorize-url https://sso.example.edu/oauth2/authorize \
+  --token-url https://sso.example.edu/oauth2/token \
+  --userinfo-url https://sso.example.edu/oauth2/userinfo
+```
+
+When the OAuth provider returns an OIDC `id_token` or UserInfo payload, `cbash`:
+
+1. Extracts `user_name` and `user_email`.
+2. Infers `account_tier` from the email domain when `--tier` is omitted (`.edu` and `.ac.*` map to `edu`, consumer mail domains map to `personal`, and organization domains map to `business`).
+3. Stores the access token inside your encrypted `cbash vault` (when initialized and unlocked) or an owner-only (`0600`) per-profile token file, never in `config.toml`.
+4. Never includes `user_name` or `user_email` in `cbash/telemetry/v1` slopalitics payloads.
+
+## Check who is signed in (`cbash whoami` and `cbash logout`)
+
+```sh
+cbash whoami
+cbash whoami --json
+cbash logout gemini-edu
+```
+
+## Guided setup and shareable rig cards (`cbash setup` and `cbash card`)
+
+Run `cbash setup` for guided detection, OAuth hints, and your personalized AI and compute rig card:
+
+```sh
+cbash setup
+cbash card                  # alias: cbash flex
+cbash card --markdown       # paste into GitHub README, Slack, or Discord
+cbash card --svg rig.svg    # export a dark MIT CBA blue/red SVG card
+```
+
+Privacy and POSIX guarantees:
+
+- `cbash card` masks email addresses by default (`r***@mit.edu`) so screenshots and exports never accidentally expose your email. Pass `--show-identity` only if you want your full name and email shown.
+- Pass `--quiet` or set `CBASH_BORING=1` to disable terminal banter.
+- All `--json`, `-f json`, and `-f ndjson` outputs stay strictly machine-readable with zero commentary or ANSI escape codes.

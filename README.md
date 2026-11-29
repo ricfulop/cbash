@@ -9,6 +9,8 @@
 <p align="center">
   <a href="spec/CBASH-1.md">Specification (CBASH-1)</a>
   &middot;
+  <a href="docs/oauth-and-identity.md">OAuth &amp; Rig Cards</a>
+  &middot;
   <a href="docs/compute-and-free-inference.md">Free Inference &amp; Compute</a>
   &middot;
   <a href="docs/vault-security.md">Encrypted Vault</a>
@@ -71,14 +73,18 @@ cd cbash
 cargo install --path .
 ```
 
-### Auto-detect installed CLIs and free endpoints
+### Auto-detect installed CLIs, sign in via OAuth, and flex your rig
 
 ```sh
-cbash init
-cbash doctor
+cbash setup                 # guided setup + rig archetype + shareable card
+cbash login huggingface     # OAuth 2.0 PKCE sign-in -> captures user name & email
+cbash login claude -P claude-edu --tier edu
+cbash whoami                # see every signed-in account (name, email, tier)
+cbash card                  # terminal flex card (alias: cbash flex)
+cbash card --svg my-rig.svg # shareable MIT CBA blue/red SVG card
 ```
 
-`cbash init` scans `PATH` in a single pass for installed AI CLIs and registers ready-to-use free inference profiles (`free-open-research`, `free-huggingface`, `free-openrouter`) in:
+`cbash setup` (and `cbash init`) scan `PATH` lazily in ~8 ms, detect installed AI and compute CLIs, and register ready-to-use free inference profiles (`free-open-research`, `free-huggingface`, `free-openrouter`) in:
 
 - macOS and Linux: `$XDG_CONFIG_HOME/cbash/config.toml` (defaults to `~/.config/cbash/config.toml`)
 - Windows: `%APPDATA%\cbash\config.toml`
