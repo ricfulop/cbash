@@ -416,6 +416,7 @@ mod tests {
         assert!(!vault_status(tmp.path()).initialized);
 
         let path = init_vault(tmp.path(), "correct-horse-battery-staple").unwrap();
+        assert!(path.is_file());
         assert!(vault_status(tmp.path()).initialized);
 
         #[cfg(unix)]
