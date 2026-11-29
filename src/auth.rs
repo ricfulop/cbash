@@ -464,36 +464,44 @@ fn open_browser(url: &str) -> bool {
 }
 
 fn callback_html(ok: bool, title: &str, detail: &str) -> String {
-    let badge_color = if ok { "#2563eb" } else { "#c8102e" };
-    let badge_text = if ok { "SIGNED IN" } else { "AUTH ERROR" };
+    let status_color = if ok { "#00e676" } else { "#ffb000" };
+    let status_text = if ok { "SIGNED IN" } else { "AUTH ERROR" };
+    let logo_path = crate::brand::LOGO_SVG_PATH;
     format!(
-        r#"<!DOCTYPE html>
+        r##"<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>cbash OAuth</title>
+<title>CBASH Auth</title>
 <style>
-body {{ margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #0d1117; color: #e6edf3; display: grid; place-items: center; min-height: 100vh; }}
-.card {{ background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 28px 32px; max-width: 460px; box-shadow: 0 12px 32px rgba(0,0,0,0.45); }}
-.brand {{ font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 12px; }}
-.c {{ color: #2563eb; }}
-.b {{ color: #c8102e; }}
-.ash {{ color: #2563eb; }}
-.badge {{ display: inline-block; background: {badge_color}; color: #ffffff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-bottom: 12px; }}
-h1 {{ font-size: 18px; margin: 0 0 8px 0; }}
-p {{ font-size: 14px; color: #9da7b3; margin: 0; line-height: 1.5; }}
+body {{ margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; background: #000000; color: #f5f5f5; display: grid; place-items: center; min-height: 100vh; padding: 24px; box-sizing: border-box; }}
+.card {{ background: #000000; border: 1.5px solid #222222; border-radius: 8px; padding: 28px 32px; width: 100%; max-width: 480px; box-sizing: border-box; }}
+.bar {{ display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; font-size: 11px; letter-spacing: 0.1em; font-weight: 600; }}
+.status {{ display: inline-flex; align-items: center; gap: 8px; color: {status_color}; }}
+.dot {{ width: 8px; height: 8px; border-radius: 999px; background: {status_color}; display: inline-block; }}
+.domain {{ color: #ffb000; }}
+.logo {{ display: block; margin-bottom: 22px; }}
+.rule {{ border: 0; border-top: 1px solid #222222; margin: 0 0 20px 0; }}
+h1 {{ font-size: 18px; font-weight: 700; color: #ffffff; margin: 0 0 8px 0; }}
+p {{ font-size: 13px; color: #a3a3a3; margin: 0; line-height: 1.6; }}
 </style>
 </head>
 <body>
 <div class="card">
-  <div class="brand"><span class="c">c</span><span class="b">b</span><span class="ash">ash</span></div>
-  <div class="badge">{badge_text}</div>
+  <div class="bar">
+    <span class="status"><span class="dot"></span>{status_text}</span>
+    <span class="domain">CBASH.AI</span>
+  </div>
+  <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1302 348" width="168" height="45" role="img" aria-label="CBASH">
+    <path fill="#ffffff" fill-rule="evenodd" d="{logo_path}" />
+  </svg>
+  <hr class="rule" />
   <h1>{title}</h1>
   <p>{detail}</p>
 </div>
 </body>
-</html>"#
+</html>"##
     )
 }
 
@@ -2601,5 +2609,26 @@ mod tests {
         );
 
         assert_eq!(parse_hf_whoami_output("Not logged in\n"), None);
+    }
+
+    #[test]
+    fn callback_html_uses_cbash_black_green_amber_palette_and_logo() {
+        let ok_html = callback_html(true, "Signed in to cbash", "Done.");
+        assert!(ok_html.contains("#000000"));
+        assert!(ok_html.contains("#222222"));
+        assert!(ok_html.contains("#00e676"));
+        assert!(ok_html.contains("#ffb000"));
+        assert!(ok_html.contains("SIGNED IN"));
+        assert!(ok_html.contains("CBASH.AI"));
+        assert!(ok_html.contains(crate::brand::LOGO_SVG_PATH));
+        assert!(!ok_html.contains("#2563eb"));
+        assert!(!ok_html.contains("#c8102e"));
+        assert!(!ok_html.contains("#0d1117"));
+
+        let err_html = callback_html(false, "Auth failed", "Denied.");
+        assert!(err_html.contains("AUTH ERROR"));
+        assert!(err_html.contains("#ffb000"));
+        assert!(!err_html.contains("#2563eb"));
+        assert!(!err_html.contains("#c8102e"));
     }
 }

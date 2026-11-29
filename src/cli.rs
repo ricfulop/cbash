@@ -1199,29 +1199,34 @@ fn handle_free(args: FreeArgs) -> ExitCode {
     if args.json {
         write_json_pretty(&FreeListDoc { free_models });
     } else {
+        let use_color = brand::color_enabled_stdout();
         let mut out = BufWriter::new(io::stdout().lock());
-        let _ = writeln!(out, "{} free inference catalog", brand::name_for_stdout());
+        let _ = writeln!(
+            out,
+            "{} free inference catalog",
+            brand::styled_name(use_color)
+        );
         for entry in &free_models {
-            let status = if entry.ready {
-                "ready".to_string()
+            let badge = if entry.ready {
+                brand::green("[ready]", use_color)
             } else if let Some(var) = &entry.auth_env {
-                format!("needs {var}")
+                brand::amber(&format!("[needs {var}]"), use_color)
             } else {
-                "not installed".to_string()
+                brand::muted("[not installed]", use_color)
             };
             let _ = writeln!(
                 out,
-                "  {:<24} {:<14} {:<32} [{}]",
+                "  {:<24} {} {:<32} {}",
                 entry.id,
-                entry.provider.as_str(),
+                brand::muted(&format!("{:<14}", entry.provider.as_str()), use_color),
                 entry.model,
-                status
+                badge
             );
         }
         let voice = VoiceMode::from_flags(false, false);
         if voice.is_spicy() && io::stdout().is_terminal() {
             let ready = free_models.iter().filter(|m| m.ready).count();
-            let _ = writeln!(out, "\n{}", ux::free_quip(ready));
+            let _ = writeln!(out, "\n{}", brand::muted(ux::free_quip(ready), use_color));
         }
         let _ = out.flush();
     }
@@ -1840,68 +1845,108 @@ fn handle_doctor(args: DoctorArgs, config_path: &Path, state_dir: &Path) -> Exit
     if args.json {
         write_json_pretty(&report);
     } else {
+        let use_color = brand::color_enabled_stdout();
         let mut out = BufWriter::new(io::stdout().lock());
-        let _ = writeln!(out, "{} doctor ({SPEC_VERSION})", brand::name_for_stdout());
         let _ = writeln!(
             out,
-            "Config: {} ({})",
+            "{} doctor {}",
+            brand::styled_name(use_color),
+            brand::muted(&format!("({SPEC_VERSION})"), use_color)
+        );
+        let _ = writeln!(
+            out,
+            "{} {} {}",
+            brand::muted("Config:", use_color),
             report.config_path,
             if report.config_exists {
-                "present"
+                brand::green("(present)", use_color)
             } else {
-                "not created yet"
+                brand::amber("(not created yet)", use_color)
             }
         );
         let _ = writeln!(
             out,
-            "Terminal: stdout_tty={} stderr_tty={} NO_COLOR={}",
-            report.stdout_is_tty, report.stderr_is_tty, report.no_color
+            "{} stdout_tty={} stderr_tty={} NO_COLOR={}",
+            brand::muted("Terminal:", use_color),
+            report.stdout_is_tty,
+            report.stderr_is_tty,
+            report.no_color
         );
         let _ = writeln!(
             out,
-            "Telemetry remote upload: {}",
+            "{} {}",
+            brand::muted("Telemetry remote upload:", use_color),
             if report.remote_telemetry_enabled {
-                "enabled (opt-in)"
+                brand::amber("enabled (opt-in)", use_color)
             } else {
-                "disabled (default)"
+                brand::muted("disabled (default)", use_color)
             }
         );
         let _ = writeln!(
             out,
-            "Vault: {} ({}/{})",
+            "{} {} {}",
+            brand::muted("Vault:", use_color),
             if report.vault.initialized {
-                "initialized"
+                brand::green("initialized", use_color)
             } else {
-                "not initialized"
+                brand::amber("not initialized", use_color)
             },
-            report.vault.cipher,
-            report.vault.kdf
+            brand::muted(
+                &format!("({}/{})", report.vault.cipher, report.vault.kdf),
+                use_color
+            )
         );
-        let _ = writeln!(out, "Providers:");
+        let _ = writeln!(out, "{}", brand::bold("Providers:", use_color));
         for p in &report.providers {
-            let mark = if p.installed { "ok" } else { "--" };
-            let _ = writeln!(out, "  [{mark}] {:<14} binary={}", p.id.as_str(), p.binary);
-        }
-        let _ = writeln!(out, "Free inference:");
-        for f in &report.free_models {
-            let mark = if f.ready { "ok" } else { "--" };
+            let mark = if p.installed {
+                brand::green("[ok]", use_color)
+            } else {
+                brand::amber("[--]", use_color)
+            };
             let _ = writeln!(
                 out,
-                "  [{mark}] {:<24} provider={} auth={}",
-                f.id,
-                f.provider.as_str(),
-                f.auth_env.as_deref().unwrap_or("none")
+                "  {mark} {:<14} {}",
+                p.id.as_str(),
+                brand::muted(&format!("binary={}", p.binary), use_color)
             );
         }
-        let _ = writeln!(out, "Compute CLIs:");
-        for c in &report.compute_providers {
-            let mark = if c.installed { "ok" } else { "--" };
+        let _ = writeln!(out, "{}", brand::bold("Free inference:", use_color));
+        for f in &report.free_models {
+            let mark = if f.ready {
+                brand::green("[ok]", use_color)
+            } else {
+                brand::amber("[--]", use_color)
+            };
+            let auth_tag = if f.ready {
+                brand::muted(
+                    &format!("auth={}", f.auth_env.as_deref().unwrap_or("none")),
+                    use_color,
+                )
+            } else if let Some(var) = &f.auth_env {
+                brand::amber(&format!("needs {var}"), use_color)
+            } else {
+                brand::muted("auth=none", use_color)
+            };
             let _ = writeln!(
                 out,
-                "  [{mark}] {:<16} {:<11} binary={}",
+                "  {mark} {:<24} {} {auth_tag}",
+                f.id,
+                brand::muted(&format!("provider={}", f.provider.as_str()), use_color),
+            );
+        }
+        let _ = writeln!(out, "{}", brand::bold("Compute CLIs:", use_color));
+        for c in &report.compute_providers {
+            let mark = if c.installed {
+                brand::green("[ok]", use_color)
+            } else {
+                brand::amber("[--]", use_color)
+            };
+            let _ = writeln!(
+                out,
+                "  {mark} {:<16} {:<11} {}",
                 c.id.as_str(),
                 c.category.as_str(),
-                c.binary
+                brand::muted(&format!("binary={}", c.binary), use_color)
             );
         }
         let voice = VoiceMode::from_flags(false, false);
@@ -1929,7 +1974,10 @@ fn handle_doctor(args: DoctorArgs, config_path: &Path, state_dir: &Path) -> Exit
             let _ = writeln!(
                 out,
                 "\n{}",
-                ux::doctor_quip(ai_count, compute_count, report.vault.initialized)
+                brand::muted(
+                    ux::doctor_quip(ai_count, compute_count, report.vault.initialized),
+                    use_color
+                )
             );
         }
         let _ = out.flush();
@@ -2037,9 +2085,10 @@ fn handle_setup(args: SetupArgs, config_path: &Path, state_dir: &Path) -> ExitCo
         });
     let card = RigCard::from_state(&cap, &stats, args.show_identity);
     let next_steps = vec![
-        "cbash login gemini".to_string(),
+        "cbash login open-research".to_string(),
+        "cbash login huggingface".to_string(),
         "cbash vault init".to_string(),
-        "cbash card --svg my-rig.svg".to_string(),
+        "cbash card --svg rig.svg".to_string(),
     ];
 
     if args.json {
@@ -2060,15 +2109,18 @@ fn handle_setup(args: SetupArgs, config_path: &Path, state_dir: &Path) -> ExitCo
     let mut out = BufWriter::new(io::stdout().lock());
     let _ = writeln!(
         out,
-        "{} setup complete -> {}",
+        "{} setup complete  {}",
         brand::styled_name(use_color),
-        config_path.display()
+        brand::muted(&config_path.display().to_string(), use_color)
     );
     if voice.is_spicy() {
         let _ = writeln!(
             out,
             "{}",
-            ux::setup_quip(card.ai_clis.len(), card.compute_clis.len())
+            brand::muted(
+                ux::setup_quip(card.ai_clis.len(), card.compute_clis.len()),
+                use_color
+            )
         );
     }
     let _ = writeln!(out);
@@ -2077,9 +2129,9 @@ fn handle_setup(args: SetupArgs, config_path: &Path, state_dir: &Path) -> ExitCo
         "{}",
         card.render_terminal(use_color, args.show_identity, voice)
     );
-    let _ = writeln!(out, "\nNext steps:");
+    let _ = writeln!(out, "\n{}", brand::bold("Next steps:", use_color));
     for step in &next_steps {
-        let _ = writeln!(out, "  $ {step}");
+        let _ = writeln!(out, "  {} {step}", brand::amber(">", use_color));
     }
     let _ = out.flush();
     ExitCode::Ok
@@ -2255,27 +2307,43 @@ fn handle_whoami(args: WhoamiArgs, config_path: &Path) -> ExitCode {
         return ExitCode::Ok;
     }
 
+    let use_color = brand::color_enabled_stdout();
     let mut out = BufWriter::new(io::stdout().lock());
     if entries.is_empty() {
+        let _ = writeln!(out, "{}", brand::muted("No signed-in profiles.", use_color));
         let _ = writeln!(
             out,
-            "No signed-in profiles. Run `cbash login <provider>` to authenticate."
+            "  {} cbash login open-research",
+            brand::amber(">", use_color)
+        );
+        let _ = writeln!(
+            out,
+            "  {} cbash login huggingface",
+            brand::amber(">", use_color)
         );
     } else {
         for item in &entries {
-            let marker = if item.default { "*" } else { " " };
+            let marker = if item.default {
+                brand::green("*", use_color)
+            } else {
+                " ".to_string()
+            };
             let name = item.user_name.as_deref().unwrap_or("-");
             let email = item.user_email.as_deref().unwrap_or("-");
             let method = item.auth_method.map(|m| m.as_str()).unwrap_or("unsigned");
+            let method_badge = if item.signed_in {
+                brand::green(&format!("[{method}]"), use_color)
+            } else {
+                brand::amber(&format!("[{method}]"), use_color)
+            };
             let _ = writeln!(
                 out,
-                "{marker} {:<18} {:<13} {:<9} {:<18} {:<24} [{}]",
+                "{marker} {:<18} {} {} {:<18} {:<24} {method_badge}",
                 item.profile,
-                item.provider.as_str(),
-                item.account_tier.as_str(),
+                brand::muted(&format!("{:<13}", item.provider.as_str()), use_color),
+                brand::amber(&format!("{:<9}", item.account_tier.as_str()), use_color),
                 name,
                 email,
-                method
             );
         }
     }
@@ -2410,25 +2478,48 @@ fn handle_stats(args: StatsArgs, config_path: &Path, state_dir: &Path) -> ExitCo
     if args.json {
         write_json_pretty(&summary);
     } else {
-        println!("{} local usage stats", brand::name_for_stdout());
-        println!("Total runs: {}", summary.total_runs);
+        let use_color = brand::color_enabled_stdout();
+        let succeeded = brand::green(&summary.succeeded.to_string(), use_color);
+        let failed = if summary.failed > 0 {
+            brand::amber(&summary.failed.to_string(), use_color)
+        } else {
+            summary.failed.to_string()
+        };
+        let rate_limited = if summary.rate_limited > 0 {
+            brand::amber(&summary.rate_limited.to_string(), use_color)
+        } else {
+            summary.rate_limited.to_string()
+        };
+        println!("{} local usage stats", brand::styled_name(use_color));
         println!(
-            "Succeeded: {}  Failed: {}  Rate-limited: {}",
-            summary.succeeded, summary.failed, summary.rate_limited
+            "{} {}",
+            brand::muted("Total runs:", use_color),
+            summary.total_runs
         );
-        println!("Avg duration: {} ms", summary.avg_duration_ms);
         println!(
-            "Remote telemetry: {}",
+            "{} {succeeded}  {} {failed}  {} {rate_limited}",
+            brand::muted("Succeeded:", use_color),
+            brand::muted("Failed:", use_color),
+            brand::muted("Rate-limited:", use_color)
+        );
+        println!(
+            "{} {} ms",
+            brand::muted("Avg duration:", use_color),
+            summary.avg_duration_ms
+        );
+        println!(
+            "{} {}",
+            brand::muted("Remote telemetry:", use_color),
             if summary.remote_enabled {
-                "enabled (opt-in)"
+                brand::amber("enabled (opt-in)", use_color)
             } else {
-                "disabled"
+                brand::muted("disabled", use_color)
             }
         );
         if !summary.by_provider.is_empty() {
-            println!("By provider:");
+            println!("{}", brand::bold("By provider:", use_color));
             for (k, v) in &summary.by_provider {
-                println!("  {:<14} {}", k, v);
+                println!("  {} {}", brand::green(&format!("{k:<14}"), use_color), v);
             }
         }
     }
@@ -2440,32 +2531,40 @@ fn handle_conformance(args: ConformanceArgs) -> ExitCode {
     if args.json {
         write_json_pretty(&report);
     } else {
+        let use_color = brand::color_enabled_stdout();
         let mut out = BufWriter::new(io::stdout().lock());
         let _ = writeln!(
             out,
-            "{} conformance ({}) target={}",
-            brand::name_for_stdout(),
-            report.spec_version,
-            report.executable
+            "{} conformance {} {}",
+            brand::styled_name(use_color),
+            brand::muted(&format!("({})", report.spec_version), use_color),
+            brand::muted(&format!("target={}", report.executable), use_color)
         );
         for item in &report.checks {
-            let status = if item.passed { "PASS" } else { "FAIL" };
+            let status = if item.passed {
+                brand::green("PASS", use_color)
+            } else {
+                brand::amber("FAIL", use_color)
+            };
             let _ = writeln!(
                 out,
-                "  [L{}] {status:<4} {:<34} {}",
-                item.level, item.id, item.detail
+                "  {} {status} {:<34} {}",
+                brand::muted(&format!("[L{}]", item.level), use_color),
+                item.id,
+                brand::muted(&item.detail, use_color)
             );
         }
         let passed_count = report.checks.iter().filter(|c| c.passed).count();
+        let verdict = if report.passed {
+            brand::green("CONFORMANT", use_color)
+        } else {
+            brand::amber("FAILED", use_color)
+        };
         let _ = writeln!(
             out,
-            "Result: {passed_count}/{} checks passed ({})",
+            "{} {passed_count}/{} checks passed ({verdict})",
+            brand::bold("Result:", use_color),
             report.checks.len(),
-            if report.passed {
-                "CONFORMANT"
-            } else {
-                "FAILED"
-            }
         );
         let _ = out.flush();
     }

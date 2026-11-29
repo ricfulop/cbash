@@ -5,14 +5,9 @@ use crate::telemetry::StatsSummary;
 use serde::{Deserialize, Serialize};
 use std::env;
 
-pub const INSTALL_HOOK: &str =
-    "curl -fsSL https://raw.githubusercontent.com/ricfulop/cbash/main/install.sh | sh";
-
-const ANSI_BLUE: &str = "\x1b[38;2;37;99;235m";
-const ANSI_RED: &str = "\x1b[38;2;200;16;46m";
-const ANSI_DIM: &str = "\x1b[2m";
-const ANSI_BOLD: &str = "\x1b[1m";
-const ANSI_RESET: &str = "\x1b[0m";
+pub const INSTALL_HOOK: &str = "curl -fsSL https://cbash.ai/install.sh | sh";
+const INSTALL_URL: &str = "https://cbash.ai/install.sh";
+const CARD_RULE_WIDTH: usize = 64;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VoiceMode {
@@ -252,18 +247,6 @@ fn truncate_chars(text: &str, max_chars: usize) -> String {
     }
 }
 
-fn pad_box_line(visible_len: usize, rendered: &str, inner_width: usize, use_color: bool) -> String {
-    let pad = inner_width.saturating_sub(visible_len);
-    if use_color {
-        format!(
-            "{ANSI_BLUE}|{ANSI_RESET} {rendered}{} {ANSI_BLUE}|{ANSI_RESET}",
-            " ".repeat(pad)
-        )
-    } else {
-        format!("| {rendered}{} |", " ".repeat(pad))
-    }
-}
-
 fn escape_xml(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for ch in input.chars() {
@@ -349,18 +332,18 @@ impl RigCard {
 
     fn ai_summary(&self) -> String {
         if self.ai_clis.is_empty() {
-            "0 (none on PATH)".to_string()
+            "0  none on PATH".to_string()
         } else {
-            format!("{} ({})", self.ai_clis.len(), self.ai_clis.join(", "))
+            format!("{}  {}", self.ai_clis.len(), self.ai_clis.join(", "))
         }
     }
 
     fn compute_summary(&self) -> String {
         if self.compute_clis.is_empty() {
-            "0 (none on PATH)".to_string()
+            "0  none on PATH".to_string()
         } else {
             format!(
-                "{} ({})",
+                "{}  {}",
                 self.compute_clis.len(),
                 self.compute_clis.join(", ")
             )
@@ -371,7 +354,38 @@ impl RigCard {
         if self.vault_initialized {
             "encrypted (Argon2id + XChaCha20-Poly1305)"
         } else {
-            "not initialized (`cbash vault init`)"
+            "not initialized (cbash vault init)"
+        }
+    }
+
+    fn format_install_terminal(&self, use_color: bool) -> String {
+        if !use_color {
+            return format!("> {}", self.install_hook);
+        }
+        let prompt = brand::amber(">", true);
+        if let Some((before, after)) = self.install_hook.split_once(INSTALL_URL) {
+            format!(
+                "{prompt} {before}{}{after}",
+                brand::green(INSTALL_URL, true)
+            )
+        } else {
+            format!("{prompt} {}", self.install_hook)
+        }
+    }
+
+    fn format_install_svg(&self) -> String {
+        if let Some((before, after)) = self.install_hook.split_once(INSTALL_URL) {
+            format!(
+                r##"<tspan fill="#ffb000">&gt;</tspan> {}<tspan fill="#00e676">{}</tspan>{}"##,
+                escape_xml(before),
+                escape_xml(INSTALL_URL),
+                escape_xml(after),
+            )
+        } else {
+            format!(
+                r##"<tspan fill="#ffb000">&gt;</tspan> {}"##,
+                escape_xml(&self.install_hook)
+            )
         }
     }
 
@@ -381,160 +395,94 @@ impl RigCard {
         show_identity: bool,
         voice: VoiceMode,
     ) -> String {
-        const INNER_W: usize = 82;
-        let rule = "-".repeat(INNER_W + 2);
-        let top = if use_color {
-            format!("{ANSI_BLUE}+{rule}+{ANSI_RESET}")
-        } else {
-            format!("+{rule}+")
-        };
-        let divider = top.clone();
-
+        let rule = brand::hairline(CARD_RULE_WIDTH, use_color);
         let mut lines = Vec::new();
-        lines.push(top);
+        lines.push(rule.clone());
 
-        let header_plain = format!(
-            "cbash v{}  RIG CARD  [{}]",
-            self.tool_version, self.platform
-        );
-        let header_rendered = if use_color {
+        let meta = format!("v{}   {}", self.tool_version, self.platform);
+        let left_plain = format!("● CBASH {meta}");
+        let right_plain = "CBASH.AI";
+        let gap = CARD_RULE_WIDTH
+            .saturating_sub(left_plain.chars().count() + right_plain.chars().count())
+            .max(2);
+        let header = if use_color {
             format!(
-                "{}{} v{}  {ANSI_RED}RIG CARD{ANSI_RESET}  {ANSI_DIM}[{}]{ANSI_RESET}",
-                ANSI_BOLD,
-                brand::styled_name(true),
-                self.tool_version,
-                self.platform
+                "{} {} {}{}{}",
+                brand::green("●", true),
+                brand::bold("CBASH", true),
+                brand::muted(&meta, true),
+                " ".repeat(gap),
+                brand::amber(right_plain, true),
             )
         } else {
-            header_plain.clone()
+            format!("{left_plain}{}{right_plain}", " ".repeat(gap))
         };
-        lines.push(pad_box_line(
-            header_plain.chars().count(),
-            &header_rendered,
-            INNER_W,
-            use_color,
-        ));
+        lines.push(header);
 
-        let arch_plain = format!("Archetype : {}", self.archetype);
-        let arch_rendered = if use_color {
-            format!(
-                "{ANSI_DIM}Archetype :{ANSI_RESET} {ANSI_BOLD}{ANSI_RED}{}{ANSI_RESET}",
-                self.archetype
-            )
-        } else {
-            arch_plain.clone()
-        };
-        lines.push(pad_box_line(
-            arch_plain.chars().count(),
-            &arch_rendered,
-            INNER_W,
-            use_color,
-        ));
+        let archetype_upper = self.archetype.to_ascii_uppercase();
+        lines.push(brand::amber(&archetype_upper, use_color));
 
         if voice.is_spicy() {
-            let tag = truncate_chars(&self.tagline, INNER_W);
-            let tag_rendered = if use_color {
-                format!("{ANSI_DIM}{tag}{ANSI_RESET}")
-            } else {
-                tag.clone()
-            };
-            lines.push(pad_box_line(
-                tag.chars().count(),
-                &tag_rendered,
-                INNER_W,
-                use_color,
-            ));
+            lines.push(brand::muted(&self.tagline, use_color));
         }
 
-        lines.push(divider.clone());
+        lines.push(rule.clone());
 
-        let rows: Vec<(&str, String)> = vec![
-            ("AI CLIs  ", self.ai_summary()),
-            ("Compute  ", self.compute_summary()),
+        let mut rows: Vec<(&str, String, bool)> = vec![
+            ("ai clis", self.ai_summary(), self.ai_clis.is_empty()),
             (
-                "Free APIs",
-                format!("{}/{} ready", self.free_ready, self.free_total),
+                "compute",
+                self.compute_summary(),
+                self.compute_clis.is_empty(),
             ),
             (
-                "Profiles ",
+                "free apis",
+                format!("{}/{} ready", self.free_ready, self.free_total),
+                self.free_ready == 0,
+            ),
+            (
+                "profiles",
                 format!(
-                    "{} inference, {} compute",
+                    "{} inference / {} compute",
                     self.profile_count, self.compute_profile_count
                 ),
+                false,
             ),
-            ("Vault    ", self.vault_summary().to_string()),
         ];
 
-        for (label, value) in rows {
-            let max_val = INNER_W.saturating_sub(label.len() + 2);
-            let val_fit = truncate_chars(&value, max_val);
-            let plain = format!("{label}: {val_fit}");
-            let rendered = if use_color {
-                format!("{ANSI_BLUE}{label}:{ANSI_RESET} {val_fit}")
-            } else {
-                plain.clone()
-            };
-            lines.push(pad_box_line(
-                plain.chars().count(),
-                &rendered,
-                INNER_W,
-                use_color,
-            ));
-        }
-
         if self.total_runs > 0 {
-            let runs_val = format!("{} logged local runs", self.total_runs);
-            let plain = format!("Runs     : {runs_val}");
-            let rendered = if use_color {
-                format!("{ANSI_BLUE}Runs     :{ANSI_RESET} {runs_val}")
-            } else {
-                plain.clone()
-            };
-            lines.push(pad_box_line(
-                plain.chars().count(),
-                &rendered,
-                INNER_W,
-                use_color,
-            ));
+            rows.push(("runs", format!("{} local runs", self.total_runs), false));
         }
 
-        if !self.accounts.is_empty() {
-            lines.push(divider.clone());
-            for acc in &self.accounts {
-                let text = truncate_chars(&acc.format_line(show_identity), INNER_W - 10);
-                let plain = format!("Signed in: {text}");
-                let rendered = if use_color {
-                    format!("{ANSI_RED}Signed in:{ANSI_RESET} {text}")
-                } else {
-                    plain.clone()
-                };
-                lines.push(pad_box_line(
-                    plain.chars().count(),
-                    &rendered,
-                    INNER_W,
-                    use_color,
-                ));
-            }
+        for (idx, acc) in self.accounts.iter().enumerate() {
+            let label = if idx == 0 { "accounts" } else { "" };
+            rows.push((label, acc.format_line(show_identity), false));
         }
 
-        lines.push(divider);
-        let hook_plain = truncate_chars(&format!("$ {}", self.install_hook), INNER_W);
-        let hook_rendered = if use_color {
-            format!("{ANSI_DIM}{hook_plain}{ANSI_RESET}")
-        } else {
-            hook_plain.clone()
-        };
-        lines.push(pad_box_line(
-            hook_plain.chars().count(),
-            &hook_rendered,
-            INNER_W,
-            use_color,
+        rows.push((
+            "vault",
+            self.vault_summary().to_string(),
+            !self.vault_initialized,
         ));
-        lines.push(if use_color {
-            format!("{ANSI_BLUE}+{rule}+{ANSI_RESET}")
-        } else {
-            format!("+{rule}+")
-        });
+
+        for (label, value, is_muted) in rows {
+            let padded_label = format!("{label:<12}");
+            let styled_label = if label.is_empty() {
+                padded_label
+            } else {
+                brand::green(&padded_label, use_color)
+            };
+            let styled_value = if is_muted {
+                brand::muted(&value, use_color)
+            } else {
+                value
+            };
+            lines.push(format!("{styled_label}{styled_value}"));
+        }
+
+        lines.push(rule.clone());
+        lines.push(self.format_install_terminal(use_color));
+        lines.push(rule);
 
         lines.join("\n")
     }
@@ -542,7 +490,7 @@ impl RigCard {
     pub fn render_markdown(&self, show_identity: bool) -> String {
         let mut out = String::new();
         out.push_str(&format!(
-            "### `cbash` v{} Rig Card - {}\n\n",
+            "### `cbash` v{} Rig Card — {}\n\n",
             self.tool_version, self.archetype
         ));
         out.push_str(&format!("> {}\n\n", self.tagline));
@@ -551,11 +499,11 @@ impl RigCard {
         out.push_str(&format!("| AI CLIs | {} |\n", self.ai_summary()));
         out.push_str(&format!("| Compute CLIs | {} |\n", self.compute_summary()));
         out.push_str(&format!(
-            "| Free Inference | {}/{} ready |\n",
+            "| Free APIs | {}/{} ready |\n",
             self.free_ready, self.free_total
         ));
         out.push_str(&format!(
-            "| Profiles | {} inference, {} compute |\n",
+            "| Profiles | {} inference / {} compute |\n",
             self.profile_count, self.compute_profile_count
         ));
         out.push_str(&format!("| Vault | {} |\n", self.vault_summary()));
@@ -568,86 +516,116 @@ impl RigCard {
                 .iter()
                 .map(|a| a.format_line(show_identity))
                 .collect();
-            out.push_str(&format!("| Signed In | {} |\n", formatted.join("; ")));
+            out.push_str(&format!("| Accounts | {} |\n", formatted.join("; ")));
         }
-        out.push_str("\n```bash\n");
+        out.push_str("\n```sh\n");
         out.push_str(&self.install_hook);
         out.push_str("\n```\n");
         out
     }
 
     pub fn render_svg(&self, show_identity: bool) -> String {
-        let mut rows: Vec<(String, String)> = vec![
-            ("AI CLIs".to_string(), self.ai_summary()),
-            ("Compute".to_string(), self.compute_summary()),
+        let mut rows: Vec<(String, String, bool)> = vec![
             (
-                "Free APIs".to_string(),
-                format!("{}/{} ready", self.free_ready, self.free_total),
+                "ai clis".to_string(),
+                self.ai_summary(),
+                self.ai_clis.is_empty(),
             ),
             (
-                "Profiles".to_string(),
+                "compute".to_string(),
+                self.compute_summary(),
+                self.compute_clis.is_empty(),
+            ),
+            (
+                "free apis".to_string(),
+                format!("{}/{} ready", self.free_ready, self.free_total),
+                self.free_ready == 0,
+            ),
+            (
+                "profiles".to_string(),
                 format!(
                     "{} inference / {} compute",
                     self.profile_count, self.compute_profile_count
                 ),
+                false,
             ),
-            ("Vault".to_string(), self.vault_summary().to_string()),
         ];
         if self.total_runs > 0 {
             rows.push((
-                "Runs".to_string(),
+                "runs".to_string(),
                 format!("{} local runs", self.total_runs),
+                false,
             ));
         }
-        for acc in &self.accounts {
-            rows.push(("Account".to_string(), acc.format_line(show_identity)));
+        for (idx, acc) in self.accounts.iter().enumerate() {
+            let label = if idx == 0 { "accounts" } else { "" };
+            rows.push((label.to_string(), acc.format_line(show_identity), false));
         }
+        rows.push((
+            "vault".to_string(),
+            self.vault_summary().to_string(),
+            !self.vault_initialized,
+        ));
 
         let row_height = 26usize;
-        let start_y = 132usize;
-        let footer_y = start_y + rows.len() * row_height + 24;
-        let total_height = footer_y + 40;
+        let start_y = 200usize;
+        let slab_y = start_y + rows.len() * row_height + 14;
+        let slab_height = 36usize;
+        let total_height = slab_y + slab_height + 32;
+        let inner_height = total_height - 12;
+
+        let archetype_upper = self.archetype.to_ascii_uppercase();
+        let pill_width = (archetype_upper.chars().count() * 8 + 24).max(120);
+        let pill_center_x = 30 + pill_width / 2;
+        let mono = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
 
         let mut svg = String::new();
         svg.push_str(&format!(
-            r##"<svg xmlns="http://www.w3.org/2000/svg" width="740" height="{total_height}" viewBox="0 0 740 {total_height}" role="img" aria-label="cbash rig card">
-  <rect width="740" height="{total_height}" rx="14" fill="#0d1117"/>
-  <rect x="14" y="14" width="712" height="{}" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-  <text x="34" y="54" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="26" font-weight="800"><tspan fill="#2563eb">c</tspan><tspan fill="#c8102e">b</tspan><tspan fill="#2563eb">ash</tspan><tspan fill="#8b949e" font-size="14" font-weight="500">  v{}  {}</tspan></text>
-  <rect x="34" y="68" width="210" height="24" rx="12" fill="#c8102e"/>
-  <text x="48" y="84" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#ffffff">{}</text>
-  <text x="34" y="112" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#9da7b3">{}</text>
-  <line x1="34" y1="120" x2="706" y2="120" stroke="#30363d" stroke-width="1"/>
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="740" height="{total_height}" viewBox="0 0 740 {total_height}" role="img" aria-label="CBASH rig card">
+  <rect width="740" height="{total_height}" rx="8" fill="#000000"/>
+  <rect x="6" y="6" width="728" height="{inner_height}" rx="6" fill="#000000" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="32" cy="30" r="4.5" fill="#00e676"/>
+  <text x="46" y="34" font-family="{mono}" font-size="11" letter-spacing="1.2" fill="#737373">v{} / {}</text>
+  <text x="708" y="34" text-anchor="end" font-family="{mono}" font-size="11" font-weight="600" letter-spacing="1.2" fill="#ffb000">CBASH.AI</text>
+  <g transform="translate(30 50) scale(0.145)">
+    <path fill="#ffffff" fill-rule="evenodd" d="{}"/>
+  </g>
+  <rect x="30" y="116" width="{pill_width}" height="24" rx="4" fill="#ffb000"/>
+  <text x="{pill_center_x}" y="132" text-anchor="middle" font-family="{mono}" font-size="11" font-weight="700" letter-spacing="1.1" fill="#000000">{}</text>
+  <text x="30" y="160" font-family="{mono}" font-size="12" fill="#a3a3a3">{}</text>
+  <line x1="30" y1="176" x2="710" y2="176" stroke="#222222" stroke-width="1"/>
 "##,
-            total_height - 28,
             escape_xml(&self.tool_version),
             escape_xml(&self.platform),
-            escape_xml(&self.archetype),
+            brand::LOGO_SVG_PATH,
+            escape_xml(&archetype_upper),
             escape_xml(&truncate_chars(&self.tagline, 86)),
         ));
 
-        for (idx, (label, value)) in rows.iter().enumerate() {
-            let y = start_y + idx * row_height + 14;
-            svg.push_str(&format!(
-                r##"  <text x="34" y="{y}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#2563eb">{}</text>
-  <text x="144" y="{y}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#e6edf3">{}</text>
+        for (idx, (label, value, is_muted)) in rows.iter().enumerate() {
+            let y = start_y + idx * row_height + 4;
+            let value_fill = if *is_muted { "#737373" } else { "#f5f5f5" };
+            if !label.is_empty() {
+                svg.push_str(&format!(
+                    r##"  <text x="30" y="{y}" font-family="{mono}" font-size="12" font-weight="600" fill="#00e676">{}</text>
 "##,
-                escape_xml(label),
-                escape_xml(&truncate_chars(value, 64)),
+                    escape_xml(label),
+                ));
+            }
+            svg.push_str(&format!(
+                r##"  <text x="140" y="{y}" font-family="{mono}" font-size="12" fill="{value_fill}">{}</text>
+"##,
+                escape_xml(&truncate_chars(value, 68)),
             ));
         }
 
         svg.push_str(&format!(
-            r##"  <line x1="34" y1="{}" x2="706" y2="{}" stroke="#30363d" stroke-width="1"/>
-  <text x="34" y="{}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#8b949e">$ {}</text>
-  <text x="706" y="{}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#2563eb">github.com/ricfulop/cbash</text>
+            r##"  <rect x="30" y="{slab_y}" width="680" height="{slab_height}" rx="4" fill="#080808" stroke="#262626" stroke-width="1"/>
+  <text x="44" y="{}" font-family="{mono}" font-size="13" font-weight="600" fill="#f5f5f5">{}</text>
 </svg>
 "##,
-            footer_y - 12,
-            footer_y - 12,
-            footer_y + 10,
-            escape_xml(&self.install_hook),
-            footer_y + 26,
+            slab_y + 22,
+            self.format_install_svg(),
         ));
 
         svg
@@ -763,9 +741,17 @@ mod tests {
 
         let term_masked = card.render_terminal(false, false, VoiceMode::Spicy);
         assert!(!term_masked.contains('\x1b'));
+        assert!(term_masked.contains("CBASH.AI"));
+        assert!(term_masked.contains("TOKEN WARLORD"));
         assert!(term_masked.contains("r***@mit.edu"));
         assert!(!term_masked.contains("ricfulop@mit.edu"));
-        assert!(term_masked.contains(&format!("| $ {INSTALL_HOOK} |")));
+        assert!(term_masked.contains(&format!("> {INSTALL_HOOK}")));
+
+        let term_colored = card.render_terminal(true, false, VoiceMode::Spicy);
+        assert!(term_colored.contains("38;2;0;230;118m"));
+        assert!(term_colored.contains("38;2;255;176;0m"));
+        assert!(!term_colored.contains("37;99;235"));
+        assert!(!term_colored.contains("200;16;46"));
 
         let term_revealed = card.render_terminal(false, true, VoiceMode::Quiet);
         assert!(term_revealed.contains("ricfulop@mit.edu"));
@@ -776,11 +762,18 @@ mod tests {
 
         let svg = card.render_svg(false);
         assert!(svg.starts_with("<svg"));
-        assert!(svg.contains("#2563eb"));
-        assert!(svg.contains("#c8102e"));
+        assert!(svg.contains("#000000"));
+        assert!(svg.contains("#00e676"));
+        assert!(svg.contains("#ffb000"));
+        assert!(svg.contains("CBASH.AI"));
+        assert!(svg.contains(brand::LOGO_SVG_PATH));
+        assert!(svg.contains("https://cbash.ai/install.sh"));
+        assert!(!svg.contains("#2563eb"));
+        assert!(!svg.contains("#c8102e"));
+        assert!(!svg.contains("#0d1117"));
+        assert!(!svg.contains("#161b22"));
         assert!(svg.contains("r***@mit.edu"));
         assert!(!svg.contains("ricfulop@mit.edu"));
-        assert!(svg.contains(&format!("$ {INSTALL_HOOK}")));
     }
 
     #[test]

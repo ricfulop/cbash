@@ -1382,8 +1382,13 @@ fn oauth_pkce_loopback_login_captures_name_email_and_infers_edu_tier() {
     let mut cb_resp = String::new();
     cb_stream.read_to_string(&mut cb_resp).unwrap();
     assert!(cb_resp.starts_with("HTTP/1.1 200 OK"));
-    assert!(cb_resp.contains("#2563eb"));
-    assert!(cb_resp.contains("#c8102e"));
+    assert!(cb_resp.contains("#000000"));
+    assert!(cb_resp.contains("#00e676"));
+    assert!(cb_resp.contains("#ffb000"));
+    assert!(cb_resp.contains("CBASH.AI"));
+    assert!(cb_resp.contains("SIGNED IN"));
+    assert!(!cb_resp.contains("#2563eb"));
+    assert!(!cb_resp.contains("#c8102e"));
 
     let out = child.wait_with_output().expect("wait on cbash login");
     mock_server.join().unwrap();
@@ -1478,18 +1483,19 @@ fn setup_and_card_markdown_svg_and_boring_mode() {
     let tmp = TempDir::new().unwrap();
     let cfg = tmp.path().join("config.toml");
 
-    let install_hook =
-        "curl -fsSL https://raw.githubusercontent.com/ricfulop/cbash/main/install.sh | sh";
+    let install_hook = "curl -fsSL https://cbash.ai/install.sh | sh";
 
     let setup = run_cbash(&cfg, &["setup", "--non-interactive"], &[], None);
     assert_eq!(setup.code, 0, "stderr: {}", setup.stderr);
     assert!(cfg.is_file());
     assert!(!setup.stdout.contains('\x1b'));
-    assert!(setup.stdout.contains("RIG CARD"));
+    assert!(setup.stdout.contains("CBASH.AI"));
     assert!(setup.stdout.contains("Next steps:"));
+    assert!(setup.stdout.contains("cbash login open-research"));
+    assert!(setup.stdout.contains("cbash login huggingface"));
     assert!(
-        setup.stdout.contains(&format!("| $ {install_hook} |")),
-        "terminal rig card truncated install hook:\n{}",
+        setup.stdout.contains(&format!("> {install_hook}")),
+        "terminal rig card missing install hook:\n{}",
         setup.stdout
     );
 
@@ -1499,7 +1505,14 @@ fn setup_and_card_markdown_svg_and_boring_mode() {
     let sdoc: Value = serde_json::from_str(&setup_json.stdout).unwrap();
     assert!(sdoc["card"]["archetype"].as_str().is_some());
     assert_eq!(sdoc["card"]["install_hook"], install_hook);
-    assert!(sdoc["next_steps"].as_array().unwrap().len() >= 3);
+    let next_steps: Vec<&str> = sdoc["next_steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(next_steps.contains(&"cbash login open-research"));
+    assert!(next_steps.contains(&"cbash login huggingface"));
 
     let md = run_cbash(&cfg, &["card", "--markdown"], &[], None);
     assert_eq!(md.code, 0, "stderr: {}", md.stderr);
@@ -1517,10 +1530,15 @@ fn setup_and_card_markdown_svg_and_boring_mode() {
     assert_eq!(svg_cmd.code, 0, "stderr: {}", svg_cmd.stderr);
     let svg = fs::read_to_string(&svg_path).unwrap();
     assert!(svg.starts_with("<svg"));
-    assert!(svg.contains("#2563eb"));
-    assert!(svg.contains("#c8102e"));
-    assert!(svg.contains("github.com/ricfulop/cbash"));
-    assert!(svg.contains(&format!("$ {install_hook}")));
+    assert!(svg.contains("#000000"));
+    assert!(svg.contains("#00e676"));
+    assert!(svg.contains("#ffb000"));
+    assert!(svg.contains("CBASH.AI"));
+    assert!(svg.contains("https://cbash.ai/install.sh"));
+    assert!(!svg.contains("#2563eb"));
+    assert!(!svg.contains("#c8102e"));
+    assert!(!svg.contains("#0d1117"));
+    assert!(!svg.contains("#161b22"));
 
     let boring = run_cbash(
         &cfg,
@@ -1530,8 +1548,8 @@ fn setup_and_card_markdown_svg_and_boring_mode() {
     );
     assert_eq!(boring.code, 0, "stderr: {}", boring.stderr);
     assert!(!boring.stdout.contains('\x1b'));
-    assert!(boring.stdout.contains("RIG CARD"));
-    assert!(boring.stdout.contains(&format!("| $ {install_hook} |")));
+    assert!(boring.stdout.contains("CBASH.AI"));
+    assert!(boring.stdout.contains(&format!("> {install_hook}")));
     let tagline = sdoc["card"]["tagline"].as_str().unwrap();
     assert!(!boring.stdout.contains(tagline));
 
