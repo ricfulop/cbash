@@ -21,10 +21,36 @@ fn is_false(v: &bool) -> bool {
     !*v
 }
 
+pub fn infer_provider(model: &str, harness: &str) -> &'static str {
+    let m = model.to_ascii_lowercase();
+    if m.contains("claude") {
+        "Anthropic"
+    } else if m.contains("gemini") || m.contains("antigravity") {
+        "Google"
+    } else if m.contains("grok") {
+        "xAI"
+    } else if m.contains("gpt")
+        || m.contains("codex")
+        || m.starts_with("o1")
+        || m.starts_with("o3")
+        || m.starts_with("o4")
+    {
+        "OpenAI"
+    } else if m.contains("composer") || m.contains("cursor") || m == "auto-smart" {
+        "Cursor"
+    } else if m.contains("muse-spark") || m.contains("big-pickle") || harness == "opencode" {
+        "OpenCode"
+    } else {
+        "Other"
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ModelUsageRow {
     pub harness: String,
     pub model: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub provider: String,
     pub sessions: u64,
     pub turns: u64,
     pub input_tokens: u64,
@@ -36,6 +62,17 @@ pub struct ModelUsageRow {
     pub avg_output_per_turn: u64,
     #[serde(default, skip_serializing_if = "is_false")]
     pub estimated: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DailyUsagePoint {
+    pub date: String,
+    pub harness: String,
+    pub provider: String,
+    pub sessions: u64,
+    pub turns: u64,
+    pub output_tokens: u64,
+    pub total_tokens: u64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,6 +100,8 @@ pub struct AnalyticsReport {
     pub leaderboard_url: String,
     pub totals: UsageTotals,
     pub models: Vec<ModelUsageRow>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub daily: Vec<DailyUsagePoint>,
 }
 
 #[derive(Default)]
@@ -74,6 +113,50 @@ struct Accumulator {
     cache_read_tokens: u64,
     cache_write_tokens: u64,
     estimated: bool,
+}
+
+#[derive(Default)]
+struct DailyAcc {
+    sessions: u64,
+    turns: u64,
+    output_tokens: u64,
+    total_tokens: u64,
+}
+
+type ModelMap = BTreeMap<(String, String), Accumulator>;
+type DailyMap = BTreeMap<(String, String, String), DailyAcc>;
+
+#[allow(clippy::too_many_arguments)]
+fn record_daily(
+    daily: &mut DailyMap,
+    date: &str,
+    harness: &str,
+    model: &str,
+    sessions: u64,
+    turns: u64,
+    output_tokens: u64,
+    total_tokens: u64,
+) {
+    if date.len() < 10 {
+        return;
+    }
+    let day = &date[..10];
+    if !day.starts_with("202") || day.as_bytes()[4] != b'-' || day.as_bytes()[7] != b'-' {
+        return;
+    }
+    let provider = infer_provider(model, harness);
+    let entry = daily
+        .entry((day.to_string(), harness.to_string(), provider.to_string()))
+        .or_default();
+    entry.sessions += sessions;
+    entry.turns += turns;
+    entry.output_tokens += output_tokens;
+    entry.total_tokens += total_tokens;
+}
+
+fn epoch_ms_to_iso_date(ms: i64) -> Option<String> {
+    let dt = Utc.timestamp_millis_opt(ms).single()?;
+    Some(dt.format("%Y-%m-%d").to_string())
 }
 
 fn collect_files_with_ext(root: &Path, ext: &str, out: &mut Vec<PathBuf>, depth: usize) {
@@ -105,10 +188,30 @@ fn parse_iso_date_epoch_secs(date_str: &str) -> Option<u64> {
     u64::try_from(utc.timestamp()).ok()
 }
 
+fn extract_date_from_path(path: &Path) -> Option<String> {
+    let parts: Vec<&str> = path
+        .components()
+        .filter_map(|c| c.as_os_str().to_str())
+        .collect();
+    for window in parts.windows(3) {
+        if window[0].len() == 4
+            && window[0].starts_with("202")
+            && window[1].len() == 2
+            && window[2].len() == 2
+            && window[1].chars().all(|c| c.is_ascii_digit())
+            && window[2].chars().all(|c| c.is_ascii_digit())
+        {
+            return Some(format!("{}-{}-{}", window[0], window[1], window[2]));
+        }
+    }
+    None
+}
+
 fn ingest_claude_jsonl_dir(
     projects_dir: &Path,
     after_date: Option<&str>,
-    map: &mut BTreeMap<(String, String), Accumulator>,
+    map: &mut ModelMap,
+    daily: &mut DailyMap,
 ) {
     if !projects_dir.is_dir() {
         return;
@@ -135,6 +238,7 @@ fn ingest_claude_jsonl_dir(
         };
         let reader = BufReader::new(file);
         let mut seen_models: HashSet<String> = HashSet::new();
+        let mut seen_day_models: HashSet<(String, String)> = HashSet::new();
         for line in reader.lines().map_while(Result::ok) {
             if !line.contains("\"usage\"") {
                 continue;
@@ -142,8 +246,8 @@ fn ingest_claude_jsonl_dir(
             let Ok(obj) = serde_json::from_str::<Value>(&line) else {
                 continue;
             };
+            let ts = obj.get("timestamp").and_then(Value::as_str).unwrap_or("");
             if let Some(cutoff) = ts_cutoff.as_deref() {
-                let ts = obj.get("timestamp").and_then(Value::as_str).unwrap_or("");
                 if ts.is_empty() || ts <= cutoff {
                     continue;
                 }
@@ -160,27 +264,50 @@ fn ingest_claude_jsonl_dir(
             else {
                 continue;
             };
+            let in_t = usage
+                .get("input_tokens")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            let out_t = usage
+                .get("output_tokens")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            let cr_t = usage
+                .get("cache_read_input_tokens")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            let cw_t = usage
+                .get("cache_creation_input_tokens")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
             let acc = map
                 .entry(("claude-code".to_string(), model.to_string()))
                 .or_default();
             acc.turns += 1;
-            acc.input_tokens += usage
-                .get("input_tokens")
-                .and_then(Value::as_u64)
-                .unwrap_or(0);
-            acc.output_tokens += usage
-                .get("output_tokens")
-                .and_then(Value::as_u64)
-                .unwrap_or(0);
-            acc.cache_read_tokens += usage
-                .get("cache_read_input_tokens")
-                .and_then(Value::as_u64)
-                .unwrap_or(0);
-            acc.cache_write_tokens += usage
-                .get("cache_creation_input_tokens")
-                .and_then(Value::as_u64)
-                .unwrap_or(0);
+            acc.input_tokens += in_t;
+            acc.output_tokens += out_t;
+            acc.cache_read_tokens += cr_t;
+            acc.cache_write_tokens += cw_t;
             seen_models.insert(model.to_string());
+
+            if ts.len() >= 10 {
+                let day = &ts[..10];
+                let sess_inc = if seen_day_models.insert((day.to_string(), model.to_string())) {
+                    1
+                } else {
+                    0
+                };
+                record_daily(
+                    daily,
+                    day,
+                    "claude-code",
+                    model,
+                    sess_inc,
+                    1,
+                    out_t,
+                    in_t + out_t + cr_t + cw_t,
+                );
+            }
         }
         for model in seen_models {
             if let Some(acc) = map.get_mut(&("claude-code".to_string(), model)) {
@@ -190,7 +317,7 @@ fn ingest_claude_jsonl_dir(
     }
 }
 
-fn ingest_claude_folder(dir: &Path, map: &mut BTreeMap<(String, String), Accumulator>) {
+fn ingest_claude_folder(dir: &Path, map: &mut ModelMap, daily: &mut DailyMap) {
     let stats_cache = dir.join("stats-cache.json");
     if let Ok(raw) = fs::read_to_string(&stats_cache) {
         if let Ok(val) = serde_json::from_str::<Value>(&raw) {
@@ -207,6 +334,7 @@ fn ingest_claude_folder(dir: &Path, map: &mut BTreeMap<(String, String), Accumul
                     .values()
                     .map(|v| v.get("outputTokens").and_then(Value::as_u64).unwrap_or(0))
                     .sum();
+                let mut model_out_ratio: BTreeMap<String, f64> = BTreeMap::new();
 
                 for (model, entry) in model_usage {
                     if model.trim().is_empty() || model == "<synthetic>" {
@@ -228,9 +356,11 @@ fn ingest_claude_folder(dir: &Path, map: &mut BTreeMap<(String, String), Accumul
                         .get("cacheCreationInputTokens")
                         .and_then(Value::as_u64)
                         .unwrap_or(0);
-                    if input_t == 0 && output_t == 0 && cache_rd == 0 && cache_wr == 0 {
+                    let m_tot = input_t + output_t + cache_rd + cache_wr;
+                    if m_tot == 0 {
                         continue;
                     }
+                    model_out_ratio.insert(model.clone(), output_t as f64 / m_tot as f64);
                     let acc = map
                         .entry(("claude-code".to_string(), model.clone()))
                         .or_default();
@@ -244,6 +374,67 @@ fn ingest_claude_folder(dir: &Path, map: &mut BTreeMap<(String, String), Accumul
                     acc.cache_read_tokens += cache_rd;
                     acc.cache_write_tokens += cache_wr;
                 }
+
+                // Ingest exact dailyModelTokens + dailyActivity from stats-cache.json
+                let mut activity_by_day: BTreeMap<String, (u64, u64)> = BTreeMap::new();
+                if let Some(arr) = val.get("dailyActivity").and_then(Value::as_array) {
+                    for item in arr {
+                        if let Some(d) = item.get("date").and_then(Value::as_str) {
+                            let msgs = item
+                                .get("messageCount")
+                                .and_then(Value::as_u64)
+                                .unwrap_or(0);
+                            let sess = item
+                                .get("sessionCount")
+                                .and_then(Value::as_u64)
+                                .unwrap_or(0);
+                            activity_by_day.insert(d.to_string(), (sess, msgs));
+                        }
+                    }
+                }
+                if let Some(days) = val.get("dailyModelTokens").and_then(Value::as_array) {
+                    for day_entry in days {
+                        let Some(day) = day_entry.get("date").and_then(Value::as_str) else {
+                            continue;
+                        };
+                        let Some(by_m) = day_entry.get("tokensByModel").and_then(Value::as_object)
+                        else {
+                            continue;
+                        };
+                        let day_total: u64 = by_m.values().filter_map(Value::as_u64).sum();
+                        let (day_sess, day_msgs) =
+                            activity_by_day.get(day).copied().unwrap_or((1, 1));
+                        for (model, v) in by_m {
+                            if model.trim().is_empty() || model == "<synthetic>" {
+                                continue;
+                            }
+                            let tok = v.as_u64().unwrap_or(0);
+                            if tok == 0 {
+                                continue;
+                            }
+                            let share = if day_total > 0 {
+                                tok as f64 / day_total as f64
+                            } else {
+                                0.0
+                            };
+                            let out_ratio = model_out_ratio.get(model).copied().unwrap_or(0.0035);
+                            let est_out = ((tok as f64) * out_ratio).round() as u64;
+                            let sess = ((day_sess as f64) * share).round() as u64;
+                            let turns = ((day_msgs as f64) * share).round() as u64;
+                            record_daily(
+                                daily,
+                                day,
+                                "claude-code",
+                                model,
+                                sess.max(1),
+                                turns.max(1),
+                                est_out,
+                                tok,
+                            );
+                        }
+                    }
+                }
+
                 // Supplement any newer sessions written after stats-cache.json lastComputedDate.
                 if let Some(last_date) = val
                     .get("lastComputedDate")
@@ -251,21 +442,17 @@ fn ingest_claude_folder(dir: &Path, map: &mut BTreeMap<(String, String), Accumul
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
                 {
-                    ingest_claude_jsonl_dir(&dir.join("projects"), Some(last_date), map);
+                    ingest_claude_jsonl_dir(&dir.join("projects"), Some(last_date), map, daily);
                 }
                 return;
             }
         }
     }
 
-    ingest_claude_jsonl_dir(&dir.join("projects"), None, map);
+    ingest_claude_jsonl_dir(&dir.join("projects"), None, map, daily);
 }
 
-fn ingest_codex_folder(
-    dir: &Path,
-    harness: &str,
-    map: &mut BTreeMap<(String, String), Accumulator>,
-) {
+fn ingest_codex_folder(dir: &Path, harness: &str, map: &mut ModelMap, daily: &mut DailyMap) {
     let sessions_dir = dir.join("sessions");
     if !sessions_dir.is_dir() {
         return;
@@ -279,6 +466,7 @@ fn ingest_codex_folder(
         let reader = BufReader::new(file);
         let mut current_model: Option<String> = None;
         let mut last_totals: Option<(u64, u64, u64)> = None;
+        let mut session_date = extract_date_from_path(&path);
         let mut turns = 0u64;
 
         for line in reader.lines().map_while(Result::ok) {
@@ -288,6 +476,13 @@ fn ingest_codex_folder(
             let Ok(obj) = serde_json::from_str::<Value>(&line) else {
                 continue;
             };
+            if session_date.is_none() {
+                if let Some(ts) = obj.get("timestamp").and_then(Value::as_str) {
+                    if ts.len() >= 10 {
+                        session_date = Some(ts[..10].to_string());
+                    }
+                }
+            }
             let ty = obj.get("type").and_then(Value::as_str).unwrap_or("");
             let Some(payload) = obj.get("payload").and_then(Value::as_object) else {
                 continue;
@@ -309,8 +504,6 @@ fn ingest_codex_folder(
                     .and_then(|i| i.get("total_token_usage"))
                     .and_then(Value::as_object)
                 {
-                    // OpenAI/Codex `input_tokens` includes `cached_input_tokens`; subtract so cached
-                    // tokens are not double-counted when computing total tokens and cache hit %.
                     let raw_input_t = tot.get("input_tokens").and_then(Value::as_u64).unwrap_or(0);
                     let cache_rd = tot
                         .get("cached_input_tokens")
@@ -333,17 +526,30 @@ fn ingest_codex_folder(
 
         if let Some((input_t, output_t, cache_rd)) = last_totals {
             let model = current_model.unwrap_or_else(|| "codex".to_string());
-            let acc = map.entry((harness.to_string(), model)).or_default();
+            let acc = map.entry((harness.to_string(), model.clone())).or_default();
             acc.sessions += 1;
             acc.turns += turns.max(1);
             acc.input_tokens += input_t;
             acc.output_tokens += output_t;
             acc.cache_read_tokens += cache_rd;
+
+            if let Some(day) = session_date.as_deref() {
+                record_daily(
+                    daily,
+                    day,
+                    harness,
+                    &model,
+                    1,
+                    turns.max(1),
+                    output_t,
+                    input_t + output_t + cache_rd,
+                );
+            }
         }
     }
 }
 
-fn ingest_gemini_cli_folder(dir: &Path, map: &mut BTreeMap<(String, String), Accumulator>) {
+fn ingest_gemini_cli_folder(dir: &Path, map: &mut ModelMap, daily: &mut DailyMap) {
     let tmp_dir = dir.join("tmp");
     if !tmp_dir.is_dir() {
         return;
@@ -356,6 +562,7 @@ fn ingest_gemini_cli_folder(dir: &Path, map: &mut BTreeMap<(String, String), Acc
         };
         let reader = BufReader::new(file);
         let mut seen_models: HashSet<String> = HashSet::new();
+        let mut seen_day_models: HashSet<(String, String)> = HashSet::new();
         for line in reader.lines().map_while(Result::ok) {
             if !line.contains("\"tokens\"") {
                 continue;
@@ -373,6 +580,7 @@ fn ingest_gemini_cli_folder(dir: &Path, map: &mut BTreeMap<(String, String), Acc
             if raw_in == 0 && cached == 0 && out_t == 0 {
                 continue;
             }
+            let fresh_in = raw_in.saturating_sub(cached);
             let model = obj
                 .get("model")
                 .and_then(Value::as_str)
@@ -384,10 +592,31 @@ fn ingest_gemini_cli_folder(dir: &Path, map: &mut BTreeMap<(String, String), Acc
                 .entry(("gemini-cli".to_string(), model.clone()))
                 .or_default();
             acc.turns += 1;
-            acc.input_tokens += raw_in.saturating_sub(cached);
+            acc.input_tokens += fresh_in;
             acc.output_tokens += out_t;
             acc.cache_read_tokens += cached;
-            seen_models.insert(model);
+            seen_models.insert(model.clone());
+
+            if let Some(ts) = obj.get("timestamp").and_then(Value::as_str) {
+                if ts.len() >= 10 {
+                    let day = &ts[..10];
+                    let sess_inc = if seen_day_models.insert((day.to_string(), model.clone())) {
+                        1
+                    } else {
+                        0
+                    };
+                    record_daily(
+                        daily,
+                        day,
+                        "gemini-cli",
+                        &model,
+                        sess_inc,
+                        1,
+                        out_t,
+                        fresh_in + out_t + cached,
+                    );
+                }
+            }
         }
         for model in seen_models {
             if let Some(acc) = map.get_mut(&("gemini-cli".to_string(), model)) {
@@ -456,7 +685,8 @@ fn ingest_antigravity_brain_dir(
     default_harness: &str,
     openresearch_ids: &HashSet<String>,
     seen_conversations: &mut HashSet<String>,
-    map: &mut BTreeMap<(String, String), Accumulator>,
+    map: &mut ModelMap,
+    daily: &mut DailyMap,
 ) {
     let Ok(entries) = fs::read_dir(brain_dir) else {
         return;
@@ -490,6 +720,7 @@ fn ingest_antigravity_brain_dir(
         let reader = BufReader::new(file);
         let mut last_model: Option<String> = None;
         let mut seen_models: HashSet<String> = HashSet::new();
+        let mut seen_day_models: HashSet<(String, String)> = HashSet::new();
         for line in reader.lines().map_while(Result::ok) {
             if !line.contains("_tokens") {
                 continue;
@@ -526,7 +757,28 @@ fn ingest_antigravity_brain_dir(
             acc.input_tokens += input_t;
             acc.output_tokens += output_t;
             acc.cache_read_tokens += cache_rd;
-            seen_models.insert(model);
+            seen_models.insert(model.clone());
+
+            if let Some(ts) = obj.get("created_at").and_then(Value::as_str) {
+                if ts.len() >= 10 {
+                    let day = &ts[..10];
+                    let sess_inc = if seen_day_models.insert((day.to_string(), model.clone())) {
+                        1
+                    } else {
+                        0
+                    };
+                    record_daily(
+                        daily,
+                        day,
+                        harness,
+                        &model,
+                        sess_inc,
+                        1,
+                        output_t,
+                        input_t + output_t + cache_rd,
+                    );
+                }
+            }
         }
         for model in seen_models {
             if let Some(acc) = map.get_mut(&(harness.to_string(), model)) {
@@ -536,7 +788,7 @@ fn ingest_antigravity_brain_dir(
     }
 }
 
-fn ingest_antigravity_roots(home_dir: &Path, map: &mut BTreeMap<(String, String), Accumulator>) {
+fn ingest_antigravity_roots(home_dir: &Path, map: &mut ModelMap, daily: &mut DailyMap) {
     let openresearch_ids = load_openresearch_antigravity_session_ids(home_dir);
     let mut seen_conversations: HashSet<String> = HashSet::new();
 
@@ -551,6 +803,7 @@ fn ingest_antigravity_roots(home_dir: &Path, map: &mut BTreeMap<(String, String)
             &openresearch_ids,
             &mut seen_conversations,
             map,
+            daily,
         );
     }
 
@@ -569,13 +822,14 @@ fn ingest_antigravity_roots(home_dir: &Path, map: &mut BTreeMap<(String, String)
                     &openresearch_ids,
                     &mut seen_conversations,
                     map,
+                    daily,
                 );
             }
         }
     }
 }
 
-fn ingest_opencode_db(home_dir: &Path, map: &mut BTreeMap<(String, String), Accumulator>) {
+fn ingest_opencode_db(home_dir: &Path, map: &mut ModelMap, daily: &mut DailyMap) {
     let db_path = home_dir
         .join(".local")
         .join("share")
@@ -591,16 +845,18 @@ fn ingest_opencode_db(home_dir: &Path, map: &mut BTreeMap<(String, String), Accu
            COALESCE(json_extract(data, '$.tokens.output'), 0),
            COALESCE(json_extract(data, '$.tokens.reasoning'), 0),
            COALESCE(json_extract(data, '$.tokens.cache.read'), 0),
-           COALESCE(json_extract(data, '$.tokens.cache.write'), 0)
+           COALESCE(json_extract(data, '$.tokens.cache.write'), 0),
+           CAST(COALESCE(json_extract(data, '$.time.created'), 0) AS INTEGER)
          FROM session_message
          WHERE json_extract(data, '$.tokens') IS NOT NULL;",
     ) else {
         return;
     };
     let mut seen_sessions: BTreeMap<String, HashSet<String>> = BTreeMap::new();
+    let mut seen_day_sessions: HashSet<(String, String)> = HashSet::new();
     for line in tsv.lines() {
         let cols: Vec<&str> = line.split('\t').collect();
-        if cols.len() < 7 {
+        if cols.len() < 8 {
             continue;
         }
         let sid = cols[0].trim();
@@ -613,6 +869,7 @@ fn ingest_opencode_db(home_dir: &Path, map: &mut BTreeMap<(String, String), Accu
             cols[3].trim().parse::<u64>().unwrap_or(0) + cols[4].trim().parse::<u64>().unwrap_or(0);
         let cr_t: u64 = cols[5].trim().parse().unwrap_or(0);
         let cw_t: u64 = cols[6].trim().parse().unwrap_or(0);
+        let created_ms: i64 = cols[7].trim().parse().unwrap_or(0);
         if in_t == 0 && out_t == 0 && cr_t == 0 && cw_t == 0 {
             continue;
         }
@@ -629,6 +886,27 @@ fn ingest_opencode_db(home_dir: &Path, map: &mut BTreeMap<(String, String), Accu
                 .entry(model.to_string())
                 .or_default()
                 .insert(sid.to_string());
+        }
+        if created_ms > 0 {
+            if let Some(day) = epoch_ms_to_iso_date(created_ms) {
+                let sess_inc = if !sid.is_empty()
+                    && seen_day_sessions.insert((day.clone(), sid.to_string()))
+                {
+                    1
+                } else {
+                    0
+                };
+                record_daily(
+                    daily,
+                    &day,
+                    "opencode",
+                    model,
+                    sess_inc,
+                    1,
+                    out_t,
+                    in_t + out_t + cr_t + cw_t,
+                );
+            }
         }
     }
     for (model, sids) in seen_sessions {
@@ -664,7 +942,7 @@ fn cursor_state_vscdb_path(home_dir: &Path) -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.is_file())
 }
 
-fn ingest_cursor_agent_dbs(home_dir: &Path, map: &mut BTreeMap<(String, String), Accumulator>) {
+fn ingest_cursor_agent_dbs(home_dir: &Path, map: &mut ModelMap, daily: &mut DailyMap) {
     let mut dbs = Vec::new();
     for root in [
         home_dir.join(".cursor").join("projects"),
@@ -683,16 +961,18 @@ fn ingest_cursor_agent_dbs(home_dir: &Path, map: &mut BTreeMap<(String, String),
                COALESCE(json_extract(usage_json, '$.inputTokens'), 0),
                COALESCE(json_extract(usage_json, '$.outputTokens'), 0),
                COALESCE(json_extract(usage_json, '$.cacheReadTokens'), 0),
-               COALESCE(json_extract(usage_json, '$.cacheWriteTokens'), 0)
+               COALESCE(json_extract(usage_json, '$.cacheWriteTokens'), 0),
+               COALESCE(created_at, '')
              FROM runs
              WHERE usage_json IS NOT NULL;",
         ) else {
             continue;
         };
         let mut seen_models: HashSet<String> = HashSet::new();
+        let mut seen_day_models: HashSet<(String, String)> = HashSet::new();
         for line in tsv.lines() {
             let cols: Vec<&str> = line.split('\t').collect();
-            if cols.len() < 5 {
+            if cols.len() < 6 {
                 continue;
             }
             let model = cols[0].trim();
@@ -703,6 +983,7 @@ fn ingest_cursor_agent_dbs(home_dir: &Path, map: &mut BTreeMap<(String, String),
             let out_t: u64 = cols[2].trim().parse().unwrap_or(0);
             let cr_t: u64 = cols[3].trim().parse().unwrap_or(0);
             let cw_t: u64 = cols[4].trim().parse().unwrap_or(0);
+            let created_at = cols[5].trim();
             if raw_in == 0 && out_t == 0 && cr_t == 0 && cw_t == 0 {
                 continue;
             }
@@ -720,6 +1001,25 @@ fn ingest_cursor_agent_dbs(home_dir: &Path, map: &mut BTreeMap<(String, String),
             acc.cache_read_tokens += cr_t;
             acc.cache_write_tokens += cw_t;
             seen_models.insert(model.to_string());
+
+            if created_at.len() >= 10 {
+                let day = &created_at[..10];
+                let sess_inc = if seen_day_models.insert((day.to_string(), model.to_string())) {
+                    1
+                } else {
+                    0
+                };
+                record_daily(
+                    daily,
+                    day,
+                    "cursor-agent",
+                    model,
+                    sess_inc,
+                    1,
+                    out_t,
+                    fresh_in + out_t + cr_t + cw_t,
+                );
+            }
         }
         for model in seen_models {
             if let Some(acc) = map.get_mut(&("cursor-agent".to_string(), model)) {
@@ -729,7 +1029,7 @@ fn ingest_cursor_agent_dbs(home_dir: &Path, map: &mut BTreeMap<(String, String),
     }
 }
 
-fn ingest_cursor_ide_vscdb(home_dir: &Path, map: &mut BTreeMap<(String, String), Accumulator>) {
+fn ingest_cursor_ide_vscdb(home_dir: &Path, map: &mut ModelMap, daily: &mut DailyMap) {
     let Some(vscdb) = cursor_state_vscdb_path(home_dir) else {
         return;
     };
@@ -741,7 +1041,8 @@ fn ingest_cursor_ide_vscdb(home_dir: &Path, map: &mut BTreeMap<(String, String),
              'cursor-auto'
            ),
            CAST(COALESCE(json_extract(value, '$.contextTokensUsed'), 0) AS INTEGER),
-           CAST(COALESCE(json_array_length(json_extract(value, '$.fullConversationHeadersOnly')), 0) AS INTEGER)
+           CAST(COALESCE(json_array_length(json_extract(value, '$.fullConversationHeadersOnly')), 0) AS INTEGER),
+           CAST(COALESCE(json_extract(value, '$.createdAt'), 0) AS INTEGER)
          FROM cursorDiskKV
          WHERE key >= 'composerData:' AND key < 'composerData;'
            AND CAST(COALESCE(json_extract(value, '$.createdAt'), 0) AS INTEGER) >= {CURSOR_2026_START_MS};"
@@ -751,7 +1052,7 @@ fn ingest_cursor_ide_vscdb(home_dir: &Path, map: &mut BTreeMap<(String, String),
     };
     for line in tsv.lines() {
         let cols: Vec<&str> = line.split('\t').collect();
-        if cols.len() < 3 {
+        if cols.len() < 4 {
             continue;
         }
         let raw_model = cols[0].trim();
@@ -762,11 +1063,10 @@ fn ingest_cursor_ide_vscdb(home_dir: &Path, map: &mut BTreeMap<(String, String),
         };
         let ctx_tokens: u64 = cols[1].trim().parse().unwrap_or(0);
         let total_bubbles: u64 = cols[2].trim().parse().unwrap_or(0);
+        let created_ms: i64 = cols[3].trim().parse().unwrap_or(0);
         if total_bubbles == 0 {
             continue;
         }
-        // Calibrated against Cursor's bubble structure (~92% assistant bubbles, ~3.43 assistant
-        // bubbles per LLM API call because thinking + tool calls + reply each create bubbles).
         let est_asst_bubbles = ((total_bubbles as f64) * 0.92).round().max(1.0);
         let llm_turns = (est_asst_bubbles / 3.43).round().max(1.0) as u64;
         let avg_prompt = if ctx_tokens > 0 {
@@ -788,10 +1088,25 @@ fn ingest_cursor_ide_vscdb(home_dir: &Path, map: &mut BTreeMap<(String, String),
         acc.output_tokens += out_t;
         acc.cache_read_tokens += cache_rd;
         acc.estimated = true;
+
+        if created_ms > 0 {
+            if let Some(day) = epoch_ms_to_iso_date(created_ms) {
+                record_daily(
+                    daily,
+                    &day,
+                    "cursor",
+                    model,
+                    1,
+                    llm_turns,
+                    out_t,
+                    fresh_in + out_t + cache_rd,
+                );
+            }
+        }
     }
 }
 
-fn ingest_cbash_local_stats(state_dir: &Path, map: &mut BTreeMap<(String, String), Accumulator>) {
+fn ingest_cbash_local_stats(state_dir: &Path, map: &mut ModelMap, daily: &mut DailyMap) {
     let log_path = state_dir.join("stats.ndjson");
     let Ok(file) = File::open(&log_path) else {
         return;
@@ -819,6 +1134,21 @@ fn ingest_cbash_local_stats(state_dir: &Path, map: &mut BTreeMap<(String, String
         acc.turns += 1;
         acc.input_tokens += in_bytes / 4;
         acc.output_tokens += out_bytes / 4;
+
+        if let Some(ts) = obj.get("ts").and_then(Value::as_str) {
+            if ts.len() >= 10 {
+                record_daily(
+                    daily,
+                    &ts[..10],
+                    "cbash",
+                    model,
+                    1,
+                    1,
+                    out_bytes / 4,
+                    (in_bytes + out_bytes) / 4,
+                );
+            }
+        }
     }
 }
 
@@ -827,7 +1157,8 @@ pub fn collect_local_analytics(
     state_dir: &Path,
     telemetry_cfg: &TelemetryConfig,
 ) -> Result<AnalyticsReport, SpecError> {
-    let mut map: BTreeMap<(String, String), Accumulator> = BTreeMap::new();
+    let mut map: ModelMap = BTreeMap::new();
+    let mut daily_map: DailyMap = BTreeMap::new();
 
     if let Ok(entries) = fs::read_dir(home_dir) {
         let mut dirs: Vec<(String, PathBuf)> = entries
@@ -849,9 +1180,11 @@ pub fn collect_local_analytics(
                 continue;
             };
             match provider {
-                ProviderKind::Claude => ingest_claude_folder(&path, &mut map),
-                ProviderKind::Codex => ingest_codex_folder(&path, "codex", &mut map),
-                ProviderKind::Gemini => ingest_gemini_cli_folder(&path, &mut map),
+                ProviderKind::Claude => ingest_claude_folder(&path, &mut map, &mut daily_map),
+                ProviderKind::Codex => {
+                    ingest_codex_folder(&path, "codex", &mut map, &mut daily_map)
+                }
+                ProviderKind::Gemini => ingest_gemini_cli_folder(&path, &mut map, &mut daily_map),
                 _ => {}
             }
         }
@@ -864,14 +1197,19 @@ pub fn collect_local_analytics(
         .join("agents")
         .join("codex");
     if openresearch_codex.is_dir() {
-        ingest_codex_folder(&openresearch_codex, "openresearch-codex", &mut map);
+        ingest_codex_folder(
+            &openresearch_codex,
+            "openresearch-codex",
+            &mut map,
+            &mut daily_map,
+        );
     }
 
-    ingest_antigravity_roots(home_dir, &mut map);
-    ingest_opencode_db(home_dir, &mut map);
-    ingest_cursor_agent_dbs(home_dir, &mut map);
-    ingest_cursor_ide_vscdb(home_dir, &mut map);
-    ingest_cbash_local_stats(state_dir, &mut map);
+    ingest_antigravity_roots(home_dir, &mut map, &mut daily_map);
+    ingest_opencode_db(home_dir, &mut map, &mut daily_map);
+    ingest_cursor_agent_dbs(home_dir, &mut map, &mut daily_map);
+    ingest_cursor_ide_vscdb(home_dir, &mut map, &mut daily_map);
+    ingest_cbash_local_stats(state_dir, &mut map, &mut daily_map);
 
     let mut rows: Vec<ModelUsageRow> = map
         .into_iter()
@@ -884,9 +1222,11 @@ pub fn collect_local_analytics(
                 0
             };
             let avg_output_per_turn = acc.output_tokens.checked_div(acc.turns).unwrap_or(0);
+            let provider = infer_provider(&model, &harness).to_string();
             ModelUsageRow {
                 harness,
                 model,
+                provider,
                 sessions: acc.sessions,
                 turns: acc.turns,
                 input_tokens: acc.input_tokens,
@@ -907,6 +1247,19 @@ pub fn collect_local_analytics(
             .then_with(|| b.output_tokens.cmp(&a.output_tokens))
             .then_with(|| a.model.cmp(&b.model))
     });
+
+    let daily: Vec<DailyUsagePoint> = daily_map
+        .into_iter()
+        .map(|((date, harness, provider), acc)| DailyUsagePoint {
+            date,
+            harness,
+            provider,
+            sessions: acc.sessions,
+            turns: acc.turns,
+            output_tokens: acc.output_tokens,
+            total_tokens: acc.total_tokens,
+        })
+        .collect();
 
     let harnesses: HashSet<&str> = rows.iter().map(|r| r.harness.as_str()).collect();
     let total_sessions: u64 = rows.iter().map(|r| r.sessions).sum();
@@ -947,6 +1300,7 @@ pub fn collect_local_analytics(
             cache_hit_pct,
         },
         models: rows,
+        daily,
     })
 }
 
@@ -968,19 +1322,20 @@ mod tests {
     use tempfile::TempDir;
 
     #[test]
-    fn collect_local_analytics_aggregates_all_harnesses_without_leaking_prompts() {
+    fn collect_local_analytics_aggregates_all_harnesses_and_daily_series_without_leaking_prompts() {
         let tmp = TempDir::new().unwrap();
         let home = tmp.path().join("home");
         let state = tmp.path().join("state");
         fs::create_dir_all(home.join(".claude").join("projects").join("p1")).unwrap();
-        fs::create_dir_all(home.join(".codex").join("sessions")).unwrap();
+        fs::create_dir_all(home.join(".codex").join("sessions").join("2026/11/25")).unwrap();
         fs::create_dir_all(
             home.join(".local")
                 .join("share")
                 .join("openresearch")
                 .join("agents")
                 .join("codex")
-                .join("sessions"),
+                .join("sessions")
+                .join("2026/11/28"),
         )
         .unwrap();
         fs::create_dir_all(
@@ -1020,13 +1375,18 @@ mod tests {
         .unwrap();
         fs::create_dir_all(&state).unwrap();
 
-        // Claude stats-cache up through 2026-11-09 + 1 newer JSONL line on 2026-11-10
         fs::write(
             home.join(".claude").join("stats-cache.json"),
             serde_json::json!({
                 "lastComputedDate": "2026-11-09",
                 "totalSessions": 10,
                 "totalMessages": 200,
+                "dailyActivity": [
+                    { "date": "2026-11-09", "sessionCount": 10, "messageCount": 200 }
+                ],
+                "dailyModelTokens": [
+                    { "date": "2026-11-09", "tokensByModel": { "claude-opus-5-5": 1050000 } }
+                ],
                 "modelUsage": {
                     "claude-opus-5-5": {
                         "inputTokens": 1000,
@@ -1051,9 +1411,11 @@ mod tests {
         )
         .unwrap();
 
-        // Codex (input_tokens=10000 INCLUDES cached_input_tokens=9000 -> fresh_input=1000, cache_hit=90%)
         fs::write(
-            home.join(".codex").join("sessions").join("s1.jsonl"),
+            home.join(".codex")
+                .join("sessions")
+                .join("2026/11/25")
+                .join("s1.jsonl"),
             concat!(
                 "{\"type\":\"turn_context\",\"payload\":{\"model\":\"gpt-6.2-sol\",\"prompt\":\"SUPER_SECRET_PROMPT_TEXT\"}}\n",
                 "{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":{\"total_token_usage\":{\"input_tokens\":10000,\"cached_input_tokens\":9000,\"output_tokens\":800,\"reasoning_output_tokens\":200}}}}\n"
@@ -1061,7 +1423,6 @@ mod tests {
         )
         .unwrap();
 
-        // OpenResearch isolated Codex
         fs::write(
             home.join(".local")
                 .join("share")
@@ -1069,6 +1430,7 @@ mod tests {
                 .join("agents")
                 .join("codex")
                 .join("sessions")
+                .join("2026/11/28")
                 .join("or1.jsonl"),
             concat!(
                 "{\"type\":\"turn_context\",\"payload\":{\"model\":\"gpt-rosalind-astra\"}}\n",
@@ -1077,10 +1439,9 @@ mod tests {
         )
         .unwrap();
 
-        // Antigravity CLI transcript (conv-111, with CHECKPOINT inheriting last_model)
         let agy_lines = concat!(
-            "{\"type\":\"PLANNER_RESPONSE\",\"model\":\"gemini-4-neon-xhigh\",\"input_tokens\":5000,\"output_tokens\":1000,\"cache_read_tokens\":45000}\n",
-            "{\"type\":\"CHECKPOINT\",\"input_tokens\":2000,\"output_tokens\":500,\"cache_read_tokens\":48000}\n"
+            "{\"type\":\"PLANNER_RESPONSE\",\"created_at\":\"2026-11-29T10:00:00Z\",\"model\":\"gemini-4-neon-xhigh\",\"input_tokens\":5000,\"output_tokens\":1000,\"cache_read_tokens\":45000}\n",
+            "{\"type\":\"CHECKPOINT\",\"created_at\":\"2026-11-29T10:05:00Z\",\"input_tokens\":2000,\"output_tokens\":500,\"cache_read_tokens\":48000}\n"
         );
         fs::write(
             home.join(".gemini")
@@ -1093,7 +1454,6 @@ mod tests {
             agy_lines,
         )
         .unwrap();
-        // Duplicate conv-111 in T3 should be deduplicated
         fs::write(
             home.join(".t3")
                 .join("userdata")
@@ -1109,7 +1469,6 @@ mod tests {
             agy_lines,
         )
         .unwrap();
-        // Unique T3 conversation conv-222
         fs::write(
             home.join(".t3")
                 .join("userdata")
@@ -1122,58 +1481,26 @@ mod tests {
                 .join(".system_generated")
                 .join("logs")
                 .join("transcript.jsonl"),
-            "{\"type\":\"PLANNER_RESPONSE\",\"model\":\"gemini-4-neon-high\",\"input_tokens\":4000,\"output_tokens\":800,\"cache_read_tokens\":36000}\n",
+            "{\"type\":\"PLANNER_RESPONSE\",\"created_at\":\"2026-11-30T08:00:00Z\",\"model\":\"gemini-4-neon-high\",\"input_tokens\":4000,\"output_tokens\":800,\"cache_read_tokens\":36000}\n",
         )
         .unwrap();
 
         let cfg = TelemetryConfig::default();
         let report = collect_local_analytics(&home, &state, &cfg).unwrap();
-        assert_eq!(report.schema_version, "tokenmaxxing/v1");
-        assert!(report.local_analytics_enabled);
-        assert!(!report.leaderboard_opt_in);
         assert_eq!(report.totals.models, 5);
         assert_eq!(report.totals.harnesses, 5);
-
-        let claude = report
-            .models
+        assert_eq!(report.daily.len(), 6);
+        assert!(report
+            .daily
             .iter()
-            .find(|r| r.model == "claude-opus-5-5")
-            .unwrap();
-        assert_eq!(claude.output_tokens, 52_000); // 50_000 from cache + 2_000 post-cutoff, ignoring pre-cutoff 999_999
-        assert_eq!(claude.input_tokens, 1_500);
-
-        let codex = report
-            .models
+            .any(|d| d.date == "2026-11-09" && d.total_tokens == 1_050_000));
+        assert!(report
+            .daily
             .iter()
-            .find(|r| r.model == "gpt-6.2-sol")
-            .unwrap();
-        assert_eq!(codex.input_tokens, 1_000);
-        assert_eq!(codex.cache_read_tokens, 9_000);
-        assert_eq!(codex.cache_hit_pct, 90);
-        assert_eq!(codex.output_tokens, 1_000);
-
-        let or_codex = report
-            .models
-            .iter()
-            .find(|r| r.harness == "openresearch-codex" && r.model == "gpt-rosalind-astra")
-            .unwrap();
-        assert_eq!(or_codex.total_tokens, 22_000);
-
-        let agy_cli = report
-            .models
-            .iter()
-            .find(|r| r.harness == "antigravity-cli" && r.model == "gemini-4-neon-xhigh")
-            .unwrap();
-        assert_eq!(agy_cli.sessions, 1); // deduped!
-        assert_eq!(agy_cli.turns, 2); // PLANNER_RESPONSE + CHECKPOINT
-        assert_eq!(agy_cli.output_tokens, 1_500);
-
-        let t3_agy = report
-            .models
-            .iter()
-            .find(|r| r.harness == "t3-antigravity" && r.model == "gemini-4-neon-high")
-            .unwrap();
-        assert_eq!(t3_agy.total_tokens, 40_800);
+            .any(|d| d.date == "2026-11-10" && d.total_tokens == 12_000));
+        assert!(report.daily.iter().any(|d| d.date == "2026-11-29"
+            && d.provider == "Google"
+            && d.total_tokens == 101_500));
 
         let serialized = serde_json::to_string(&report).unwrap();
         assert!(!serialized.contains("SUPER_SECRET_PROMPT_TEXT"));

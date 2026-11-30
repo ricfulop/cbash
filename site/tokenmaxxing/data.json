@@ -2,18 +2,18 @@
   "schema_version": "tokenmaxxing/v1",
   "leaderboard_name": "Tokenmaxxing Model Leaderboard",
   "seeded_from": "Anonymized 2026 founding usage telemetry across Claude Code, Cursor, OpenResearch (Gemini + Codex), Antigravity, Codex, and OpenCode (zero prompts, zero paths, zero emails)",
-  "updated_at": "2026-11-30T19:05:41Z",
+  "updated_at": "2026-11-30T19:14:44Z",
   "contributors": 1,
   "totals": {
     "models": 81,
     "harnesses": 9,
-    "sessions": 3764,
-    "turns": 554410,
-    "input_tokens": 1882594305,
-    "output_tokens": 511377162,
-    "cache_read_tokens": 127629606231,
+    "sessions": 3765,
+    "turns": 554480,
+    "input_tokens": 1883173104,
+    "output_tokens": 511664148,
+    "cache_read_tokens": 127645357308,
     "cache_write_tokens": 3282200063,
-    "total_tokens": 133305777761,
+    "total_tokens": 133322394623,
     "cache_hit_pct": 96.1
   },
   "models": [
@@ -92,27 +92,27 @@
       "harness": "openresearch-gemini",
       "model": "gemini-flash-worker-agy",
       "provider": "Google",
-      "sessions": 12,
-      "turns": 4747,
-      "input_tokens": 67659191,
-      "output_tokens": 7896898,
-      "cache_read_tokens": 1307082817,
+      "sessions": 13,
+      "turns": 4761,
+      "input_tokens": 67913226,
+      "output_tokens": 7936028,
+      "cache_read_tokens": 1309929598,
       "cache_write_tokens": 0,
-      "total_tokens": 1382638906,
+      "total_tokens": 1385778852,
       "cache_hit_pct": 95.1,
-      "avg_output_per_turn": 1663
+      "avg_output_per_turn": 1666
     },
     {
       "harness": "t3-antigravity",
       "model": "gemini-4-neon-high",
       "provider": "Google",
       "sessions": 86,
-      "turns": 5363,
-      "input_tokens": 69125918,
-      "output_tokens": 8259209,
-      "cache_read_tokens": 1302190409,
+      "turns": 5387,
+      "input_tokens": 69212468,
+      "output_tokens": 8299514,
+      "cache_read_tokens": 1308165700,
       "cache_write_tokens": 0,
-      "total_tokens": 1379575536,
+      "total_tokens": 1385677682,
       "cache_hit_pct": 95.0,
       "avg_output_per_turn": 1540
     },
@@ -284,14 +284,14 @@
       "model": "gemini-pro-orchestrator-neon",
       "provider": "Google",
       "sessions": 18,
-      "turns": 1331,
-      "input_tokens": 36353880,
-      "output_tokens": 3788462,
-      "cache_read_tokens": 252701020,
+      "turns": 1363,
+      "input_tokens": 36592094,
+      "output_tokens": 3996013,
+      "cache_read_tokens": 259630025,
       "cache_write_tokens": 0,
-      "total_tokens": 292843362,
-      "cache_hit_pct": 87.4,
-      "avg_output_per_turn": 2846
+      "total_tokens": 300218132,
+      "cache_hit_pct": 87.6,
+      "avg_output_per_turn": 2931
     },
     {
       "harness": "openresearch-codex",
@@ -1203,6 +1203,3302 @@
       "total_tokens": 24162,
       "cache_hit_pct": 71.9,
       "avg_output_per_turn": 661
+    }
+  ],
+  "daily": [
+    {
+      "date": "2026-01-19",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 270,
+      "output_tokens": 121500,
+      "total_tokens": 37246500
+    },
+    {
+      "date": "2026-01-30",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 265,
+      "output_tokens": 119250,
+      "total_tokens": 19243240
+    },
+    {
+      "date": "2026-02-04",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 55,
+      "output_tokens": 24750,
+      "total_tokens": 3829650
+    },
+    {
+      "date": "2026-02-06",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 2,
+      "turns": 17,
+      "output_tokens": 7650,
+      "total_tokens": 602650
+    },
+    {
+      "date": "2026-02-07",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 36,
+      "output_tokens": 16200,
+      "total_tokens": 1276200
+    },
+    {
+      "date": "2026-02-09",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 26,
+      "output_tokens": 11700,
+      "total_tokens": 976872
+    },
+    {
+      "date": "2026-02-21",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 63,
+      "output_tokens": 28350,
+      "total_tokens": 2007558
+    },
+    {
+      "date": "2026-02-25",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 268,
+      "output_tokens": 120600,
+      "total_tokens": 25141348
+    },
+    {
+      "date": "2026-02-27",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 7,
+      "turns": 12,
+      "output_tokens": 5400,
+      "total_tokens": 102123
+    },
+    {
+      "date": "2026-03-01",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 4,
+      "output_tokens": 1800,
+      "total_tokens": 95324
+    },
+    {
+      "date": "2026-03-02",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 28,
+      "output_tokens": 12600,
+      "total_tokens": 1328657
+    },
+    {
+      "date": "2026-03-02",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 3,
+      "output_tokens": 1350,
+      "total_tokens": 26634
+    },
+    {
+      "date": "2026-03-03",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 9,
+      "output_tokens": 4050,
+      "total_tokens": 295335
+    },
+    {
+      "date": "2026-03-04",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 268,
+      "output_tokens": 120600,
+      "total_tokens": 26826532
+    },
+    {
+      "date": "2026-03-04",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 5,
+      "turns": 47,
+      "output_tokens": 21150,
+      "total_tokens": 1284578
+    },
+    {
+      "date": "2026-03-05",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 15,
+      "output_tokens": 6750,
+      "total_tokens": 682950
+    },
+    {
+      "date": "2026-03-05",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 11,
+      "output_tokens": 4950,
+      "total_tokens": 329120
+    },
+    {
+      "date": "2026-03-06",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 2,
+      "output_tokens": 900,
+      "total_tokens": 34222
+    },
+    {
+      "date": "2026-03-07",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 270,
+      "output_tokens": 121500,
+      "total_tokens": 36065856
+    },
+    {
+      "date": "2026-03-08",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 37,
+      "output_tokens": 16650,
+      "total_tokens": 2917885
+    },
+    {
+      "date": "2026-03-08",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 5,
+      "turns": 83,
+      "output_tokens": 37350,
+      "total_tokens": 2646040
+    },
+    {
+      "date": "2026-03-09",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 49,
+      "output_tokens": 22050,
+      "total_tokens": 5002998
+    },
+    {
+      "date": "2026-03-09",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 9,
+      "output_tokens": 4050,
+      "total_tokens": 233811
+    },
+    {
+      "date": "2026-03-10",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 37,
+      "output_tokens": 16650,
+      "total_tokens": 1534741
+    },
+    {
+      "date": "2026-03-10",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 2,
+      "turns": 21,
+      "output_tokens": 9450,
+      "total_tokens": 814673
+    },
+    {
+      "date": "2026-03-11",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 8,
+      "turns": 212,
+      "output_tokens": 95400,
+      "total_tokens": 23492362
+    },
+    {
+      "date": "2026-03-11",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 4,
+      "turns": 43,
+      "output_tokens": 19350,
+      "total_tokens": 1582964
+    },
+    {
+      "date": "2026-03-11",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 4,
+      "turns": 95,
+      "output_tokens": 42750,
+      "total_tokens": 6682575
+    },
+    {
+      "date": "2026-03-13",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 5,
+      "turns": 117,
+      "output_tokens": 52650,
+      "total_tokens": 13900898
+    },
+    {
+      "date": "2026-03-13",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 2,
+      "turns": 27,
+      "output_tokens": 12150,
+      "total_tokens": 547492
+    },
+    {
+      "date": "2026-03-15",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 82,
+      "output_tokens": 36900,
+      "total_tokens": 10740934
+    },
+    {
+      "date": "2026-03-15",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 6,
+      "output_tokens": 2700,
+      "total_tokens": 72750
+    },
+    {
+      "date": "2026-03-22",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 93,
+      "output_tokens": 41850,
+      "total_tokens": 12829350
+    },
+    {
+      "date": "2026-03-22",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 2,
+      "turns": 16,
+      "output_tokens": 7200,
+      "total_tokens": 616262
+    },
+    {
+      "date": "2026-03-23",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 274,
+      "output_tokens": 123300,
+      "total_tokens": 34790063
+    },
+    {
+      "date": "2026-03-24",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 104,
+      "output_tokens": 46800,
+      "total_tokens": 11380008
+    },
+    {
+      "date": "2026-03-24",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 2,
+      "turns": 11,
+      "output_tokens": 4950,
+      "total_tokens": 169849
+    },
+    {
+      "date": "2026-03-25",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 146,
+      "output_tokens": 65700,
+      "total_tokens": 20140700
+    },
+    {
+      "date": "2026-03-25",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 8,
+      "turns": 70,
+      "output_tokens": 31500,
+      "total_tokens": 1399855
+    },
+    {
+      "date": "2026-03-27",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 2,
+      "output_tokens": 900,
+      "total_tokens": 70900
+    },
+    {
+      "date": "2026-03-27",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 11,
+      "turns": 108,
+      "output_tokens": 48600,
+      "total_tokens": 2355059
+    },
+    {
+      "date": "2026-03-28",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 308,
+      "output_tokens": 138600,
+      "total_tokens": 42488600
+    },
+    {
+      "date": "2026-03-29",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 45,
+      "output_tokens": 20250,
+      "total_tokens": 3092805
+    },
+    {
+      "date": "2026-03-29",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 3,
+      "turns": 24,
+      "output_tokens": 10800,
+      "total_tokens": 468358
+    },
+    {
+      "date": "2026-03-30",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 48,
+      "output_tokens": 21600,
+      "total_tokens": 4041672
+    },
+    {
+      "date": "2026-03-30",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 6,
+      "output_tokens": 2700,
+      "total_tokens": 89484
+    },
+    {
+      "date": "2026-03-31",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 222,
+      "output_tokens": 99900,
+      "total_tokens": 30624900
+    },
+    {
+      "date": "2026-03-31",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 107,
+      "output_tokens": 48150,
+      "total_tokens": 6526037
+    },
+    {
+      "date": "2026-04-01",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 7,
+      "turns": 242,
+      "output_tokens": 108900,
+      "total_tokens": 31242024
+    },
+    {
+      "date": "2026-04-01",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 6,
+      "turns": 65,
+      "output_tokens": 29250,
+      "total_tokens": 1393572
+    },
+    {
+      "date": "2026-04-02",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 36,
+      "output_tokens": 16200,
+      "total_tokens": 3932155
+    },
+    {
+      "date": "2026-04-02",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 2,
+      "turns": 224,
+      "output_tokens": 100800,
+      "total_tokens": 3322534
+    },
+    {
+      "date": "2026-04-03",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 28,
+      "output_tokens": 12600,
+      "total_tokens": 2555280
+    },
+    {
+      "date": "2026-04-04",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 13,
+      "turns": 366,
+      "output_tokens": 164700,
+      "total_tokens": 33122134
+    },
+    {
+      "date": "2026-04-04",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 2,
+      "turns": 17,
+      "output_tokens": 7650,
+      "total_tokens": 623620
+    },
+    {
+      "date": "2026-04-05",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 11,
+      "turns": 1219,
+      "output_tokens": 548550,
+      "total_tokens": 158873278
+    },
+    {
+      "date": "2026-04-05",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 7,
+      "turns": 58,
+      "output_tokens": 26100,
+      "total_tokens": 1443360
+    },
+    {
+      "date": "2026-04-06",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 6,
+      "turns": 320,
+      "output_tokens": 144000,
+      "total_tokens": 37553606
+    },
+    {
+      "date": "2026-04-07",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 118,
+      "output_tokens": 53100,
+      "total_tokens": 14892490
+    },
+    {
+      "date": "2026-04-07",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 2,
+      "turns": 4,
+      "output_tokens": 1800,
+      "total_tokens": 62996
+    },
+    {
+      "date": "2026-04-08",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 6,
+      "turns": 415,
+      "output_tokens": 186750,
+      "total_tokens": 52671300
+    },
+    {
+      "date": "2026-04-08",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 5,
+      "turns": 46,
+      "output_tokens": 20700,
+      "total_tokens": 1245808
+    },
+    {
+      "date": "2026-04-09",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 54,
+      "output_tokens": 24300,
+      "total_tokens": 4083946
+    },
+    {
+      "date": "2026-04-09",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 3,
+      "turns": 26,
+      "output_tokens": 11700,
+      "total_tokens": 621458
+    },
+    {
+      "date": "2026-04-10",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 12,
+      "output_tokens": 5400,
+      "total_tokens": 509258
+    },
+    {
+      "date": "2026-04-10",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 5,
+      "output_tokens": 2250,
+      "total_tokens": 80325
+    },
+    {
+      "date": "2026-04-11",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 36,
+      "turns": 578,
+      "output_tokens": 260100,
+      "total_tokens": 51251902
+    },
+    {
+      "date": "2026-04-11",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 7,
+      "turns": 12,
+      "output_tokens": 5400,
+      "total_tokens": 274197
+    },
+    {
+      "date": "2026-04-11",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 4,
+      "turns": 21,
+      "output_tokens": 9450,
+      "total_tokens": 744450
+    },
+    {
+      "date": "2026-04-12",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 10,
+      "turns": 403,
+      "output_tokens": 181350,
+      "total_tokens": 44585136
+    },
+    {
+      "date": "2026-04-13",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 15,
+      "turns": 297,
+      "output_tokens": 133650,
+      "total_tokens": 25867154
+    },
+    {
+      "date": "2026-04-14",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 39,
+      "output_tokens": 17550,
+      "total_tokens": 3527277
+    },
+    {
+      "date": "2026-04-15",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 20,
+      "turns": 342,
+      "output_tokens": 153900,
+      "total_tokens": 32843854
+    },
+    {
+      "date": "2026-04-16",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 6,
+      "turns": 288,
+      "output_tokens": 129600,
+      "total_tokens": 22099767
+    },
+    {
+      "date": "2026-04-17",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 274,
+      "output_tokens": 123300,
+      "total_tokens": 36636742
+    },
+    {
+      "date": "2026-04-18",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 10,
+      "turns": 526,
+      "output_tokens": 236700,
+      "total_tokens": 59624589
+    },
+    {
+      "date": "2026-04-18",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 2,
+      "turns": 530,
+      "output_tokens": 238500,
+      "total_tokens": 68973168
+    },
+    {
+      "date": "2026-04-19",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 94,
+      "output_tokens": 42300,
+      "total_tokens": 12967300
+    },
+    {
+      "date": "2026-04-19",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 2,
+      "turns": 17,
+      "output_tokens": 7650,
+      "total_tokens": 421813
+    },
+    {
+      "date": "2026-04-20",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 11,
+      "output_tokens": 4950,
+      "total_tokens": 1387199
+    },
+    {
+      "date": "2026-04-20",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 2,
+      "turns": 11,
+      "output_tokens": 4950,
+      "total_tokens": 377128
+    },
+    {
+      "date": "2026-04-20",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 4,
+      "turns": 155,
+      "output_tokens": 69750,
+      "total_tokens": 15927428
+    },
+    {
+      "date": "2026-04-21",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 79,
+      "output_tokens": 35550,
+      "total_tokens": 10898050
+    },
+    {
+      "date": "2026-04-21",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 5,
+      "turns": 34,
+      "output_tokens": 15300,
+      "total_tokens": 649188
+    },
+    {
+      "date": "2026-04-21",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 5,
+      "turns": 428,
+      "output_tokens": 192600,
+      "total_tokens": 27897534
+    },
+    {
+      "date": "2026-04-22",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 10,
+      "output_tokens": 4500,
+      "total_tokens": 559786
+    },
+    {
+      "date": "2026-04-22",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 5,
+      "turns": 136,
+      "output_tokens": 61200,
+      "total_tokens": 12655534
+    },
+    {
+      "date": "2026-04-23",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 14,
+      "output_tokens": 6300,
+      "total_tokens": 494470
+    },
+    {
+      "date": "2026-04-24",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 7,
+      "turns": 144,
+      "output_tokens": 64800,
+      "total_tokens": 17400370
+    },
+    {
+      "date": "2026-04-24",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 268,
+      "output_tokens": 120600,
+      "total_tokens": 19517368
+    },
+    {
+      "date": "2026-04-25",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 29,
+      "output_tokens": 13050,
+      "total_tokens": 1906544
+    },
+    {
+      "date": "2026-04-25",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 5,
+      "turns": 39,
+      "output_tokens": 17550,
+      "total_tokens": 726927
+    },
+    {
+      "date": "2026-04-25",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 4,
+      "turns": 118,
+      "output_tokens": 53100,
+      "total_tokens": 13308285
+    },
+    {
+      "date": "2026-04-26",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 6,
+      "turns": 137,
+      "output_tokens": 61650,
+      "total_tokens": 12689370
+    },
+    {
+      "date": "2026-04-27",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 130,
+      "output_tokens": 58500,
+      "total_tokens": 17933500
+    },
+    {
+      "date": "2026-04-27",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 4,
+      "turns": 35,
+      "output_tokens": 15750,
+      "total_tokens": 1207249
+    },
+    {
+      "date": "2026-04-27",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 2,
+      "turns": 55,
+      "output_tokens": 24750,
+      "total_tokens": 6800954
+    },
+    {
+      "date": "2026-04-29",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 6,
+      "output_tokens": 2700,
+      "total_tokens": 307524
+    },
+    {
+      "date": "2026-04-29",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 264,
+      "output_tokens": 118800,
+      "total_tokens": 36418800
+    },
+    {
+      "date": "2026-05-01",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 91,
+      "output_tokens": 40950,
+      "total_tokens": 12553450
+    },
+    {
+      "date": "2026-05-02",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 13,
+      "output_tokens": 5850,
+      "total_tokens": 450996
+    },
+    {
+      "date": "2026-05-02",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 22,
+      "output_tokens": 9900,
+      "total_tokens": 1382348
+    },
+    {
+      "date": "2026-05-03",
+      "harness": "cursor",
+      "provider": "Google",
+      "sessions": 1,
+      "turns": 1,
+      "output_tokens": 450,
+      "total_tokens": 35450
+    },
+    {
+      "date": "2026-05-03",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 2,
+      "turns": 275,
+      "output_tokens": 123750,
+      "total_tokens": 16596877
+    },
+    {
+      "date": "2026-05-04",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 8,
+      "output_tokens": 3600,
+      "total_tokens": 125416
+    },
+    {
+      "date": "2026-05-04",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 2,
+      "turns": 102,
+      "output_tokens": 45900,
+      "total_tokens": 12599625
+    },
+    {
+      "date": "2026-05-06",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 4,
+      "turns": 179,
+      "output_tokens": 80550,
+      "total_tokens": 22724828
+    },
+    {
+      "date": "2026-05-07",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 138,
+      "output_tokens": 62100,
+      "total_tokens": 19037100
+    },
+    {
+      "date": "2026-05-08",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 582,
+      "output_tokens": 261900,
+      "total_tokens": 74320520
+    },
+    {
+      "date": "2026-05-09",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 2,
+      "output_tokens": 900,
+      "total_tokens": 61060
+    },
+    {
+      "date": "2026-05-10",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 4,
+      "output_tokens": 1800,
+      "total_tokens": 157044
+    },
+    {
+      "date": "2026-05-10",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 6,
+      "output_tokens": 2700,
+      "total_tokens": 128388
+    },
+    {
+      "date": "2026-05-10",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 6,
+      "turns": 382,
+      "output_tokens": 171900,
+      "total_tokens": 51055129
+    },
+    {
+      "date": "2026-05-11",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 8,
+      "output_tokens": 3600,
+      "total_tokens": 141416
+    },
+    {
+      "date": "2026-05-12",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 3,
+      "turns": 82,
+      "output_tokens": 36900,
+      "total_tokens": 9432299
+    },
+    {
+      "date": "2026-05-14",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 267,
+      "output_tokens": 120150,
+      "total_tokens": 20614803
+    },
+    {
+      "date": "2026-05-15",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 2,
+      "turns": 29,
+      "output_tokens": 13050,
+      "total_tokens": 1153800
+    },
+    {
+      "date": "2026-05-16",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 2,
+      "turns": 188,
+      "output_tokens": 84600,
+      "total_tokens": 23761924
+    },
+    {
+      "date": "2026-05-17",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 6,
+      "output_tokens": 2700,
+      "total_tokens": 120396
+    },
+    {
+      "date": "2026-05-20",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 2,
+      "output_tokens": 900,
+      "total_tokens": 29506
+    },
+    {
+      "date": "2026-05-21",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 132,
+      "output_tokens": 59400,
+      "total_tokens": 18209400
+    },
+    {
+      "date": "2026-05-22",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 4,
+      "turns": 135,
+      "output_tokens": 60750,
+      "total_tokens": 17447973
+    },
+    {
+      "date": "2026-05-22",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 124,
+      "output_tokens": 55800,
+      "total_tokens": 4443292
+    },
+    {
+      "date": "2026-05-23",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 268,
+      "output_tokens": 120600,
+      "total_tokens": 36970600
+    },
+    {
+      "date": "2026-05-23",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 2,
+      "turns": 170,
+      "output_tokens": 76500,
+      "total_tokens": 6026500
+    },
+    {
+      "date": "2026-05-24",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 60,
+      "output_tokens": 27000,
+      "total_tokens": 7587609
+    },
+    {
+      "date": "2026-05-25",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 5,
+      "turns": 94,
+      "output_tokens": 42300,
+      "total_tokens": 11160190
+    },
+    {
+      "date": "2026-05-25",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 7,
+      "turns": 137,
+      "output_tokens": 61650,
+      "total_tokens": 4856650
+    },
+    {
+      "date": "2026-05-26",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 5,
+      "output_tokens": 2250,
+      "total_tokens": 177180
+    },
+    {
+      "date": "2026-05-26",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 6,
+      "output_tokens": 2700,
+      "total_tokens": 212700
+    },
+    {
+      "date": "2026-05-26",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 6,
+      "turns": 109,
+      "output_tokens": 49050,
+      "total_tokens": 11005439
+    },
+    {
+      "date": "2026-05-27",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 7,
+      "turns": 348,
+      "output_tokens": 156600,
+      "total_tokens": 38823975
+    },
+    {
+      "date": "2026-05-28",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 4,
+      "turns": 107,
+      "output_tokens": 48150,
+      "total_tokens": 12937055
+    },
+    {
+      "date": "2026-05-28",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 58,
+      "output_tokens": 26100,
+      "total_tokens": 2056100
+    },
+    {
+      "date": "2026-05-28",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 2,
+      "turns": 134,
+      "output_tokens": 60300,
+      "total_tokens": 9227912
+    },
+    {
+      "date": "2026-05-29",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 10,
+      "turns": 575,
+      "output_tokens": 258750,
+      "total_tokens": 68957204
+    },
+    {
+      "date": "2026-05-30",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 2,
+      "turns": 263,
+      "output_tokens": 118350,
+      "total_tokens": 24013851
+    },
+    {
+      "date": "2026-06-01",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 4,
+      "turns": 100,
+      "output_tokens": 45000,
+      "total_tokens": 10012822
+    },
+    {
+      "date": "2026-06-02",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 65,
+      "output_tokens": 29250,
+      "total_tokens": 8080475
+    },
+    {
+      "date": "2026-06-06",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 71,
+      "output_tokens": 31950,
+      "total_tokens": 9794450
+    },
+    {
+      "date": "2026-06-06",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 3,
+      "turns": 194,
+      "output_tokens": 87300,
+      "total_tokens": 24106762
+    },
+    {
+      "date": "2026-06-07",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 9,
+      "turns": 150,
+      "output_tokens": 67500,
+      "total_tokens": 16482062
+    },
+    {
+      "date": "2026-06-07",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 12,
+      "output_tokens": 5400,
+      "total_tokens": 425400
+    },
+    {
+      "date": "2026-06-08",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 31,
+      "output_tokens": 13950,
+      "total_tokens": 3662619
+    },
+    {
+      "date": "2026-06-09",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 143,
+      "output_tokens": 64350,
+      "total_tokens": 19726850
+    },
+    {
+      "date": "2026-06-09",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 116,
+      "output_tokens": 52200,
+      "total_tokens": 4112200
+    },
+    {
+      "date": "2026-06-10",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 104,
+      "output_tokens": 46800,
+      "total_tokens": 13905884
+    },
+    {
+      "date": "2026-06-11",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 6,
+      "turns": 111,
+      "output_tokens": 49950,
+      "total_tokens": 12815532
+    },
+    {
+      "date": "2026-06-11",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 2,
+      "turns": 15,
+      "output_tokens": 6750,
+      "total_tokens": 531750
+    },
+    {
+      "date": "2026-06-12",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 40,
+      "output_tokens": 18000,
+      "total_tokens": 5518000
+    },
+    {
+      "date": "2026-06-13",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 3,
+      "turns": 135,
+      "output_tokens": 60750,
+      "total_tokens": 16515021
+    },
+    {
+      "date": "2026-06-15",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 374,
+      "output_tokens": 168300,
+      "total_tokens": 33893750
+    },
+    {
+      "date": "2026-06-16",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 36,
+      "output_tokens": 16200,
+      "total_tokens": 1532232
+    },
+    {
+      "date": "2026-06-17",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 1,
+      "output_tokens": 450,
+      "total_tokens": 35450
+    },
+    {
+      "date": "2026-06-17",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 10,
+      "turns": 337,
+      "output_tokens": 151650,
+      "total_tokens": 35627971
+    },
+    {
+      "date": "2026-06-18",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 9,
+      "turns": 191,
+      "output_tokens": 85950,
+      "total_tokens": 17318672
+    },
+    {
+      "date": "2026-06-19",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 6,
+      "turns": 169,
+      "output_tokens": 76050,
+      "total_tokens": 14025727
+    },
+    {
+      "date": "2026-06-21",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 3,
+      "turns": 477,
+      "output_tokens": 214650,
+      "total_tokens": 60115269
+    },
+    {
+      "date": "2026-06-23",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 4,
+      "turns": 108,
+      "output_tokens": 48600,
+      "total_tokens": 9922029
+    },
+    {
+      "date": "2026-06-29",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 2,
+      "turns": 74,
+      "output_tokens": 33300,
+      "total_tokens": 3351511
+    },
+    {
+      "date": "2026-07-01",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 3,
+      "turns": 119,
+      "output_tokens": 53550,
+      "total_tokens": 8457143
+    },
+    {
+      "date": "2026-07-02",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 98,
+      "output_tokens": 44100,
+      "total_tokens": 13519100
+    },
+    {
+      "date": "2026-07-05",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 101,
+      "output_tokens": 45450,
+      "total_tokens": 13932950
+    },
+    {
+      "date": "2026-07-06",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 412,
+      "output_tokens": 185400,
+      "total_tokens": 46281844
+    },
+    {
+      "date": "2026-07-07",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 30,
+      "output_tokens": 13500,
+      "total_tokens": 1921190
+    },
+    {
+      "date": "2026-07-09",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 14,
+      "output_tokens": 6300,
+      "total_tokens": 696472
+    },
+    {
+      "date": "2026-07-09",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 2,
+      "turns": 12,
+      "output_tokens": 5400,
+      "total_tokens": 601268
+    },
+    {
+      "date": "2026-07-11",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 14,
+      "output_tokens": 6300,
+      "total_tokens": 1820294
+    },
+    {
+      "date": "2026-07-11",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 30,
+      "turns": 1147,
+      "output_tokens": 516150,
+      "total_tokens": 125328183
+    },
+    {
+      "date": "2026-07-12",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 4,
+      "turns": 32,
+      "output_tokens": 14400,
+      "total_tokens": 1297985
+    },
+    {
+      "date": "2026-07-12",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 31,
+      "turns": 1527,
+      "output_tokens": 687150,
+      "total_tokens": 162209661
+    },
+    {
+      "date": "2026-07-12",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 11,
+      "turns": 467,
+      "output_tokens": 210150,
+      "total_tokens": 40333672
+    },
+    {
+      "date": "2026-07-13",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 21,
+      "turns": 1053,
+      "output_tokens": 473850,
+      "total_tokens": 109789892
+    },
+    {
+      "date": "2026-07-13",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 7,
+      "turns": 175,
+      "output_tokens": 78750,
+      "total_tokens": 8703221
+    },
+    {
+      "date": "2026-07-14",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 6,
+      "turns": 171,
+      "output_tokens": 76950,
+      "total_tokens": 22204153
+    },
+    {
+      "date": "2026-07-14",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 15,
+      "output_tokens": 6750,
+      "total_tokens": 863235
+    },
+    {
+      "date": "2026-07-15",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 10,
+      "turns": 198,
+      "output_tokens": 89100,
+      "total_tokens": 17156780
+    },
+    {
+      "date": "2026-07-15",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 2,
+      "turns": 70,
+      "output_tokens": 31500,
+      "total_tokens": 7655346
+    },
+    {
+      "date": "2026-07-16",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 4,
+      "turns": 34,
+      "output_tokens": 15300,
+      "total_tokens": 2588504
+    },
+    {
+      "date": "2026-07-16",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 8,
+      "output_tokens": 3600,
+      "total_tokens": 400792
+    },
+    {
+      "date": "2026-07-17",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 4,
+      "output_tokens": 1800,
+      "total_tokens": 142644
+    },
+    {
+      "date": "2026-07-17",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 8,
+      "output_tokens": 3600,
+      "total_tokens": 320808
+    },
+    {
+      "date": "2026-07-20",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 46,
+      "output_tokens": 20700,
+      "total_tokens": 3184994
+    },
+    {
+      "date": "2026-07-21",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 151,
+      "output_tokens": 67950,
+      "total_tokens": 20784093
+    },
+    {
+      "date": "2026-07-22",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 43,
+      "output_tokens": 19350,
+      "total_tokens": 5081170
+    },
+    {
+      "date": "2026-07-23",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 5,
+      "output_tokens": 2250,
+      "total_tokens": 135415
+    },
+    {
+      "date": "2026-07-27",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 27,
+      "output_tokens": 12150,
+      "total_tokens": 1520640
+    },
+    {
+      "date": "2026-08-04",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 1433,
+      "output_tokens": 644850,
+      "total_tokens": 197682350
+    },
+    {
+      "date": "2026-08-04",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 28,
+      "turns": 1620,
+      "output_tokens": 729000,
+      "total_tokens": 159856936
+    },
+    {
+      "date": "2026-08-05",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 4,
+      "turns": 101,
+      "output_tokens": 45450,
+      "total_tokens": 13095798
+    },
+    {
+      "date": "2026-08-05",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 20,
+      "turns": 639,
+      "output_tokens": 287550,
+      "total_tokens": 63765781
+    },
+    {
+      "date": "2026-08-05",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 32,
+      "output_tokens": 14400,
+      "total_tokens": 1736832
+    },
+    {
+      "date": "2026-08-06",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 41,
+      "output_tokens": 18450,
+      "total_tokens": 5655950
+    },
+    {
+      "date": "2026-08-06",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 67,
+      "turns": 2646,
+      "output_tokens": 1190700,
+      "total_tokens": 269826481
+    },
+    {
+      "date": "2026-08-07",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 574,
+      "output_tokens": 258300,
+      "total_tokens": 79183300
+    },
+    {
+      "date": "2026-08-07",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 82,
+      "turns": 3367,
+      "output_tokens": 1515150,
+      "total_tokens": 312481704
+    },
+    {
+      "date": "2026-08-07",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 22,
+      "output_tokens": 9900,
+      "total_tokens": 2181850
+    },
+    {
+      "date": "2026-08-08",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 79,
+      "turns": 3928,
+      "output_tokens": 1767600,
+      "total_tokens": 376050305
+    },
+    {
+      "date": "2026-08-08",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 23,
+      "output_tokens": 10350,
+      "total_tokens": 1494494
+    },
+    {
+      "date": "2026-08-09",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 45,
+      "turns": 1974,
+      "output_tokens": 888300,
+      "total_tokens": 248943629
+    },
+    {
+      "date": "2026-08-09",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 62,
+      "turns": 2489,
+      "output_tokens": 1120050,
+      "total_tokens": 224345890
+    },
+    {
+      "date": "2026-08-10",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 126,
+      "turns": 4369,
+      "output_tokens": 1966050,
+      "total_tokens": 559326274
+    },
+    {
+      "date": "2026-08-10",
+      "harness": "cursor-agent",
+      "provider": "Anthropic",
+      "sessions": 12,
+      "turns": 21,
+      "output_tokens": 46317,
+      "total_tokens": 1127597
+    },
+    {
+      "date": "2026-08-11",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 84,
+      "turns": 4160,
+      "output_tokens": 1872000,
+      "total_tokens": 512963972
+    },
+    {
+      "date": "2026-08-11",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 352,
+      "output_tokens": 158400,
+      "total_tokens": 34141184
+    },
+    {
+      "date": "2026-08-12",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 84,
+      "turns": 3614,
+      "output_tokens": 1626300,
+      "total_tokens": 441809533
+    },
+    {
+      "date": "2026-08-12",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 9,
+      "turns": 99,
+      "output_tokens": 44550,
+      "total_tokens": 5543112
+    },
+    {
+      "date": "2026-08-12",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 22,
+      "turns": 885,
+      "output_tokens": 398250,
+      "total_tokens": 91101719
+    },
+    {
+      "date": "2026-08-12",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 12,
+      "turns": 695,
+      "output_tokens": 312750,
+      "total_tokens": 67925825
+    },
+    {
+      "date": "2026-08-13",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 42,
+      "turns": 2005,
+      "output_tokens": 902250,
+      "total_tokens": 233779644
+    },
+    {
+      "date": "2026-08-13",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 2,
+      "turns": 16,
+      "output_tokens": 7200,
+      "total_tokens": 750632
+    },
+    {
+      "date": "2026-08-13",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 9,
+      "turns": 244,
+      "output_tokens": 109800,
+      "total_tokens": 21087280
+    },
+    {
+      "date": "2026-08-14",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 79,
+      "output_tokens": 35550,
+      "total_tokens": 2800550
+    },
+    {
+      "date": "2026-08-14",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 42,
+      "turns": 1197,
+      "output_tokens": 538650,
+      "total_tokens": 78001358
+    },
+    {
+      "date": "2026-08-15",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 121,
+      "turns": 4004,
+      "output_tokens": 1801800,
+      "total_tokens": 264742819
+    },
+    {
+      "date": "2026-08-16",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 4,
+      "turns": 602,
+      "output_tokens": 270900,
+      "total_tokens": 82041938
+    },
+    {
+      "date": "2026-08-16",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 17,
+      "turns": 439,
+      "output_tokens": 197550,
+      "total_tokens": 23236933
+    },
+    {
+      "date": "2026-08-17",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 12,
+      "turns": 662,
+      "output_tokens": 297900,
+      "total_tokens": 76585670
+    },
+    {
+      "date": "2026-08-17",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 4,
+      "turns": 117,
+      "output_tokens": 52650,
+      "total_tokens": 9643798
+    },
+    {
+      "date": "2026-08-18",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 12,
+      "turns": 554,
+      "output_tokens": 249300,
+      "total_tokens": 70309602
+    },
+    {
+      "date": "2026-08-18",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 3,
+      "turns": 47,
+      "output_tokens": 21150,
+      "total_tokens": 2843786
+    },
+    {
+      "date": "2026-08-19",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 59,
+      "turns": 3202,
+      "output_tokens": 1440900,
+      "total_tokens": 414959949
+    },
+    {
+      "date": "2026-08-19",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 6,
+      "turns": 890,
+      "output_tokens": 400500,
+      "total_tokens": 59543043
+    },
+    {
+      "date": "2026-08-20",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 58,
+      "turns": 3092,
+      "output_tokens": 1391400,
+      "total_tokens": 391604863
+    },
+    {
+      "date": "2026-08-20",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 2,
+      "turns": 20,
+      "output_tokens": 9000,
+      "total_tokens": 1099829
+    },
+    {
+      "date": "2026-08-21",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 44,
+      "turns": 2241,
+      "output_tokens": 1008450,
+      "total_tokens": 278491996
+    },
+    {
+      "date": "2026-08-21",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 8,
+      "turns": 222,
+      "output_tokens": 99900,
+      "total_tokens": 19773368
+    },
+    {
+      "date": "2026-08-22",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 63,
+      "turns": 3273,
+      "output_tokens": 1472850,
+      "total_tokens": 422760199
+    },
+    {
+      "date": "2026-08-22",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 22,
+      "output_tokens": 9900,
+      "total_tokens": 779900
+    },
+    {
+      "date": "2026-08-22",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 15,
+      "turns": 620,
+      "output_tokens": 279000,
+      "total_tokens": 52900168
+    },
+    {
+      "date": "2026-08-23",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 18,
+      "turns": 1226,
+      "output_tokens": 551700,
+      "total_tokens": 156746798
+    },
+    {
+      "date": "2026-08-24",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 56,
+      "turns": 1691,
+      "output_tokens": 760950,
+      "total_tokens": 199293987
+    },
+    {
+      "date": "2026-08-24",
+      "harness": "cursor",
+      "provider": "Google",
+      "sessions": 4,
+      "turns": 32,
+      "output_tokens": 14400,
+      "total_tokens": 2006852
+    },
+    {
+      "date": "2026-08-24",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 20,
+      "turns": 765,
+      "output_tokens": 344250,
+      "total_tokens": 80643442
+    },
+    {
+      "date": "2026-08-24",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 44,
+      "turns": 2018,
+      "output_tokens": 908100,
+      "total_tokens": 162720212
+    },
+    {
+      "date": "2026-08-25",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 21,
+      "turns": 884,
+      "output_tokens": 397800,
+      "total_tokens": 112744574
+    },
+    {
+      "date": "2026-08-25",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 34,
+      "turns": 1229,
+      "output_tokens": 553050,
+      "total_tokens": 116196014
+    },
+    {
+      "date": "2026-08-26",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 14,
+      "turns": 355,
+      "output_tokens": 159750,
+      "total_tokens": 39949062
+    },
+    {
+      "date": "2026-08-26",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 14,
+      "turns": 290,
+      "output_tokens": 130500,
+      "total_tokens": 18999708
+    },
+    {
+      "date": "2026-08-27",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 6,
+      "turns": 126,
+      "output_tokens": 56700,
+      "total_tokens": 13531878
+    },
+    {
+      "date": "2026-08-27",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 15,
+      "turns": 534,
+      "output_tokens": 240300,
+      "total_tokens": 47953838
+    },
+    {
+      "date": "2026-08-28",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 19,
+      "turns": 314,
+      "output_tokens": 141300,
+      "total_tokens": 20451442
+    },
+    {
+      "date": "2026-08-29",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 9,
+      "turns": 510,
+      "output_tokens": 229500,
+      "total_tokens": 68168585
+    },
+    {
+      "date": "2026-08-30",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 8,
+      "turns": 329,
+      "output_tokens": 148050,
+      "total_tokens": 41889932
+    },
+    {
+      "date": "2026-08-30",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 6,
+      "turns": 340,
+      "output_tokens": 153000,
+      "total_tokens": 39527562
+    },
+    {
+      "date": "2026-08-30",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 5,
+      "turns": 520,
+      "output_tokens": 234000,
+      "total_tokens": 24209696
+    },
+    {
+      "date": "2026-08-31",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 7,
+      "turns": 241,
+      "output_tokens": 108450,
+      "total_tokens": 21175487
+    },
+    {
+      "date": "2026-09-01",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 21,
+      "turns": 626,
+      "output_tokens": 281700,
+      "total_tokens": 61651248
+    },
+    {
+      "date": "2026-09-01",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 4,
+      "turns": 305,
+      "output_tokens": 137250,
+      "total_tokens": 22658175
+    },
+    {
+      "date": "2026-09-01",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 17,
+      "turns": 375,
+      "output_tokens": 168750,
+      "total_tokens": 25494602
+    },
+    {
+      "date": "2026-09-02",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 5,
+      "turns": 163,
+      "output_tokens": 73350,
+      "total_tokens": 16949643
+    },
+    {
+      "date": "2026-09-02",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 24,
+      "turns": 546,
+      "output_tokens": 245700,
+      "total_tokens": 36776149
+    },
+    {
+      "date": "2026-09-04",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 3,
+      "turns": 140,
+      "output_tokens": 63000,
+      "total_tokens": 9082527
+    },
+    {
+      "date": "2026-09-04",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 3,
+      "turns": 55,
+      "output_tokens": 24750,
+      "total_tokens": 3848152
+    },
+    {
+      "date": "2026-09-05",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 5,
+      "turns": 86,
+      "output_tokens": 38700,
+      "total_tokens": 5515365
+    },
+    {
+      "date": "2026-09-12",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 13,
+      "output_tokens": 5850,
+      "total_tokens": 616928
+    },
+    {
+      "date": "2026-09-13",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 7,
+      "output_tokens": 3150,
+      "total_tokens": 642033
+    },
+    {
+      "date": "2026-09-15",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 31,
+      "output_tokens": 13950,
+      "total_tokens": 4200346
+    },
+    {
+      "date": "2026-09-15",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 6,
+      "turns": 181,
+      "output_tokens": 81450,
+      "total_tokens": 16477475
+    },
+    {
+      "date": "2026-09-16",
+      "harness": "cursor",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 63,
+      "output_tokens": 28350,
+      "total_tokens": 8690850
+    },
+    {
+      "date": "2026-09-16",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 2,
+      "turns": 116,
+      "output_tokens": 52200,
+      "total_tokens": 13572082
+    },
+    {
+      "date": "2026-09-17",
+      "harness": "cursor",
+      "provider": "OpenAI",
+      "sessions": 3,
+      "turns": 156,
+      "output_tokens": 70200,
+      "total_tokens": 19422253
+    },
+    {
+      "date": "2026-09-17",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 9,
+      "turns": 708,
+      "output_tokens": 318600,
+      "total_tokens": 63785872
+    },
+    {
+      "date": "2026-09-18",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 36,
+      "turns": 1127,
+      "output_tokens": 507150,
+      "total_tokens": 95540009
+    },
+    {
+      "date": "2026-09-19",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 2,
+      "turns": 35,
+      "output_tokens": 15750,
+      "total_tokens": 2625109
+    },
+    {
+      "date": "2026-09-22",
+      "harness": "cursor-agent",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 1,
+      "output_tokens": 661,
+      "total_tokens": 24162
+    },
+    {
+      "date": "2026-09-23",
+      "harness": "codex",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 289,
+      "output_tokens": 35371,
+      "total_tokens": 37776828
+    },
+    {
+      "date": "2026-09-27",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 2,
+      "turns": 24,
+      "output_tokens": 10800,
+      "total_tokens": 835713
+    },
+    {
+      "date": "2026-09-28",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 2556,
+      "output_tokens": 2527616,
+      "total_tokens": 724729025
+    },
+    {
+      "date": "2026-09-28",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 4,
+      "turns": 88,
+      "output_tokens": 39600,
+      "total_tokens": 6255856
+    },
+    {
+      "date": "2026-09-29",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 4079,
+      "output_tokens": 4688212,
+      "total_tokens": 1344224286
+    },
+    {
+      "date": "2026-09-29",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 10,
+      "output_tokens": 4500,
+      "total_tokens": 476750
+    },
+    {
+      "date": "2026-09-30",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 8,
+      "turns": 5999,
+      "output_tokens": 3312978,
+      "total_tokens": 949911255
+    },
+    {
+      "date": "2026-09-30",
+      "harness": "cursor",
+      "provider": "Cursor",
+      "sessions": 1,
+      "turns": 17,
+      "output_tokens": 7650,
+      "total_tokens": 948787
+    },
+    {
+      "date": "2026-09-30",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 12,
+      "output_tokens": 5400,
+      "total_tokens": 666204
+    },
+    {
+      "date": "2026-10-01",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 4,
+      "turns": 5179,
+      "output_tokens": 3429201,
+      "total_tokens": 983235176
+    },
+    {
+      "date": "2026-10-01",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 28,
+      "output_tokens": 12600,
+      "total_tokens": 2964864
+    },
+    {
+      "date": "2026-10-02",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 6,
+      "turns": 3598,
+      "output_tokens": 1708657,
+      "total_tokens": 489913512
+    },
+    {
+      "date": "2026-10-03",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 5272,
+      "output_tokens": 4741939,
+      "total_tokens": 1359629138
+    },
+    {
+      "date": "2026-10-04",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 4,
+      "turns": 5904,
+      "output_tokens": 5501478,
+      "total_tokens": 1577407556
+    },
+    {
+      "date": "2026-10-04",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 15,
+      "output_tokens": 6750,
+      "total_tokens": 1065750
+    },
+    {
+      "date": "2026-10-05",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 8113,
+      "output_tokens": 8840263,
+      "total_tokens": 2534718296
+    },
+    {
+      "date": "2026-10-06",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 5,
+      "turns": 5214,
+      "output_tokens": 8289829,
+      "total_tokens": 2376895328
+    },
+    {
+      "date": "2026-10-07",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 7,
+      "turns": 7934,
+      "output_tokens": 10371471,
+      "total_tokens": 2973752806
+    },
+    {
+      "date": "2026-10-08",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 5323,
+      "output_tokens": 6766738,
+      "total_tokens": 1940188235
+    },
+    {
+      "date": "2026-10-09",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 5,
+      "turns": 3831,
+      "output_tokens": 3527817,
+      "total_tokens": 1011510839
+    },
+    {
+      "date": "2026-10-10",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 7,
+      "turns": 6316,
+      "output_tokens": 8837863,
+      "total_tokens": 2525511865
+    },
+    {
+      "date": "2026-10-11",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 3897,
+      "output_tokens": 6190207,
+      "total_tokens": 1774882923
+    },
+    {
+      "date": "2026-10-11",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 3,
+      "turns": 61,
+      "output_tokens": 27450,
+      "total_tokens": 5981442
+    },
+    {
+      "date": "2026-10-12",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 1863,
+      "output_tokens": 4971702,
+      "total_tokens": 1425507724
+    },
+    {
+      "date": "2026-10-13",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 9,
+      "turns": 5175,
+      "output_tokens": 2982937,
+      "total_tokens": 1691753588
+    },
+    {
+      "date": "2026-10-14",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 1488,
+      "output_tokens": 1533369,
+      "total_tokens": 997974754
+    },
+    {
+      "date": "2026-10-15",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 27,
+      "turns": 12452,
+      "output_tokens": 5510615,
+      "total_tokens": 1571051069
+    },
+    {
+      "date": "2026-10-16",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 921,
+      "output_tokens": 447421,
+      "total_tokens": 128286357
+    },
+    {
+      "date": "2026-10-17",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 7,
+      "turns": 10799,
+      "output_tokens": 5618553,
+      "total_tokens": 1610975658
+    },
+    {
+      "date": "2026-10-18",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 10,
+      "turns": 12083,
+      "output_tokens": 8588297,
+      "total_tokens": 2462473447
+    },
+    {
+      "date": "2026-10-19",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 10,
+      "turns": 7704,
+      "output_tokens": 5240241,
+      "total_tokens": 1463315425
+    },
+    {
+      "date": "2026-10-20",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 30,
+      "turns": 18900,
+      "output_tokens": 9279029,
+      "total_tokens": 2643217735
+    },
+    {
+      "date": "2026-10-21",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 10,
+      "turns": 12113,
+      "output_tokens": 6594851,
+      "total_tokens": 1890904030
+    },
+    {
+      "date": "2026-10-22",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 5,
+      "turns": 2443,
+      "output_tokens": 819704,
+      "total_tokens": 235029145
+    },
+    {
+      "date": "2026-10-23",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 19,
+      "turns": 15176,
+      "output_tokens": 6205711,
+      "total_tokens": 1779328235
+    },
+    {
+      "date": "2026-10-24",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 7,
+      "turns": 6666,
+      "output_tokens": 19301860,
+      "total_tokens": 5551322254
+    },
+    {
+      "date": "2026-10-25",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 13,
+      "turns": 16489,
+      "output_tokens": 43387084,
+      "total_tokens": 11225241577
+    },
+    {
+      "date": "2026-10-26",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 1916,
+      "output_tokens": 1138022,
+      "total_tokens": 326298583
+    },
+    {
+      "date": "2026-10-27",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 11,
+      "turns": 9058,
+      "output_tokens": 4113607,
+      "total_tokens": 1179471028
+    },
+    {
+      "date": "2026-10-28",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 19,
+      "turns": 7007,
+      "output_tokens": 2592611,
+      "total_tokens": 743364674
+    },
+    {
+      "date": "2026-10-28",
+      "harness": "cursor",
+      "provider": "xAI",
+      "sessions": 3,
+      "turns": 45,
+      "output_tokens": 20250,
+      "total_tokens": 1667590
+    },
+    {
+      "date": "2026-10-28",
+      "harness": "cursor-agent",
+      "provider": "Google",
+      "sessions": 2,
+      "turns": 3,
+      "output_tokens": 53151,
+      "total_tokens": 5480088
+    },
+    {
+      "date": "2026-10-28",
+      "harness": "opencode",
+      "provider": "Google",
+      "sessions": 2,
+      "turns": 4,
+      "output_tokens": 1866,
+      "total_tokens": 158534
+    },
+    {
+      "date": "2026-10-29",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 2,
+      "turns": 2679,
+      "output_tokens": 1144058,
+      "total_tokens": 328029103
+    },
+    {
+      "date": "2026-10-29",
+      "harness": "cursor-agent",
+      "provider": "Google",
+      "sessions": 1,
+      "turns": 1,
+      "output_tokens": 17094,
+      "total_tokens": 5412442
+    },
+    {
+      "date": "2026-10-30",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 10,
+      "turns": 4186,
+      "output_tokens": 1726412,
+      "total_tokens": 495004367
+    },
+    {
+      "date": "2026-10-31",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 230,
+      "turns": 45112,
+      "output_tokens": 23354390,
+      "total_tokens": 6092961946
+    },
+    {
+      "date": "2026-11-01",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 139,
+      "turns": 32692,
+      "output_tokens": 24848239,
+      "total_tokens": 6995944894
+    },
+    {
+      "date": "2026-11-02",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 33,
+      "turns": 7011,
+      "output_tokens": 3901946,
+      "total_tokens": 1118782764
+    },
+    {
+      "date": "2026-11-03",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 50,
+      "turns": 16877,
+      "output_tokens": 29600600,
+      "total_tokens": 6427689311
+    },
+    {
+      "date": "2026-11-04",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 4,
+      "turns": 1424,
+      "output_tokens": 10437807,
+      "total_tokens": 2502222749
+    },
+    {
+      "date": "2026-11-04",
+      "harness": "cursor-agent",
+      "provider": "xAI",
+      "sessions": 1,
+      "turns": 1,
+      "output_tokens": 14331,
+      "total_tokens": 1503721
+    },
+    {
+      "date": "2026-11-05",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 3,
+      "turns": 450,
+      "output_tokens": 1867443,
+      "total_tokens": 495864590
+    },
+    {
+      "date": "2026-11-06",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 12,
+      "turns": 8325,
+      "output_tokens": 13072633,
+      "total_tokens": 3305716618
+    },
+    {
+      "date": "2026-11-07",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 28,
+      "turns": 8011,
+      "output_tokens": 14269072,
+      "total_tokens": 3900359994
+    },
+    {
+      "date": "2026-11-08",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 26,
+      "turns": 6400,
+      "output_tokens": 9126617,
+      "total_tokens": 1730086920
+    },
+    {
+      "date": "2026-11-09",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 5,
+      "turns": 634,
+      "output_tokens": 138041,
+      "total_tokens": 39579615
+    },
+    {
+      "date": "2026-11-10",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 28,
+      "turns": 9292,
+      "output_tokens": 8281315,
+      "total_tokens": 3174144135
+    },
+    {
+      "date": "2026-11-12",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 41,
+      "turns": 6980,
+      "output_tokens": 7312265,
+      "total_tokens": 1832885127
+    },
+    {
+      "date": "2026-11-13",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 85,
+      "turns": 32041,
+      "output_tokens": 34005862,
+      "total_tokens": 11849156324
+    },
+    {
+      "date": "2026-11-14",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 12,
+      "turns": 2008,
+      "output_tokens": 1984723,
+      "total_tokens": 730450609
+    },
+    {
+      "date": "2026-11-15",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 7,
+      "turns": 1965,
+      "output_tokens": 1627794,
+      "total_tokens": 630203680
+    },
+    {
+      "date": "2026-11-20",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 4,
+      "turns": 88,
+      "output_tokens": 35515,
+      "total_tokens": 6857000
+    },
+    {
+      "date": "2026-11-20",
+      "harness": "codex",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 10,
+      "output_tokens": 2912,
+      "total_tokens": 578739
+    },
+    {
+      "date": "2026-11-20",
+      "harness": "t3-antigravity",
+      "provider": "Google",
+      "sessions": 1,
+      "turns": 98,
+      "output_tokens": 78706,
+      "total_tokens": 24089085
+    },
+    {
+      "date": "2026-11-21",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 22,
+      "turns": 2578,
+      "output_tokens": 2739985,
+      "total_tokens": 395027252
+    },
+    {
+      "date": "2026-11-21",
+      "harness": "codex",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 14,
+      "output_tokens": 2876,
+      "total_tokens": 1005056
+    },
+    {
+      "date": "2026-11-21",
+      "harness": "t3-antigravity",
+      "provider": "Google",
+      "sessions": 4,
+      "turns": 479,
+      "output_tokens": 595770,
+      "total_tokens": 136563698
+    },
+    {
+      "date": "2026-11-22",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 40,
+      "turns": 5126,
+      "output_tokens": 4682924,
+      "total_tokens": 908234777
+    },
+    {
+      "date": "2026-11-22",
+      "harness": "codex",
+      "provider": "OpenAI",
+      "sessions": 4,
+      "turns": 75,
+      "output_tokens": 40331,
+      "total_tokens": 6071265
+    },
+    {
+      "date": "2026-11-22",
+      "harness": "t3-antigravity",
+      "provider": "Google",
+      "sessions": 12,
+      "turns": 516,
+      "output_tokens": 790993,
+      "total_tokens": 147673445
+    },
+    {
+      "date": "2026-11-23",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 48,
+      "turns": 10235,
+      "output_tokens": 10117954,
+      "total_tokens": 2757010007
+    },
+    {
+      "date": "2026-11-23",
+      "harness": "t3-antigravity",
+      "provider": "Google",
+      "sessions": 2,
+      "turns": 21,
+      "output_tokens": 24457,
+      "total_tokens": 4848876
+    },
+    {
+      "date": "2026-11-24",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 17,
+      "turns": 1983,
+      "output_tokens": 1993900,
+      "total_tokens": 422843202
+    },
+    {
+      "date": "2026-11-24",
+      "harness": "t3-antigravity",
+      "provider": "Google",
+      "sessions": 5,
+      "turns": 72,
+      "output_tokens": 197817,
+      "total_tokens": 20392734
+    },
+    {
+      "date": "2026-11-25",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 6,
+      "turns": 437,
+      "output_tokens": 308816,
+      "total_tokens": 45886519
+    },
+    {
+      "date": "2026-11-25",
+      "harness": "openresearch-codex",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 9,
+      "output_tokens": 959,
+      "total_tokens": 367504
+    },
+    {
+      "date": "2026-11-25",
+      "harness": "t3-antigravity",
+      "provider": "Anthropic",
+      "sessions": 5,
+      "turns": 109,
+      "output_tokens": 146368,
+      "total_tokens": 13705198
+    },
+    {
+      "date": "2026-11-25",
+      "harness": "t3-antigravity",
+      "provider": "Google",
+      "sessions": 19,
+      "turns": 760,
+      "output_tokens": 1486803,
+      "total_tokens": 215086234
+    },
+    {
+      "date": "2026-11-26",
+      "harness": "t3-antigravity",
+      "provider": "Anthropic",
+      "sessions": 1,
+      "turns": 4,
+      "output_tokens": 5487,
+      "total_tokens": 530204
+    },
+    {
+      "date": "2026-11-26",
+      "harness": "t3-antigravity",
+      "provider": "Google",
+      "sessions": 4,
+      "turns": 36,
+      "output_tokens": 53028,
+      "total_tokens": 6472929
+    },
+    {
+      "date": "2026-11-27",
+      "harness": "antigravity-cli",
+      "provider": "Google",
+      "sessions": 23,
+      "turns": 42,
+      "output_tokens": 8262,
+      "total_tokens": 1026443
+    },
+    {
+      "date": "2026-11-27",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 5,
+      "turns": 89,
+      "output_tokens": 66916,
+      "total_tokens": 6008586
+    },
+    {
+      "date": "2026-11-27",
+      "harness": "codex",
+      "provider": "OpenAI",
+      "sessions": 36,
+      "turns": 785,
+      "output_tokens": 265614,
+      "total_tokens": 66822980
+    },
+    {
+      "date": "2026-11-27",
+      "harness": "openresearch-codex",
+      "provider": "OpenAI",
+      "sessions": 15,
+      "turns": 11546,
+      "output_tokens": 14937740,
+      "total_tokens": 1856224655
+    },
+    {
+      "date": "2026-11-27",
+      "harness": "openresearch-gemini",
+      "provider": "Google",
+      "sessions": 4,
+      "turns": 438,
+      "output_tokens": 1447820,
+      "total_tokens": 120921400
+    },
+    {
+      "date": "2026-11-27",
+      "harness": "t3-antigravity",
+      "provider": "Google",
+      "sessions": 25,
+      "turns": 1166,
+      "output_tokens": 2047366,
+      "total_tokens": 289006055
+    },
+    {
+      "date": "2026-11-28",
+      "harness": "antigravity-cli",
+      "provider": "Google",
+      "sessions": 4,
+      "turns": 15,
+      "output_tokens": 11013,
+      "total_tokens": 419180
+    },
+    {
+      "date": "2026-11-28",
+      "harness": "codex",
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 15,
+      "output_tokens": 3259,
+      "total_tokens": 649483
+    },
+    {
+      "date": "2026-11-28",
+      "harness": "openresearch-codex",
+      "provider": "OpenAI",
+      "sessions": 8,
+      "turns": 1358,
+      "output_tokens": 1033846,
+      "total_tokens": 200612976
+    },
+    {
+      "date": "2026-11-28",
+      "harness": "openresearch-gemini",
+      "provider": "Google",
+      "sessions": 4,
+      "turns": 58,
+      "output_tokens": 124623,
+      "total_tokens": 11263303
+    },
+    {
+      "date": "2026-11-28",
+      "harness": "t3-antigravity",
+      "provider": "Google",
+      "sessions": 4,
+      "turns": 395,
+      "output_tokens": 498324,
+      "total_tokens": 103398620
+    },
+    {
+      "date": "2026-11-29",
+      "harness": "antigravity-cli",
+      "provider": "Google",
+      "sessions": 10,
+      "turns": 3032,
+      "output_tokens": 4959163,
+      "total_tokens": 855670092
+    },
+    {
+      "date": "2026-11-29",
+      "harness": "codex",
+      "provider": "OpenAI",
+      "sessions": 2,
+      "turns": 10,
+      "output_tokens": 2369,
+      "total_tokens": 641349
+    },
+    {
+      "date": "2026-11-29",
+      "harness": "openresearch-gemini",
+      "provider": "Google",
+      "sessions": 55,
+      "turns": 7324,
+      "output_tokens": 17794736,
+      "total_tokens": 2072671665
+    },
+    {
+      "date": "2026-11-29",
+      "harness": "t3-antigravity",
+      "provider": "Google",
+      "sessions": 20,
+      "turns": 1141,
+      "output_tokens": 1656105,
+      "total_tokens": 247214338
+    },
+    {
+      "date": "2026-11-30",
+      "harness": "antigravity-cli",
+      "provider": "Google",
+      "sessions": 1,
+      "turns": 51,
+      "output_tokens": 62134,
+      "total_tokens": 6409490
+    },
+    {
+      "date": "2026-11-30",
+      "harness": "claude-code",
+      "provider": "Anthropic",
+      "sessions": 5,
+      "turns": 38,
+      "output_tokens": 42802,
+      "total_tokens": 1084294
+    },
+    {
+      "date": "2026-11-30",
+      "harness": "openresearch-gemini",
+      "provider": "Google",
+      "sessions": 21,
+      "turns": 1633,
+      "output_tokens": 3428233,
+      "total_tokens": 419521814
+    },
+    {
+      "date": "2026-11-30",
+      "harness": "t3-antigravity",
+      "provider": "Google",
+      "sessions": 8,
+      "turns": 775,
+      "output_tokens": 1020082,
+      "total_tokens": 200722481
     }
   ]
 }

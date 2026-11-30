@@ -1,4 +1,4 @@
-# cbash v0.5.1 Launch Copy
+# cbash v0.5.2 Launch Copy
 
 ## Show HN
 
