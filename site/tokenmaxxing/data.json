@@ -1,142 +1,239 @@
 {
   "schema_version": "tokenmaxxing/v1",
   "leaderboard_name": "Tokenmaxxing Model Leaderboard",
-  "seeded_from": "Anonymized 2026 founding usage telemetry across Claude Code, Cursor, OpenResearch (Gemini + Codex), Antigravity, Codex, and OpenCode (zero prompts, zero paths, zero emails)",
-  "updated_at": "2026-11-30T19:14:44Z",
+  "seeded_from": "Privacy-scrubbed 2026 founding telemetry (HMAC-scrambled session IDs with machine-local key; non-public models scrubbed to private-model-xxxx; zero prompts, paths, or emails)",
+  "updated_at": "2026-11-30T19:34:11Z",
   "contributors": 1,
+  "privacy_scrubbed": true,
   "totals": {
-    "models": 81,
+    "models": 56,
     "harnesses": 9,
-    "sessions": 3765,
-    "turns": 554480,
-    "input_tokens": 1883173104,
-    "output_tokens": 511664148,
-    "cache_read_tokens": 127645357308,
+    "sessions": 3768,
+    "turns": 554681,
+    "tool_calls": 451507,
+    "input_tokens": 1886126738,
+    "output_tokens": 512373833,
+    "cache_read_tokens": 127711317124,
     "cache_write_tokens": 3282200063,
-    "total_tokens": 133322394623,
-    "cache_hit_pct": 96.1
+    "total_tokens": 133392017758,
+    "cache_hit_pct": 96.1,
+    "timed_responses": 105331,
+    "avg_response_ms": 6746,
+    "p50_response_ms": 2787,
+    "p95_response_ms": 26070,
+    "plan_limit_readings": 2953,
+    "plan_limit_hits": 27
   },
   "models": [
     {
       "harness": "claude-code",
-      "model": "claude-opus-5-5",
-      "provider": "Anthropic",
+      "model": "private-model-114f",
+      "provider": "Private",
       "sessions": 958,
       "turns": 389606,
+      "tool_calls": 193506,
       "input_tokens": 1756744,
       "output_tokens": 379954374,
       "cache_read_tokens": 107237697460,
       "cache_write_tokens": 3044839105,
       "total_tokens": 110664247683,
       "cache_hit_pct": 97.2,
-      "avg_output_per_turn": 975
+      "avg_output_per_turn": 975,
+      "avg_response_ms": 4230,
+      "p50_response_ms": 2379,
+      "p95_response_ms": 14145,
+      "timed_responses": 50000,
+      "reasoning_effort": {
+        "high": 2074,
+        "medium": 14973,
+        "unspecified": 314666,
+        "xhigh": 57893
+      },
+      "private_model": true
+    },
+    {
+      "harness": "cursor",
+      "model": "private-model-76fb",
+      "provider": "Private",
+      "sessions": 653,
+      "turns": 32064,
+      "tool_calls": 63822,
+      "input_tokens": 603001380,
+      "output_tokens": 14428800,
+      "cache_read_tokens": 3417006937,
+      "cache_write_tokens": 0,
+      "total_tokens": 4034437117,
+      "cache_hit_pct": 85.0,
+      "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 31954,
+        "max": 89,
+        "unspecified": 21
+      },
+      "private_model": true,
+      "estimated": true
     },
     {
       "harness": "claude-code",
-      "model": "claude-fable-5-1",
-      "provider": "Anthropic",
+      "model": "private-model-b588",
+      "provider": "Private",
       "sessions": 71,
       "turns": 30558,
+      "tool_calls": 15256,
       "input_tokens": 406829,
       "output_tokens": 31505116,
       "cache_read_tokens": 3019368717,
       "cache_write_tokens": 179758951,
       "total_tokens": 3231039613,
       "cache_hit_pct": 94.4,
-      "avg_output_per_turn": 1030
+      "avg_output_per_turn": 1030,
+      "avg_response_ms": 7799,
+      "p50_response_ms": 3527,
+      "p95_response_ms": 29959,
+      "timed_responses": 836,
+      "reasoning_effort": {
+        "high": 164,
+        "unspecified": 29721,
+        "xhigh": 673
+      },
+      "private_model": true
     },
     {
       "harness": "cursor",
-      "model": "claude-opus-5",
-      "provider": "Anthropic",
+      "model": "private-model-85bf",
+      "provider": "Private",
       "sessions": 468,
-      "turns": 25426,
-      "input_tokens": 476892833,
-      "output_tokens": 11441700,
-      "cache_read_tokens": 2702392043,
+      "turns": 20473,
+      "tool_calls": 40737,
+      "input_tokens": 300924434,
+      "output_tokens": 9212850,
+      "cache_read_tokens": 1705237341,
       "cache_write_tokens": 0,
-      "total_tokens": 3190726576,
+      "total_tokens": 2015374625,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 5767,
+        "low": 6,
+        "max": 1210,
+        "medium": 48,
+        "unspecified": 11986,
+        "xhigh": 1456
+      },
+      "private_model": true,
       "estimated": true
     },
     {
       "harness": "claude-code",
-      "model": "claude-sonnet-5-5",
-      "provider": "Anthropic",
+      "model": "private-model-bd6b",
+      "provider": "Private",
       "sessions": 4,
       "turns": 853,
+      "tool_calls": 425,
       "input_tokens": 12016,
       "output_tokens": 803327,
       "cache_read_tokens": 1614072081,
       "cache_write_tokens": 45550671,
       "total_tokens": 1660438095,
       "cache_hit_pct": 97.3,
-      "avg_output_per_turn": 941
+      "avg_output_per_turn": 941,
+      "avg_response_ms": 2390,
+      "p50_response_ms": 1500,
+      "p95_response_ms": 10143,
+      "timed_responses": 54,
+      "reasoning_effort": {
+        "high": 49,
+        "medium": 5,
+        "unspecified": 799
+      },
+      "private_model": true
     },
     {
       "harness": "openresearch-codex",
-      "model": "gpt-rosalind-astra",
-      "provider": "OpenAI",
+      "model": "private-model-cb6b",
+      "provider": "Private",
       "sessions": 15,
       "turns": 9283,
+      "tool_calls": 6759,
       "input_tokens": 43996985,
       "output_tokens": 11617065,
       "cache_read_tokens": 1467603089,
       "cache_write_tokens": 0,
       "total_tokens": 1523217139,
       "cache_hit_pct": 97.1,
-      "avg_output_per_turn": 1251
+      "avg_output_per_turn": 1251,
+      "avg_response_ms": 27328,
+      "p50_response_ms": 17035,
+      "p95_response_ms": 84824,
+      "timed_responses": 9283,
+      "reasoning_effort": {
+        "max": 3269,
+        "unspecified": 5965,
+        "xhigh": 49
+      },
+      "private_model": true
     },
     {
       "harness": "openresearch-gemini",
-      "model": "gemini-flash-worker-agy",
-      "provider": "Google",
-      "sessions": 13,
-      "turns": 4761,
-      "input_tokens": 67913226,
-      "output_tokens": 7936028,
-      "cache_read_tokens": 1309929598,
+      "model": "private-model-57bf",
+      "provider": "Private",
+      "sessions": 16,
+      "turns": 4872,
+      "tool_calls": 7679,
+      "input_tokens": 69895573,
+      "output_tokens": 8279073,
+      "cache_read_tokens": 1346024510,
       "cache_write_tokens": 0,
-      "total_tokens": 1385778852,
+      "total_tokens": 1424199156,
       "cache_hit_pct": 95.1,
-      "avg_output_per_turn": 1666
+      "avg_output_per_turn": 1699,
+      "avg_response_ms": 4059,
+      "p50_response_ms": 2000,
+      "p95_response_ms": 13000,
+      "timed_responses": 3881,
+      "reasoning_effort": {
+        "unspecified": 4872
+      },
+      "private_model": true
     },
     {
       "harness": "t3-antigravity",
-      "model": "gemini-4-neon-high",
-      "provider": "Google",
+      "model": "private-model-4575",
+      "provider": "Private",
       "sessions": 86,
-      "turns": 5387,
-      "input_tokens": 69212468,
-      "output_tokens": 8299514,
-      "cache_read_tokens": 1308165700,
+      "turns": 5435,
+      "tool_calls": 9813,
+      "input_tokens": 69551479,
+      "output_tokens": 8406283,
+      "cache_read_tokens": 1323815346,
       "cache_write_tokens": 0,
-      "total_tokens": 1385677682,
+      "total_tokens": 1401773108,
       "cache_hit_pct": 95.0,
-      "avg_output_per_turn": 1540
+      "avg_output_per_turn": 1546,
+      "avg_response_ms": 7867,
+      "p50_response_ms": 3000,
+      "p95_response_ms": 20000,
+      "timed_responses": 3395,
+      "reasoning_effort": {
+        "high": 5435
+      },
+      "private_model": true
     },
     {
       "harness": "cursor",
-      "model": "gpt-5.6-sol",
-      "provider": "OpenAI",
-      "sessions": 218,
-      "turns": 11986,
-      "input_tokens": 174271213,
-      "output_tokens": 5393700,
-      "cache_read_tokens": 987536332,
-      "cache_write_tokens": 0,
-      "total_tokens": 1167201245,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "grok-4.6",
-      "provider": "xAI",
+      "model": "private-model-c578",
+      "provider": "Private",
       "sessions": 330,
       "turns": 13111,
+      "tool_calls": 26078,
       "input_tokens": 145910567,
       "output_tokens": 5899950,
       "cache_read_tokens": 826825678,
@@ -144,79 +241,114 @@
       "total_tokens": 978636195,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 12939,
+        "unspecified": 172
+      },
+      "private_model": true,
       "estimated": true
     },
     {
       "harness": "openresearch-gemini",
-      "model": "gemini-4-neon-xhigh",
-      "provider": "Google",
+      "model": "private-model-4575",
+      "provider": "Private",
       "sessions": 38,
       "turns": 3329,
+      "tool_calls": 5377,
       "input_tokens": 34406485,
       "output_tokens": 10863371,
       "cache_read_tokens": 893111342,
       "cache_write_tokens": 0,
       "total_tokens": 938381198,
       "cache_hit_pct": 96.3,
-      "avg_output_per_turn": 3263
+      "avg_output_per_turn": 3263,
+      "avg_response_ms": 4778,
+      "p50_response_ms": 2000,
+      "p95_response_ms": 12000,
+      "timed_responses": 2478,
+      "reasoning_effort": {
+        "xhigh": 3329
+      },
+      "private_model": true
     },
     {
       "harness": "antigravity-cli",
-      "model": "gemini-4-hydrogen-tiered-xhigh",
-      "provider": "Google",
+      "model": "private-model-33e5",
+      "provider": "Private",
       "sessions": 10,
       "turns": 3083,
+      "tool_calls": 4401,
       "input_tokens": 18101130,
       "output_tokens": 5021297,
       "cache_read_tokens": 838957155,
       "cache_write_tokens": 0,
       "total_tokens": 862079582,
       "cache_hit_pct": 97.9,
-      "avg_output_per_turn": 1628
+      "avg_output_per_turn": 1628,
+      "avg_response_ms": 3843,
+      "p50_response_ms": 2000,
+      "p95_response_ms": 12000,
+      "timed_responses": 2153,
+      "reasoning_effort": {
+        "xhigh": 3083
+      },
+      "private_model": true
     },
     {
       "harness": "cursor",
-      "model": "claude-opus-5-thinking-high-fast",
-      "provider": "Anthropic",
-      "sessions": 173,
-      "turns": 6296,
-      "input_tokens": 119649658,
-      "output_tokens": 2833200,
-      "cache_read_tokens": 678014543,
+      "model": "private-model-f2fa",
+      "provider": "Private",
+      "sessions": 166,
+      "turns": 6580,
+      "tool_calls": 13089,
+      "input_tokens": 120728725,
+      "output_tokens": 2961000,
+      "cache_read_tokens": 684129126,
       "cache_write_tokens": 0,
-      "total_tokens": 800497401,
+      "total_tokens": 807818851,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 4348,
+        "max": 1768,
+        "medium": 378,
+        "xhigh": 86
+      },
+      "private_model": true,
       "estimated": true
     },
     {
       "harness": "cursor",
-      "model": "gpt-5.5",
-      "provider": "OpenAI",
-      "sessions": 103,
-      "turns": 6784,
-      "input_tokens": 106968445,
-      "output_tokens": 3052800,
-      "cache_read_tokens": 606154265,
+      "model": "private-model-1c53",
+      "provider": "Private",
+      "sessions": 141,
+      "turns": 7396,
+      "tool_calls": 14706,
+      "input_tokens": 114358533,
+      "output_tokens": 3328200,
+      "cache_read_tokens": 648031333,
       "cache_write_tokens": 0,
-      "total_tokens": 716175510,
+      "total_tokens": 765718066,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "claude-fable-5",
-      "provider": "Anthropic",
-      "sessions": 109,
-      "turns": 5324,
-      "input_tokens": 98787637,
-      "output_tokens": 2395800,
-      "cache_read_tokens": 559796409,
-      "cache_write_tokens": 0,
-      "total_tokens": 660979846,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "medium": 26,
+        "unspecified": 6784,
+        "xhigh": 586
+      },
+      "private_model": true,
       "estimated": true
     },
     {
@@ -225,6 +357,7 @@
       "provider": "Anthropic",
       "sessions": 141,
       "turns": 4345,
+      "tool_calls": 8653,
       "input_tokens": 71057422,
       "output_tokens": 1955250,
       "cache_read_tokens": 402658397,
@@ -232,80 +365,112 @@
       "total_tokens": 475671069,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 1213,
+        "max": 3132
+      },
       "estimated": true
     },
     {
       "harness": "cursor",
-      "model": "gpt-5.6-sol-high-fast",
-      "provider": "OpenAI",
-      "sessions": 156,
-      "turns": 4863,
-      "input_tokens": 68809844,
-      "output_tokens": 2188350,
-      "cache_read_tokens": 389922021,
+      "model": "private-model-456d",
+      "provider": "Private",
+      "sessions": 53,
+      "turns": 3745,
+      "tool_calls": 7466,
+      "input_tokens": 70388035,
+      "output_tokens": 1685250,
+      "cache_read_tokens": 398865436,
       "cache_write_tokens": 0,
-      "total_tokens": 460920215,
+      "total_tokens": 470938721,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 610,
+        "max": 2335,
+        "xhigh": 800
+      },
+      "private_model": true,
       "estimated": true
     },
     {
       "harness": "cursor",
-      "model": "cursor-grok-4.6-high-fast",
-      "provider": "xAI",
-      "sessions": 152,
-      "turns": 4228,
-      "input_tokens": 50691020,
-      "output_tokens": 1902600,
-      "cache_read_tokens": 287248721,
+      "model": "private-model-7720",
+      "provider": "Private",
+      "sessions": 153,
+      "turns": 4247,
+      "tool_calls": 8454,
+      "input_tokens": 50909100,
+      "output_tokens": 1911150,
+      "cache_read_tokens": 288484502,
       "cache_write_tokens": 0,
-      "total_tokens": 339842341,
+      "total_tokens": 341304752,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "claude-opus-4-7",
-      "provider": "Anthropic",
-      "sessions": 32,
-      "turns": 2526,
-      "input_tokens": 49788456,
-      "output_tokens": 1136700,
-      "cache_read_tokens": 282134532,
-      "cache_write_tokens": 0,
-      "total_tokens": 333059688,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 4247
+      },
+      "private_model": true,
       "estimated": true
     },
     {
       "harness": "openresearch-gemini",
-      "model": "gemini-pro-orchestrator-neon",
-      "provider": "Google",
+      "model": "private-model-c02b",
+      "provider": "Private",
       "sessions": 18,
-      "turns": 1363,
-      "input_tokens": 36592094,
-      "output_tokens": 3996013,
-      "cache_read_tokens": 259630025,
+      "turns": 1405,
+      "tool_calls": 2574,
+      "input_tokens": 37224370,
+      "output_tokens": 4255884,
+      "cache_read_tokens": 273845283,
       "cache_write_tokens": 0,
-      "total_tokens": 300218132,
-      "cache_hit_pct": 87.6,
-      "avg_output_per_turn": 2931
+      "total_tokens": 315325537,
+      "cache_hit_pct": 88.0,
+      "avg_output_per_turn": 3029,
+      "avg_response_ms": 4572,
+      "p50_response_ms": 2000,
+      "p95_response_ms": 12000,
+      "timed_responses": 1093,
+      "reasoning_effort": {
+        "unspecified": 1405
+      },
+      "private_model": true
     },
     {
       "harness": "openresearch-codex",
-      "model": "gpt-rosalind-5.5",
-      "provider": "OpenAI",
+      "model": "private-model-3756",
+      "provider": "Private",
       "sessions": 6,
       "turns": 2100,
+      "tool_calls": 3530,
       "input_tokens": 21375765,
       "output_tokens": 3520988,
       "cache_read_tokens": 266535040,
       "cache_write_tokens": 0,
       "total_tokens": 291431793,
       "cache_hit_pct": 92.6,
-      "avg_output_per_turn": 1676
+      "avg_output_per_turn": 1676,
+      "avg_response_ms": 9975,
+      "p50_response_ms": 6684,
+      "p95_response_ms": 30356,
+      "timed_responses": 2100,
+      "reasoning_effort": {
+        "low": 974,
+        "xhigh": 1126
+      },
+      "private_model": true
     },
     {
       "harness": "cursor",
@@ -313,6 +478,7 @@
       "provider": "Anthropic",
       "sessions": 58,
       "turns": 2284,
+      "tool_calls": 4551,
       "input_tokens": 37593164,
       "output_tokens": 1027800,
       "cache_read_tokens": 213027792,
@@ -320,95 +486,87 @@
       "total_tokens": 251648756,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 2284
+      },
       "estimated": true
     },
     {
       "harness": "openresearch-codex",
-      "model": "gpt-6.2-astra",
-      "provider": "OpenAI",
+      "model": "private-model-2c6f",
+      "provider": "Private",
       "sessions": 2,
       "turns": 1521,
+      "tool_calls": 1016,
       "input_tokens": 3543326,
       "output_tokens": 833533,
       "cache_read_tokens": 237811840,
       "cache_write_tokens": 0,
       "total_tokens": 242188699,
       "cache_hit_pct": 98.5,
-      "avg_output_per_turn": 548
-    },
-    {
-      "harness": "cursor",
-      "model": "gpt-5.6-sol-xhigh-fast",
-      "provider": "OpenAI",
-      "sessions": 22,
-      "turns": 1353,
-      "input_tokens": 20775519,
-      "output_tokens": 608850,
-      "cache_read_tokens": 117727887,
-      "cache_write_tokens": 0,
-      "total_tokens": 139112256,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "claude-opus-4-7-thinking-max",
-      "provider": "Anthropic",
-      "sessions": 21,
-      "turns": 1219,
-      "input_tokens": 20599579,
-      "output_tokens": 548550,
-      "cache_read_tokens": 116730904,
-      "cache_write_tokens": 0,
-      "total_tokens": 137879033,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "claude-fable-5-thinking-high",
-      "provider": "Anthropic",
-      "sessions": 47,
-      "turns": 1078,
-      "input_tokens": 19063687,
-      "output_tokens": 485100,
-      "cache_read_tokens": 108027475,
-      "cache_write_tokens": 0,
-      "total_tokens": 127576262,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "gpt-5.6-sol-xhigh",
-      "provider": "OpenAI",
-      "sessions": 30,
-      "turns": 976,
-      "input_tokens": 18028211,
-      "output_tokens": 439200,
-      "cache_read_tokens": 102159821,
-      "cache_write_tokens": 0,
-      "total_tokens": 120627232,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
+      "avg_output_per_turn": 548,
+      "avg_response_ms": 14445,
+      "p50_response_ms": 9078,
+      "p95_response_ms": 48738,
+      "timed_responses": 1521,
+      "reasoning_effort": {
+        "high": 1521
+      },
+      "private_model": true
     },
     {
       "harness": "claude-code",
-      "model": "claude-fable-5-2",
-      "provider": "Anthropic",
+      "model": "private-model-1157",
+      "provider": "Private",
       "sessions": 9,
       "turns": 789,
+      "tool_calls": 460,
       "input_tokens": 1602,
       "output_tokens": 926502,
       "cache_read_tokens": 106081880,
       "cache_write_tokens": 6983215,
       "total_tokens": 113993199,
       "cache_hit_pct": 93.8,
-      "avg_output_per_turn": 1174
+      "avg_output_per_turn": 1174,
+      "avg_response_ms": 6823,
+      "p50_response_ms": 3172,
+      "p95_response_ms": 24900,
+      "timed_responses": 787,
+      "reasoning_effort": {
+        "high": 106,
+        "medium": 416,
+        "xhigh": 267
+      },
+      "private_model": true
+    },
+    {
+      "harness": "cursor",
+      "model": "private-model-c36f",
+      "provider": "Private",
+      "sessions": 17,
+      "turns": 727,
+      "tool_calls": 1442,
+      "input_tokens": 12497800,
+      "output_tokens": 327150,
+      "cache_read_tokens": 70820846,
+      "cache_write_tokens": 0,
+      "total_tokens": 83645796,
+      "cache_hit_pct": 85.0,
+      "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 117,
+        "max": 610
+      },
+      "private_model": true,
+      "estimated": true
     },
     {
       "harness": "cursor",
@@ -416,6 +574,7 @@
       "provider": "OpenAI",
       "sessions": 10,
       "turns": 837,
+      "tool_calls": 1666,
       "input_tokens": 12087955,
       "output_tokens": 376650,
       "cache_read_tokens": 68498373,
@@ -423,43 +582,49 @@
       "total_tokens": 80962978,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "unspecified": 837
+      },
       "estimated": true
     },
     {
       "harness": "codex",
-      "model": "gpt-6.2-sol",
-      "provider": "OpenAI",
+      "model": "private-model-10b8",
+      "provider": "Private",
       "sessions": 41,
       "turns": 897,
+      "tool_calls": 850,
       "input_tokens": 3961318,
       "output_tokens": 314490,
       "cache_read_tokens": 70832512,
       "cache_write_tokens": 0,
       "total_tokens": 75108320,
       "cache_hit_pct": 94.7,
-      "avg_output_per_turn": 350
+      "avg_output_per_turn": 350,
+      "avg_response_ms": 9386,
+      "p50_response_ms": 7019,
+      "p95_response_ms": 22994,
+      "timed_responses": 897,
+      "reasoning_effort": {
+        "high": 553,
+        "low": 6,
+        "medium": 119,
+        "unspecified": 144,
+        "xhigh": 75
+      },
+      "private_model": true
     },
     {
       "harness": "cursor",
-      "model": "gpt-5.6-sol-max-fast",
-      "provider": "OpenAI",
-      "sessions": 21,
-      "turns": 812,
-      "input_tokens": 10467871,
-      "output_tokens": 365400,
-      "cache_read_tokens": 59317898,
-      "cache_write_tokens": 0,
-      "total_tokens": 70151169,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "grok-4.5",
-      "provider": "xAI",
+      "model": "private-model-29cc",
+      "provider": "Private",
       "sessions": 29,
       "turns": 850,
+      "tool_calls": 1692,
       "input_tokens": 9645872,
       "output_tokens": 382500,
       "cache_read_tokens": 54659875,
@@ -467,81 +632,38 @@
       "total_tokens": 64688247,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "claude-opus-4-8",
-      "provider": "Anthropic",
-      "sessions": 6,
-      "turns": 508,
-      "input_tokens": 8678625,
-      "output_tokens": 228600,
-      "cache_read_tokens": 49178875,
-      "cache_write_tokens": 0,
-      "total_tokens": 58086100,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "gpt-5.6-sol-high",
-      "provider": "OpenAI",
-      "sessions": 17,
-      "turns": 429,
-      "input_tokens": 7946913,
-      "output_tokens": 193050,
-      "cache_read_tokens": 45032495,
-      "cache_write_tokens": 0,
-      "total_tokens": 53172458,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "claude-opus-5-thinking-max-fast",
-      "provider": "Anthropic",
-      "sessions": 12,
-      "turns": 342,
-      "input_tokens": 6458889,
-      "output_tokens": 153900,
-      "cache_read_tokens": 36600351,
-      "cache_write_tokens": 0,
-      "total_tokens": 43213140,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 850
+      },
+      "private_model": true,
       "estimated": true
     },
     {
       "harness": "codex",
-      "model": "gpt-6-astra",
-      "provider": "OpenAI",
+      "model": "private-model-f6a4",
+      "provider": "Private",
       "sessions": 1,
       "turns": 289,
+      "tool_calls": 251,
       "input_tokens": 1139729,
       "output_tokens": 35371,
       "cache_read_tokens": 36601728,
       "cache_write_tokens": 0,
       "total_tokens": 37776828,
       "cache_hit_pct": 97.0,
-      "avg_output_per_turn": 122
-    },
-    {
-      "harness": "cursor",
-      "model": "gpt-5.5-extra-high-fast",
-      "provider": "OpenAI",
-      "sessions": 27,
-      "turns": 433,
-      "input_tokens": 5053090,
-      "output_tokens": 194850,
-      "cache_read_tokens": 28634108,
-      "cache_write_tokens": 0,
-      "total_tokens": 33882048,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
+      "avg_output_per_turn": 122,
+      "avg_response_ms": 10898,
+      "p50_response_ms": 8775,
+      "p95_response_ms": 22001,
+      "timed_responses": 289,
+      "reasoning_effort": {
+        "low": 289
+      },
+      "private_model": true
     },
     {
       "harness": "cursor",
@@ -549,6 +671,7 @@
       "provider": "Cursor",
       "sessions": 23,
       "turns": 819,
+      "tool_calls": 1627,
       "input_tokens": 3677270,
       "output_tokens": 368550,
       "cache_read_tokens": 20837851,
@@ -556,6 +679,13 @@
       "total_tokens": 24883671,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "unspecified": 819
+      },
       "estimated": true
     },
     {
@@ -564,6 +694,7 @@
       "provider": "Anthropic",
       "sessions": 2,
       "turns": 180,
+      "tool_calls": 359,
       "input_tokens": 3712500,
       "output_tokens": 81000,
       "cache_read_tokens": 21037500,
@@ -571,6 +702,13 @@
       "total_tokens": 24831000,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 180
+      },
       "estimated": true
     },
     {
@@ -579,6 +717,7 @@
       "provider": "Anthropic",
       "sessions": 2,
       "turns": 320,
+      "tool_calls": 637,
       "input_tokens": 3439334,
       "output_tokens": 144000,
       "cache_read_tokens": 19489556,
@@ -586,6 +725,38 @@
       "total_tokens": 23072890,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 320
+      },
+      "estimated": true
+    },
+    {
+      "harness": "cursor",
+      "model": "private-model-b588",
+      "provider": "Private",
+      "sessions": 10,
+      "turns": 224,
+      "tool_calls": 447,
+      "input_tokens": 3160757,
+      "output_tokens": 100800,
+      "cache_read_tokens": 17910922,
+      "cache_write_tokens": 0,
+      "total_tokens": 21172479,
+      "cache_hit_pct": 85.0,
+      "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 212,
+        "medium": 12
+      },
+      "private_model": true,
       "estimated": true
     },
     {
@@ -594,6 +765,7 @@
       "provider": "Anthropic",
       "sessions": 4,
       "turns": 160,
+      "tool_calls": 319,
       "input_tokens": 3031236,
       "output_tokens": 72000,
       "cache_read_tokens": 17177004,
@@ -601,95 +773,85 @@
       "total_tokens": 20280240,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "max": 160
+      },
       "estimated": true
     },
     {
       "harness": "cursor",
-      "model": "claude-opus-4-8-thinking-max-fast",
-      "provider": "Anthropic",
-      "sessions": 3,
-      "turns": 145,
-      "input_tokens": 2924488,
-      "output_tokens": 65250,
-      "cache_read_tokens": 16572096,
+      "model": "private-model-0d3e",
+      "provider": "Private",
+      "sessions": 15,
+      "turns": 273,
+      "tool_calls": 543,
+      "input_tokens": 2897191,
+      "output_tokens": 122850,
+      "cache_read_tokens": 16417378,
       "cache_write_tokens": 0,
-      "total_tokens": 19561834,
+      "total_tokens": 19437419,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "grok-4.7",
-      "provider": "xAI",
-      "sessions": 11,
-      "turns": 208,
-      "input_tokens": 2344341,
-      "output_tokens": 93600,
-      "cache_read_tokens": 13284574,
-      "cache_write_tokens": 0,
-      "total_tokens": 15722515,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "gpt-5.5-extra-high",
-      "provider": "OpenAI",
-      "sessions": 9,
-      "turns": 153,
-      "input_tokens": 2153666,
-      "output_tokens": 68850,
-      "cache_read_tokens": 12204085,
-      "cache_write_tokens": 0,
-      "total_tokens": 14426601,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 273
+      },
+      "private_model": true,
       "estimated": true
     },
     {
       "harness": "claude-code",
-      "model": "claude-haiku-5-5",
-      "provider": "Anthropic",
+      "model": "private-model-7c9f",
+      "provider": "Private",
       "sessions": 17,
       "turns": 322,
+      "tool_calls": 164,
       "input_tokens": 586,
       "output_tokens": 558592,
       "cache_read_tokens": 9029886,
       "cache_write_tokens": 4752252,
       "total_tokens": 14341316,
       "cache_hit_pct": 65.5,
-      "avg_output_per_turn": 1734
+      "avg_output_per_turn": 1734,
+      "avg_response_ms": 3863,
+      "p50_response_ms": 718,
+      "p95_response_ms": 15529,
+      "timed_responses": 181,
+      "reasoning_effort": {
+        "medium": 185,
+        "unspecified": 137
+      },
+      "private_model": true
     },
     {
       "harness": "t3-antigravity",
-      "model": "claude-opus-5-5-high",
-      "provider": "Anthropic",
+      "model": "private-model-114f",
+      "provider": "Private",
       "sessions": 5,
       "turns": 113,
+      "tool_calls": 127,
       "input_tokens": 1013642,
       "output_tokens": 151855,
       "cache_read_tokens": 13069905,
       "cache_write_tokens": 0,
       "total_tokens": 14235402,
       "cache_hit_pct": 92.8,
-      "avg_output_per_turn": 1343
-    },
-    {
-      "harness": "cursor",
-      "model": "claude-fable-5-1",
-      "provider": "Anthropic",
-      "sessions": 6,
-      "turns": 141,
-      "input_tokens": 2055604,
-      "output_tokens": 63450,
-      "cache_read_tokens": 11648404,
-      "cache_write_tokens": 0,
-      "total_tokens": 13767458,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
+      "avg_output_per_turn": 1343,
+      "avg_response_ms": 3476,
+      "p50_response_ms": 2000,
+      "p95_response_ms": 10000,
+      "timed_responses": 42,
+      "reasoning_effort": {
+        "high": 113
+      },
+      "private_model": true
     },
     {
       "harness": "cursor",
@@ -697,6 +859,7 @@
       "provider": "Cursor",
       "sessions": 71,
       "turns": 589,
+      "tool_calls": 1170,
       "input_tokens": 2016601,
       "output_tokens": 265050,
       "cache_read_tokens": 11427206,
@@ -704,50 +867,61 @@
       "total_tokens": 13708857,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "claude-fable-5-thinking-max",
-      "provider": "Anthropic",
-      "sessions": 4,
-      "turns": 95,
-      "input_tokens": 1774432,
-      "output_tokens": 42750,
-      "cache_read_tokens": 10055106,
-      "cache_write_tokens": 0,
-      "total_tokens": 11872288,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "unspecified": 589
+      },
       "estimated": true
     },
     {
       "harness": "t3-antigravity",
-      "model": "gemini-4-hydrogen-tiered-xhigh",
-      "provider": "Google",
-      "sessions": 3,
-      "turns": 68,
-      "input_tokens": 802971,
-      "output_tokens": 146518,
-      "cache_read_tokens": 8806483,
+      "model": "private-model-33e5",
+      "provider": "Private",
+      "sessions": 4,
+      "turns": 72,
+      "tool_calls": 186,
+      "input_tokens": 815208,
+      "output_tokens": 149937,
+      "cache_read_tokens": 8825668,
       "cache_write_tokens": 0,
-      "total_tokens": 9755972,
-      "cache_hit_pct": 91.6,
-      "avg_output_per_turn": 2154
+      "total_tokens": 9790813,
+      "cache_hit_pct": 91.5,
+      "avg_output_per_turn": 2082,
+      "avg_response_ms": 2365,
+      "p50_response_ms": 1000,
+      "p95_response_ms": 7000,
+      "timed_responses": 41,
+      "reasoning_effort": {
+        "high": 4,
+        "xhigh": 68
+      },
+      "private_model": true
     },
     {
       "harness": "cursor-agent",
-      "model": "gemini-4-argon",
-      "provider": "Google",
+      "model": "private-model-9d61",
+      "provider": "Private",
       "sessions": 1,
       "turns": 2,
+      "tool_calls": 0,
       "input_tokens": 915772,
       "output_tokens": 38778,
       "cache_read_tokens": 8036004,
       "cache_write_tokens": 0,
       "total_tokens": 8990554,
       "cache_hit_pct": 89.8,
-      "avg_output_per_turn": 19389
+      "avg_output_per_turn": 19389,
+      "avg_response_ms": 396832,
+      "p50_response_ms": 427295,
+      "p95_response_ms": 427295,
+      "timed_responses": 2,
+      "reasoning_effort": {
+        "unspecified": 2
+      },
+      "private_model": true
     },
     {
       "harness": "cursor",
@@ -755,6 +929,7 @@
       "provider": "OpenAI",
       "sessions": 5,
       "turns": 150,
+      "tool_calls": 298,
       "input_tokens": 1242045,
       "output_tokens": 67500,
       "cache_read_tokens": 7038241,
@@ -762,6 +937,14 @@
       "total_tokens": 8347786,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 37,
+        "xhigh": 113
+      },
       "estimated": true
     },
     {
@@ -770,6 +953,7 @@
       "provider": "Cursor",
       "sessions": 25,
       "turns": 270,
+      "tool_calls": 539,
       "input_tokens": 1219236,
       "output_tokens": 121500,
       "cache_read_tokens": 6908912,
@@ -777,6 +961,13 @@
       "total_tokens": 8249648,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "unspecified": 270
+      },
       "estimated": true
     },
     {
@@ -785,6 +976,7 @@
       "provider": "Cursor",
       "sessions": 12,
       "turns": 137,
+      "tool_calls": 271,
       "input_tokens": 1051803,
       "output_tokens": 61650,
       "cache_read_tokens": 5960191,
@@ -792,6 +984,14 @@
       "total_tokens": 7073644,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 22,
+        "unspecified": 115
+      },
       "estimated": true
     },
     {
@@ -800,6 +1000,7 @@
       "provider": "OpenAI",
       "sessions": 4,
       "turns": 95,
+      "tool_calls": 189,
       "input_tokens": 995976,
       "output_tokens": 42750,
       "cache_read_tokens": 5643849,
@@ -807,111 +1008,13 @@
       "total_tokens": 6682575,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "claude-opus-4-8-thinking-max",
-      "provider": "Anthropic",
-      "sessions": 8,
-      "turns": 74,
-      "input_tokens": 894687,
-      "output_tokens": 33300,
-      "cache_read_tokens": 5069875,
-      "cache_write_tokens": 0,
-      "total_tokens": 5997862,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "claude-fable-5-thinking-medium",
-      "provider": "Anthropic",
-      "sessions": 4,
-      "turns": 51,
-      "input_tokens": 684081,
-      "output_tokens": 22950,
-      "cache_read_tokens": 3876448,
-      "cache_write_tokens": 0,
-      "total_tokens": 4583479,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "gpt-5.6-sol-medium",
-      "provider": "OpenAI",
-      "sessions": 3,
-      "turns": 48,
-      "input_tokens": 610782,
-      "output_tokens": 21600,
-      "cache_read_tokens": 3461098,
-      "cache_write_tokens": 0,
-      "total_tokens": 4093480,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "claude-fable-5-1-thinking-high",
-      "provider": "Anthropic",
-      "sessions": 3,
-      "turns": 41,
-      "input_tokens": 576475,
-      "output_tokens": 18450,
-      "cache_read_tokens": 3266682,
-      "cache_write_tokens": 0,
-      "total_tokens": 3861607,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "grok-4.7-high-fast",
-      "provider": "xAI",
-      "sessions": 4,
-      "turns": 65,
-      "input_tokens": 552850,
-      "output_tokens": 29250,
-      "cache_read_tokens": 3132804,
-      "cache_write_tokens": 0,
-      "total_tokens": 3714904,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "claude-fable-5-1-thinking-medium",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 42,
-      "input_tokens": 528678,
-      "output_tokens": 18900,
-      "cache_read_tokens": 2995836,
-      "cache_write_tokens": 0,
-      "total_tokens": 3543414,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "claude-fable-5-thinking-xhigh",
-      "provider": "Anthropic",
-      "sessions": 2,
-      "turns": 32,
-      "input_tokens": 418888,
-      "output_tokens": 14400,
-      "cache_read_tokens": 2373688,
-      "cache_write_tokens": 0,
-      "total_tokens": 2806976,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "medium": 95
+      },
       "estimated": true
     },
     {
@@ -920,6 +1023,7 @@
       "provider": "Google",
       "sessions": 5,
       "turns": 33,
+      "tool_calls": 67,
       "input_tokens": 304120,
       "output_tokens": 14850,
       "cache_read_tokens": 1723332,
@@ -927,6 +1031,13 @@
       "total_tokens": 2042302,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "unspecified": 33
+      },
       "estimated": true
     },
     {
@@ -935,20 +1046,29 @@
       "provider": "Google",
       "sessions": 1,
       "turns": 2,
+      "tool_calls": 0,
       "input_tokens": 272582,
       "output_tokens": 31467,
       "cache_read_tokens": 1597927,
       "cache_write_tokens": 0,
       "total_tokens": 1901976,
       "cache_hit_pct": 85.4,
-      "avg_output_per_turn": 15733
+      "avg_output_per_turn": 15733,
+      "avg_response_ms": 271153,
+      "p50_response_ms": 357944,
+      "p95_response_ms": 357944,
+      "timed_responses": 2,
+      "reasoning_effort": {
+        "unspecified": 2
+      }
     },
     {
       "harness": "cursor",
-      "model": "cursor-grok-4.5-high-fast",
-      "provider": "xAI",
+      "model": "private-model-9673",
+      "provider": "Private",
       "sessions": 2,
       "turns": 24,
+      "tool_calls": 48,
       "input_tokens": 246226,
       "output_tokens": 10800,
       "cache_read_tokens": 1395270,
@@ -956,57 +1076,70 @@
       "total_tokens": 1652296,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 24
+      },
+      "private_model": true,
       "estimated": true
     },
     {
       "harness": "cursor-agent",
-      "model": "grok-4.7",
-      "provider": "xAI",
+      "model": "private-model-0d3e",
+      "provider": "Private",
       "sessions": 1,
       "turns": 1,
+      "tool_calls": 0,
       "input_tokens": 85614,
       "output_tokens": 14331,
       "cache_read_tokens": 1403776,
       "cache_write_tokens": 0,
       "total_tokens": 1503721,
       "cache_hit_pct": 94.3,
-      "avg_output_per_turn": 14331
-    },
-    {
-      "harness": "cursor",
-      "model": "cursor-grok-4.6-high",
-      "provider": "xAI",
-      "sessions": 1,
-      "turns": 19,
-      "input_tokens": 218080,
-      "output_tokens": 8550,
-      "cache_read_tokens": 1235781,
-      "cache_write_tokens": 0,
-      "total_tokens": 1462411,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
+      "avg_output_per_turn": 14331,
+      "avg_response_ms": 277181,
+      "p50_response_ms": 277181,
+      "p95_response_ms": 277181,
+      "timed_responses": 1,
+      "reasoning_effort": {
+        "unspecified": 1
+      },
+      "private_model": true
     },
     {
       "harness": "antigravity-cli",
-      "model": "gemini-4-neon-low",
-      "provider": "Google",
-      "sessions": 26,
-      "turns": 54,
-      "input_tokens": 636141,
-      "output_tokens": 16885,
-      "cache_read_tokens": 715248,
+      "model": "private-model-4575",
+      "provider": "Private",
+      "sessions": 27,
+      "turns": 57,
+      "tool_calls": 34,
+      "input_tokens": 665274,
+      "output_tokens": 19275,
+      "cache_read_tokens": 761074,
       "cache_write_tokens": 0,
-      "total_tokens": 1368274,
-      "cache_hit_pct": 52.9,
-      "avg_output_per_turn": 312
+      "total_tokens": 1445623,
+      "cache_hit_pct": 53.4,
+      "avg_output_per_turn": 338,
+      "avg_response_ms": 1562,
+      "p50_response_ms": 1000,
+      "p95_response_ms": 5000,
+      "timed_responses": 16,
+      "reasoning_effort": {
+        "high": 3,
+        "low": 54
+      },
+      "private_model": true
     },
     {
       "harness": "cursor",
-      "model": "composer-2.5-fast",
-      "provider": "Cursor",
+      "model": "private-model-2671",
+      "provider": "Private",
       "sessions": 3,
       "turns": 31,
+      "tool_calls": 62,
       "input_tokens": 187290,
       "output_tokens": 13950,
       "cache_read_tokens": 1061295,
@@ -1014,36 +1147,39 @@
       "total_tokens": 1262535,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "cursor",
-      "model": "gpt-5.5-medium",
-      "provider": "OpenAI",
-      "sessions": 2,
-      "turns": 26,
-      "input_tokens": 183332,
-      "output_tokens": 11700,
-      "cache_read_tokens": 1038875,
-      "cache_write_tokens": 0,
-      "total_tokens": 1233907,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 27,
+        "unspecified": 4
+      },
+      "private_model": true,
       "estimated": true
     },
     {
       "harness": "cursor-agent",
-      "model": "claude-sonnet-5",
-      "provider": "Anthropic",
+      "model": "private-model-fdc7",
+      "provider": "Private",
       "sessions": 12,
       "turns": 21,
+      "tool_calls": 0,
       "input_tokens": 116,
       "output_tokens": 46317,
       "cache_read_tokens": 765295,
       "cache_write_tokens": 315869,
       "total_tokens": 1127597,
       "cache_hit_pct": 70.8,
-      "avg_output_per_turn": 2205
+      "avg_output_per_turn": 2205,
+      "avg_response_ms": 33843,
+      "p50_response_ms": 33190,
+      "p95_response_ms": 63048,
+      "timed_responses": 21,
+      "reasoning_effort": {
+        "unspecified": 21
+      },
+      "private_model": true
     },
     {
       "harness": "cursor",
@@ -1051,6 +1187,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 20,
+      "tool_calls": 41,
       "input_tokens": 136740,
       "output_tokens": 9000,
       "cache_read_tokens": 774860,
@@ -1058,6 +1195,13 @@
       "total_tokens": 920600,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "unspecified": 20
+      },
       "estimated": true
     },
     {
@@ -1066,6 +1210,7 @@
       "provider": "OpenAI",
       "sessions": 4,
       "turns": 21,
+      "tool_calls": 42,
       "input_tokens": 110250,
       "output_tokens": 9450,
       "cache_read_tokens": 624750,
@@ -1073,21 +1218,37 @@
       "total_tokens": 744450,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "high": 21
+      },
       "estimated": true
     },
     {
       "harness": "codex",
-      "model": "codex-auto-review",
-      "provider": "OpenAI",
+      "model": "private-model-2a7b",
+      "provider": "Private",
       "sessions": 4,
       "turns": 12,
+      "tool_calls": 0,
       "input_tokens": 116881,
       "output_tokens": 2871,
       "cache_read_tokens": 540800,
       "cache_write_tokens": 0,
       "total_tokens": 660552,
       "cache_hit_pct": 82.2,
-      "avg_output_per_turn": 239
+      "avg_output_per_turn": 239,
+      "avg_response_ms": 3140,
+      "p50_response_ms": 3149,
+      "p95_response_ms": 4113,
+      "timed_responses": 11,
+      "reasoning_effort": {
+        "low": 12
+      },
+      "private_model": true
     },
     {
       "harness": "cursor",
@@ -1095,6 +1256,7 @@
       "provider": "Cursor",
       "sessions": 8,
       "turns": 26,
+      "tool_calls": 50,
       "input_tokens": 89175,
       "output_tokens": 11700,
       "cache_read_tokens": 505314,
@@ -1102,6 +1264,13 @@
       "total_tokens": 606189,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "unspecified": 26
+      },
       "estimated": true
     },
     {
@@ -1110,6 +1279,7 @@
       "provider": "Anthropic",
       "sessions": 2,
       "turns": 14,
+      "tool_calls": 27,
       "input_tokens": 67501,
       "output_tokens": 6300,
       "cache_read_tokens": 382499,
@@ -1117,21 +1287,37 @@
       "total_tokens": 456300,
       "cache_hit_pct": 85.0,
       "avg_output_per_turn": 450,
+      "avg_response_ms": 0,
+      "p50_response_ms": 0,
+      "p95_response_ms": 0,
+      "timed_responses": 0,
+      "reasoning_effort": {
+        "medium": 14
+      },
       "estimated": true
     },
     {
       "harness": "openresearch-codex",
-      "model": "gpt-6-astra",
-      "provider": "OpenAI",
+      "model": "private-model-f6a4",
+      "provider": "Private",
       "sessions": 1,
       "turns": 9,
+      "tool_calls": 7,
       "input_tokens": 48337,
       "output_tokens": 959,
       "cache_read_tokens": 318208,
       "cache_write_tokens": 0,
       "total_tokens": 367504,
       "cache_hit_pct": 86.8,
-      "avg_output_per_turn": 106
+      "avg_output_per_turn": 106,
+      "avg_response_ms": 5230,
+      "p50_response_ms": 4404,
+      "p95_response_ms": 13276,
+      "timed_responses": 9,
+      "reasoning_effort": {
+        "low": 9
+      },
+      "private_model": true
     },
     {
       "harness": "opencode",
@@ -1139,56 +1325,21 @@
       "provider": "Google",
       "sessions": 2,
       "turns": 4,
+      "tool_calls": 0,
       "input_tokens": 124532,
       "output_tokens": 1866,
       "cache_read_tokens": 32136,
       "cache_write_tokens": 0,
       "total_tokens": 158534,
       "cache_hit_pct": 20.5,
-      "avg_output_per_turn": 466
-    },
-    {
-      "harness": "cursor",
-      "model": "gpt-5.6-sol-low-fast",
-      "provider": "OpenAI",
-      "sessions": 1,
-      "turns": 6,
-      "input_tokens": 14081,
-      "output_tokens": 2700,
-      "cache_read_tokens": 79789,
-      "cache_write_tokens": 0,
-      "total_tokens": 96570,
-      "cache_hit_pct": 85.0,
-      "avg_output_per_turn": 450,
-      "estimated": true
-    },
-    {
-      "harness": "antigravity-cli",
-      "model": "gemini-4-neon-high",
-      "provider": "Google",
-      "sessions": 1,
-      "turns": 3,
-      "input_tokens": 29133,
-      "output_tokens": 2390,
-      "cache_read_tokens": 45826,
-      "cache_write_tokens": 0,
-      "total_tokens": 77349,
-      "cache_hit_pct": 61.1,
-      "avg_output_per_turn": 796
-    },
-    {
-      "harness": "t3-antigravity",
-      "model": "gemini-4-hydrogen-tiered-high",
-      "provider": "Google",
-      "sessions": 1,
-      "turns": 4,
-      "input_tokens": 12237,
-      "output_tokens": 3419,
-      "cache_read_tokens": 19185,
-      "cache_write_tokens": 0,
-      "total_tokens": 34841,
-      "cache_hit_pct": 61.1,
-      "avg_output_per_turn": 854
+      "avg_output_per_turn": 466,
+      "avg_response_ms": 7955,
+      "p50_response_ms": 9085,
+      "p95_response_ms": 10339,
+      "timed_responses": 4,
+      "reasoning_effort": {
+        "high": 4
+      }
     },
     {
       "harness": "cursor-agent",
@@ -1196,13 +1347,21 @@
       "provider": "OpenAI",
       "sessions": 1,
       "turns": 1,
+      "tool_calls": 0,
       "input_tokens": 6605,
       "output_tokens": 661,
       "cache_read_tokens": 16896,
       "cache_write_tokens": 0,
       "total_tokens": 24162,
       "cache_hit_pct": 71.9,
-      "avg_output_per_turn": 661
+      "avg_output_per_turn": 661,
+      "avg_response_ms": 11088,
+      "p50_response_ms": 11088,
+      "p95_response_ms": 11088,
+      "timed_responses": 1,
+      "reasoning_effort": {
+        "unspecified": 1
+      }
     }
   ],
   "daily": [
@@ -1212,6 +1371,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 270,
+      "tool_calls": 537,
       "output_tokens": 121500,
       "total_tokens": 37246500
     },
@@ -1221,6 +1381,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 265,
+      "tool_calls": 527,
       "output_tokens": 119250,
       "total_tokens": 19243240
     },
@@ -1230,6 +1391,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 55,
+      "tool_calls": 110,
       "output_tokens": 24750,
       "total_tokens": 3829650
     },
@@ -1239,6 +1401,7 @@
       "provider": "Cursor",
       "sessions": 2,
       "turns": 17,
+      "tool_calls": 34,
       "output_tokens": 7650,
       "total_tokens": 602650
     },
@@ -1248,6 +1411,7 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 36,
+      "tool_calls": 72,
       "output_tokens": 16200,
       "total_tokens": 1276200
     },
@@ -1257,6 +1421,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 26,
+      "tool_calls": 52,
       "output_tokens": 11700,
       "total_tokens": 976872
     },
@@ -1266,6 +1431,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 63,
+      "tool_calls": 125,
       "output_tokens": 28350,
       "total_tokens": 2007558
     },
@@ -1275,6 +1441,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 268,
+      "tool_calls": 534,
       "output_tokens": 120600,
       "total_tokens": 25141348
     },
@@ -1284,6 +1451,7 @@
       "provider": "Anthropic",
       "sessions": 7,
       "turns": 12,
+      "tool_calls": 25,
       "output_tokens": 5400,
       "total_tokens": 102123
     },
@@ -1293,6 +1461,7 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 4,
+      "tool_calls": 8,
       "output_tokens": 1800,
       "total_tokens": 95324
     },
@@ -1302,6 +1471,7 @@
       "provider": "Anthropic",
       "sessions": 3,
       "turns": 28,
+      "tool_calls": 58,
       "output_tokens": 12600,
       "total_tokens": 1328657
     },
@@ -1311,6 +1481,7 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 3,
+      "tool_calls": 5,
       "output_tokens": 1350,
       "total_tokens": 26634
     },
@@ -1320,6 +1491,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 9,
+      "tool_calls": 17,
       "output_tokens": 4050,
       "total_tokens": 295335
     },
@@ -1329,6 +1501,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 268,
+      "tool_calls": 532,
       "output_tokens": 120600,
       "total_tokens": 26826532
     },
@@ -1338,6 +1511,7 @@
       "provider": "Cursor",
       "sessions": 5,
       "turns": 47,
+      "tool_calls": 94,
       "output_tokens": 21150,
       "total_tokens": 1284578
     },
@@ -1347,6 +1521,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 15,
+      "tool_calls": 29,
       "output_tokens": 6750,
       "total_tokens": 682950
     },
@@ -1356,6 +1531,7 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 11,
+      "tool_calls": 22,
       "output_tokens": 4950,
       "total_tokens": 329120
     },
@@ -1365,6 +1541,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 2,
+      "tool_calls": 5,
       "output_tokens": 900,
       "total_tokens": 34222
     },
@@ -1374,6 +1551,7 @@
       "provider": "Anthropic",
       "sessions": 3,
       "turns": 270,
+      "tool_calls": 539,
       "output_tokens": 121500,
       "total_tokens": 36065856
     },
@@ -1383,6 +1561,7 @@
       "provider": "Anthropic",
       "sessions": 2,
       "turns": 37,
+      "tool_calls": 73,
       "output_tokens": 16650,
       "total_tokens": 2917885
     },
@@ -1392,6 +1571,7 @@
       "provider": "Cursor",
       "sessions": 5,
       "turns": 83,
+      "tool_calls": 168,
       "output_tokens": 37350,
       "total_tokens": 2646040
     },
@@ -1401,6 +1581,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 49,
+      "tool_calls": 97,
       "output_tokens": 22050,
       "total_tokens": 5002998
     },
@@ -1410,6 +1591,7 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 9,
+      "tool_calls": 17,
       "output_tokens": 4050,
       "total_tokens": 233811
     },
@@ -1419,6 +1601,7 @@
       "provider": "Anthropic",
       "sessions": 3,
       "turns": 37,
+      "tool_calls": 76,
       "output_tokens": 16650,
       "total_tokens": 1534741
     },
@@ -1428,6 +1611,7 @@
       "provider": "Cursor",
       "sessions": 2,
       "turns": 21,
+      "tool_calls": 43,
       "output_tokens": 9450,
       "total_tokens": 814673
     },
@@ -1437,6 +1621,7 @@
       "provider": "Anthropic",
       "sessions": 8,
       "turns": 212,
+      "tool_calls": 420,
       "output_tokens": 95400,
       "total_tokens": 23492362
     },
@@ -1446,6 +1631,7 @@
       "provider": "Cursor",
       "sessions": 4,
       "turns": 43,
+      "tool_calls": 85,
       "output_tokens": 19350,
       "total_tokens": 1582964
     },
@@ -1455,6 +1641,7 @@
       "provider": "OpenAI",
       "sessions": 4,
       "turns": 95,
+      "tool_calls": 189,
       "output_tokens": 42750,
       "total_tokens": 6682575
     },
@@ -1464,6 +1651,7 @@
       "provider": "Anthropic",
       "sessions": 5,
       "turns": 117,
+      "tool_calls": 233,
       "output_tokens": 52650,
       "total_tokens": 13900898
     },
@@ -1473,6 +1661,7 @@
       "provider": "Cursor",
       "sessions": 2,
       "turns": 27,
+      "tool_calls": 53,
       "output_tokens": 12150,
       "total_tokens": 547492
     },
@@ -1482,6 +1671,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 82,
+      "tool_calls": 164,
       "output_tokens": 36900,
       "total_tokens": 10740934
     },
@@ -1491,6 +1681,7 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 6,
+      "tool_calls": 13,
       "output_tokens": 2700,
       "total_tokens": 72750
     },
@@ -1500,6 +1691,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 93,
+      "tool_calls": 186,
       "output_tokens": 41850,
       "total_tokens": 12829350
     },
@@ -1509,6 +1701,7 @@
       "provider": "Cursor",
       "sessions": 2,
       "turns": 16,
+      "tool_calls": 31,
       "output_tokens": 7200,
       "total_tokens": 616262
     },
@@ -1518,6 +1711,7 @@
       "provider": "Anthropic",
       "sessions": 3,
       "turns": 274,
+      "tool_calls": 544,
       "output_tokens": 123300,
       "total_tokens": 34790063
     },
@@ -1527,6 +1721,7 @@
       "provider": "Anthropic",
       "sessions": 3,
       "turns": 104,
+      "tool_calls": 207,
       "output_tokens": 46800,
       "total_tokens": 11380008
     },
@@ -1536,6 +1731,7 @@
       "provider": "Cursor",
       "sessions": 2,
       "turns": 11,
+      "tool_calls": 23,
       "output_tokens": 4950,
       "total_tokens": 169849
     },
@@ -1545,6 +1741,7 @@
       "provider": "Anthropic",
       "sessions": 2,
       "turns": 146,
+      "tool_calls": 291,
       "output_tokens": 65700,
       "total_tokens": 20140700
     },
@@ -1554,6 +1751,7 @@
       "provider": "Cursor",
       "sessions": 8,
       "turns": 70,
+      "tool_calls": 136,
       "output_tokens": 31500,
       "total_tokens": 1399855
     },
@@ -1563,6 +1761,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 2,
+      "tool_calls": 4,
       "output_tokens": 900,
       "total_tokens": 70900
     },
@@ -1572,6 +1771,7 @@
       "provider": "Cursor",
       "sessions": 11,
       "turns": 108,
+      "tool_calls": 212,
       "output_tokens": 48600,
       "total_tokens": 2355059
     },
@@ -1581,6 +1781,7 @@
       "provider": "Anthropic",
       "sessions": 2,
       "turns": 308,
+      "tool_calls": 611,
       "output_tokens": 138600,
       "total_tokens": 42488600
     },
@@ -1590,6 +1791,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 45,
+      "tool_calls": 90,
       "output_tokens": 20250,
       "total_tokens": 3092805
     },
@@ -1599,6 +1801,7 @@
       "provider": "Cursor",
       "sessions": 3,
       "turns": 24,
+      "tool_calls": 49,
       "output_tokens": 10800,
       "total_tokens": 468358
     },
@@ -1608,6 +1811,7 @@
       "provider": "Anthropic",
       "sessions": 2,
       "turns": 48,
+      "tool_calls": 95,
       "output_tokens": 21600,
       "total_tokens": 4041672
     },
@@ -1617,6 +1821,7 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 6,
+      "tool_calls": 12,
       "output_tokens": 2700,
       "total_tokens": 89484
     },
@@ -1626,15 +1831,17 @@
       "provider": "Anthropic",
       "sessions": 2,
       "turns": 222,
+      "tool_calls": 440,
       "output_tokens": 99900,
       "total_tokens": 30624900
     },
     {
       "date": "2026-03-31",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 107,
+      "tool_calls": 212,
       "output_tokens": 48150,
       "total_tokens": 6526037
     },
@@ -1644,6 +1851,7 @@
       "provider": "Anthropic",
       "sessions": 7,
       "turns": 242,
+      "tool_calls": 484,
       "output_tokens": 108900,
       "total_tokens": 31242024
     },
@@ -1653,6 +1861,7 @@
       "provider": "Cursor",
       "sessions": 6,
       "turns": 65,
+      "tool_calls": 130,
       "output_tokens": 29250,
       "total_tokens": 1393572
     },
@@ -1662,6 +1871,7 @@
       "provider": "Anthropic",
       "sessions": 3,
       "turns": 36,
+      "tool_calls": 74,
       "output_tokens": 16200,
       "total_tokens": 3932155
     },
@@ -1671,6 +1881,7 @@
       "provider": "Cursor",
       "sessions": 2,
       "turns": 224,
+      "tool_calls": 445,
       "output_tokens": 100800,
       "total_tokens": 3322534
     },
@@ -1680,6 +1891,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 28,
+      "tool_calls": 56,
       "output_tokens": 12600,
       "total_tokens": 2555280
     },
@@ -1689,6 +1901,7 @@
       "provider": "Anthropic",
       "sessions": 13,
       "turns": 366,
+      "tool_calls": 729,
       "output_tokens": 164700,
       "total_tokens": 33122134
     },
@@ -1698,6 +1911,7 @@
       "provider": "Cursor",
       "sessions": 2,
       "turns": 17,
+      "tool_calls": 35,
       "output_tokens": 7650,
       "total_tokens": 623620
     },
@@ -1705,10 +1919,11 @@
       "date": "2026-04-05",
       "harness": "cursor",
       "provider": "Anthropic",
-      "sessions": 11,
-      "turns": 1219,
-      "output_tokens": 548550,
-      "total_tokens": 158873278
+      "sessions": 10,
+      "turns": 496,
+      "tool_calls": 987,
+      "output_tokens": 223200,
+      "total_tokens": 59135428
     },
     {
       "date": "2026-04-05",
@@ -1716,8 +1931,19 @@
       "provider": "Cursor",
       "sessions": 7,
       "turns": 58,
+      "tool_calls": 114,
       "output_tokens": 26100,
       "total_tokens": 1443360
+    },
+    {
+      "date": "2026-04-05",
+      "harness": "cursor",
+      "provider": "Private",
+      "sessions": 1,
+      "turns": 723,
+      "tool_calls": 1438,
+      "output_tokens": 325350,
+      "total_tokens": 99737850
     },
     {
       "date": "2026-04-06",
@@ -1725,6 +1951,7 @@
       "provider": "Anthropic",
       "sessions": 6,
       "turns": 320,
+      "tool_calls": 638,
       "output_tokens": 144000,
       "total_tokens": 37553606
     },
@@ -1734,6 +1961,7 @@
       "provider": "Anthropic",
       "sessions": 2,
       "turns": 118,
+      "tool_calls": 235,
       "output_tokens": 53100,
       "total_tokens": 14892490
     },
@@ -1743,6 +1971,7 @@
       "provider": "Cursor",
       "sessions": 2,
       "turns": 4,
+      "tool_calls": 9,
       "output_tokens": 1800,
       "total_tokens": 62996
     },
@@ -1752,6 +1981,7 @@
       "provider": "Anthropic",
       "sessions": 6,
       "turns": 415,
+      "tool_calls": 828,
       "output_tokens": 186750,
       "total_tokens": 52671300
     },
@@ -1761,6 +1991,7 @@
       "provider": "Cursor",
       "sessions": 5,
       "turns": 46,
+      "tool_calls": 94,
       "output_tokens": 20700,
       "total_tokens": 1245808
     },
@@ -1770,6 +2001,7 @@
       "provider": "Anthropic",
       "sessions": 3,
       "turns": 54,
+      "tool_calls": 108,
       "output_tokens": 24300,
       "total_tokens": 4083946
     },
@@ -1779,6 +2011,7 @@
       "provider": "Cursor",
       "sessions": 3,
       "turns": 26,
+      "tool_calls": 50,
       "output_tokens": 11700,
       "total_tokens": 621458
     },
@@ -1788,6 +2021,7 @@
       "provider": "Anthropic",
       "sessions": 3,
       "turns": 12,
+      "tool_calls": 22,
       "output_tokens": 5400,
       "total_tokens": 509258
     },
@@ -1797,6 +2031,7 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 5,
+      "tool_calls": 9,
       "output_tokens": 2250,
       "total_tokens": 80325
     },
@@ -1806,6 +2041,7 @@
       "provider": "Anthropic",
       "sessions": 36,
       "turns": 578,
+      "tool_calls": 1152,
       "output_tokens": 260100,
       "total_tokens": 51251902
     },
@@ -1815,6 +2051,7 @@
       "provider": "Cursor",
       "sessions": 7,
       "turns": 12,
+      "tool_calls": 20,
       "output_tokens": 5400,
       "total_tokens": 274197
     },
@@ -1824,6 +2061,7 @@
       "provider": "OpenAI",
       "sessions": 4,
       "turns": 21,
+      "tool_calls": 42,
       "output_tokens": 9450,
       "total_tokens": 744450
     },
@@ -1833,6 +2071,7 @@
       "provider": "Anthropic",
       "sessions": 10,
       "turns": 403,
+      "tool_calls": 802,
       "output_tokens": 181350,
       "total_tokens": 44585136
     },
@@ -1842,15 +2081,17 @@
       "provider": "Anthropic",
       "sessions": 15,
       "turns": 297,
+      "tool_calls": 590,
       "output_tokens": 133650,
       "total_tokens": 25867154
     },
     {
       "date": "2026-04-14",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 39,
+      "tool_calls": 77,
       "output_tokens": 17550,
       "total_tokens": 3527277
     },
@@ -1860,6 +2101,7 @@
       "provider": "Anthropic",
       "sessions": 20,
       "turns": 342,
+      "tool_calls": 681,
       "output_tokens": 153900,
       "total_tokens": 32843854
     },
@@ -1867,46 +2109,51 @@
       "date": "2026-04-16",
       "harness": "cursor",
       "provider": "Anthropic",
-      "sessions": 6,
-      "turns": 288,
-      "output_tokens": 129600,
-      "total_tokens": 22099767
+      "sessions": 4,
+      "turns": 37,
+      "tool_calls": 75,
+      "output_tokens": 16650,
+      "total_tokens": 1600565
+    },
+    {
+      "date": "2026-04-16",
+      "harness": "cursor",
+      "provider": "Private",
+      "sessions": 2,
+      "turns": 251,
+      "tool_calls": 499,
+      "output_tokens": 112950,
+      "total_tokens": 20499202
     },
     {
       "date": "2026-04-17",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 2,
       "turns": 274,
+      "tool_calls": 546,
       "output_tokens": 123300,
       "total_tokens": 36636742
     },
     {
       "date": "2026-04-18",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 10,
-      "turns": 526,
-      "output_tokens": 236700,
-      "total_tokens": 59624589
+      "provider": "OpenAI",
+      "sessions": 1,
+      "turns": 268,
+      "tool_calls": 534,
+      "output_tokens": 120600,
+      "total_tokens": 32830268
     },
     {
       "date": "2026-04-18",
       "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 2,
-      "turns": 530,
-      "output_tokens": 238500,
-      "total_tokens": 68973168
-    },
-    {
-      "date": "2026-04-19",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 94,
-      "output_tokens": 42300,
-      "total_tokens": 12967300
+      "provider": "Private",
+      "sessions": 11,
+      "turns": 788,
+      "tool_calls": 1571,
+      "output_tokens": 354600,
+      "total_tokens": 95767489
     },
     {
       "date": "2026-04-19",
@@ -1914,17 +2161,19 @@
       "provider": "Cursor",
       "sessions": 2,
       "turns": 17,
+      "tool_calls": 33,
       "output_tokens": 7650,
       "total_tokens": 421813
     },
     {
-      "date": "2026-04-20",
+      "date": "2026-04-19",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 1,
-      "turns": 11,
-      "output_tokens": 4950,
-      "total_tokens": 1387199
+      "turns": 94,
+      "tool_calls": 188,
+      "output_tokens": 42300,
+      "total_tokens": 12967300
     },
     {
       "date": "2026-04-20",
@@ -1932,6 +2181,7 @@
       "provider": "Cursor",
       "sessions": 2,
       "turns": 11,
+      "tool_calls": 22,
       "output_tokens": 4950,
       "total_tokens": 377128
     },
@@ -1941,8 +2191,19 @@
       "provider": "OpenAI",
       "sessions": 4,
       "turns": 155,
+      "tool_calls": 308,
       "output_tokens": 69750,
       "total_tokens": 15927428
+    },
+    {
+      "date": "2026-04-20",
+      "harness": "cursor",
+      "provider": "Private",
+      "sessions": 1,
+      "turns": 11,
+      "tool_calls": 23,
+      "output_tokens": 4950,
+      "total_tokens": 1387199
     },
     {
       "date": "2026-04-21",
@@ -1950,6 +2211,7 @@
       "provider": "Anthropic",
       "sessions": 1,
       "turns": 79,
+      "tool_calls": 157,
       "output_tokens": 35550,
       "total_tokens": 10898050
     },
@@ -1959,6 +2221,7 @@
       "provider": "Cursor",
       "sessions": 5,
       "turns": 34,
+      "tool_calls": 67,
       "output_tokens": 15300,
       "total_tokens": 649188
     },
@@ -1968,17 +2231,9 @@
       "provider": "OpenAI",
       "sessions": 5,
       "turns": 428,
+      "tool_calls": 851,
       "output_tokens": 192600,
       "total_tokens": 27897534
-    },
-    {
-      "date": "2026-04-22",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 2,
-      "turns": 10,
-      "output_tokens": 4500,
-      "total_tokens": 559786
     },
     {
       "date": "2026-04-22",
@@ -1986,15 +2241,27 @@
       "provider": "OpenAI",
       "sessions": 5,
       "turns": 136,
+      "tool_calls": 271,
       "output_tokens": 61200,
       "total_tokens": 12655534
     },
     {
+      "date": "2026-04-22",
+      "harness": "cursor",
+      "provider": "Private",
+      "sessions": 2,
+      "turns": 10,
+      "tool_calls": 19,
+      "output_tokens": 4500,
+      "total_tokens": 559786
+    },
+    {
       "date": "2026-04-23",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 2,
       "turns": 14,
+      "tool_calls": 29,
       "output_tokens": 6300,
       "total_tokens": 494470
     },
@@ -2004,15 +2271,17 @@
       "provider": "Anthropic",
       "sessions": 7,
       "turns": 144,
+      "tool_calls": 289,
       "output_tokens": 64800,
       "total_tokens": 17400370
     },
     {
       "date": "2026-04-24",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 268,
+      "tool_calls": 532,
       "output_tokens": 120600,
       "total_tokens": 19517368
     },
@@ -2022,6 +2291,7 @@
       "provider": "Anthropic",
       "sessions": 3,
       "turns": 29,
+      "tool_calls": 59,
       "output_tokens": 13050,
       "total_tokens": 1906544
     },
@@ -2031,35 +2301,29 @@
       "provider": "Cursor",
       "sessions": 5,
       "turns": 39,
+      "tool_calls": 79,
       "output_tokens": 17550,
       "total_tokens": 726927
     },
     {
       "date": "2026-04-25",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 4,
       "turns": 118,
+      "tool_calls": 235,
       "output_tokens": 53100,
       "total_tokens": 13308285
     },
     {
       "date": "2026-04-26",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 6,
       "turns": 137,
+      "tool_calls": 272,
       "output_tokens": 61650,
       "total_tokens": 12689370
-    },
-    {
-      "date": "2026-04-27",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 130,
-      "output_tokens": 58500,
-      "total_tokens": 17933500
     },
     {
       "date": "2026-04-27",
@@ -2067,42 +2331,37 @@
       "provider": "Cursor",
       "sessions": 4,
       "turns": 35,
+      "tool_calls": 71,
       "output_tokens": 15750,
       "total_tokens": 1207249
     },
     {
       "date": "2026-04-27",
       "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 2,
-      "turns": 55,
-      "output_tokens": 24750,
-      "total_tokens": 6800954
+      "provider": "Private",
+      "sessions": 3,
+      "turns": 185,
+      "tool_calls": 369,
+      "output_tokens": 83250,
+      "total_tokens": 24734454
     },
     {
       "date": "2026-04-29",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 2,
-      "turns": 6,
-      "output_tokens": 2700,
-      "total_tokens": 307524
-    },
-    {
-      "date": "2026-04-29",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 1,
-      "turns": 264,
-      "output_tokens": 118800,
-      "total_tokens": 36418800
+      "provider": "Private",
+      "sessions": 3,
+      "turns": 270,
+      "tool_calls": 536,
+      "output_tokens": 121500,
+      "total_tokens": 36726324
     },
     {
       "date": "2026-05-01",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 91,
+      "tool_calls": 181,
       "output_tokens": 40950,
       "total_tokens": 12553450
     },
@@ -2112,15 +2371,17 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 13,
+      "tool_calls": 26,
       "output_tokens": 5850,
       "total_tokens": 450996
     },
     {
       "date": "2026-05-02",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 22,
+      "tool_calls": 44,
       "output_tokens": 9900,
       "total_tokens": 1382348
     },
@@ -2130,15 +2391,17 @@
       "provider": "Google",
       "sessions": 1,
       "turns": 1,
+      "tool_calls": 1,
       "output_tokens": 450,
       "total_tokens": 35450
     },
     {
       "date": "2026-05-03",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 2,
       "turns": 275,
+      "tool_calls": 545,
       "output_tokens": 123750,
       "total_tokens": 16596877
     },
@@ -2148,62 +2411,59 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 8,
+      "tool_calls": 17,
       "output_tokens": 3600,
       "total_tokens": 125416
     },
     {
       "date": "2026-05-04",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 2,
       "turns": 102,
+      "tool_calls": 203,
       "output_tokens": 45900,
       "total_tokens": 12599625
     },
     {
       "date": "2026-05-06",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 4,
       "turns": 179,
+      "tool_calls": 358,
       "output_tokens": 80550,
       "total_tokens": 22724828
     },
     {
       "date": "2026-05-07",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 1,
       "turns": 138,
+      "tool_calls": 276,
       "output_tokens": 62100,
       "total_tokens": 19037100
     },
     {
       "date": "2026-05-08",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 3,
       "turns": 582,
+      "tool_calls": 1160,
       "output_tokens": 261900,
       "total_tokens": 74320520
     },
     {
       "date": "2026-05-09",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 1,
       "turns": 2,
+      "tool_calls": 3,
       "output_tokens": 900,
       "total_tokens": 61060
-    },
-    {
-      "date": "2026-05-10",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 4,
-      "output_tokens": 1800,
-      "total_tokens": 157044
     },
     {
       "date": "2026-05-10",
@@ -2211,116 +2471,109 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 6,
+      "tool_calls": 12,
       "output_tokens": 2700,
       "total_tokens": 128388
     },
     {
       "date": "2026-05-10",
       "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 6,
-      "turns": 382,
-      "output_tokens": 171900,
-      "total_tokens": 51055129
+      "provider": "Private",
+      "sessions": 7,
+      "turns": 386,
+      "tool_calls": 766,
+      "output_tokens": 173700,
+      "total_tokens": 51212173
     },
     {
       "date": "2026-05-11",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 8,
+      "tool_calls": 17,
       "output_tokens": 3600,
       "total_tokens": 141416
     },
     {
       "date": "2026-05-12",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 3,
       "turns": 82,
+      "tool_calls": 163,
       "output_tokens": 36900,
       "total_tokens": 9432299
     },
     {
       "date": "2026-05-14",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 267,
+      "tool_calls": 531,
       "output_tokens": 120150,
       "total_tokens": 20614803
     },
     {
       "date": "2026-05-15",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 2,
       "turns": 29,
+      "tool_calls": 57,
       "output_tokens": 13050,
       "total_tokens": 1153800
     },
     {
       "date": "2026-05-16",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 2,
       "turns": 188,
+      "tool_calls": 374,
       "output_tokens": 84600,
       "total_tokens": 23761924
     },
     {
       "date": "2026-05-17",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 6,
+      "tool_calls": 12,
       "output_tokens": 2700,
       "total_tokens": 120396
     },
     {
       "date": "2026-05-20",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 2,
+      "tool_calls": 4,
       "output_tokens": 900,
       "total_tokens": 29506
     },
     {
       "date": "2026-05-21",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 1,
       "turns": 132,
+      "tool_calls": 263,
       "output_tokens": 59400,
       "total_tokens": 18209400
     },
     {
       "date": "2026-05-22",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 4,
-      "turns": 135,
-      "output_tokens": 60750,
-      "total_tokens": 17447973
-    },
-    {
-      "date": "2026-05-22",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 1,
-      "turns": 124,
-      "output_tokens": 55800,
-      "total_tokens": 4443292
-    },
-    {
-      "date": "2026-05-23",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 268,
-      "output_tokens": 120600,
-      "total_tokens": 36970600
+      "provider": "Private",
+      "sessions": 5,
+      "turns": 259,
+      "tool_calls": 517,
+      "output_tokens": 116550,
+      "total_tokens": 21891265
     },
     {
       "date": "2026-05-23",
@@ -2328,26 +2581,29 @@
       "provider": "Cursor",
       "sessions": 2,
       "turns": 170,
+      "tool_calls": 338,
       "output_tokens": 76500,
       "total_tokens": 6026500
     },
     {
-      "date": "2026-05-24",
+      "date": "2026-05-23",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 3,
-      "turns": 60,
-      "output_tokens": 27000,
-      "total_tokens": 7587609
+      "provider": "Private",
+      "sessions": 1,
+      "turns": 268,
+      "tool_calls": 533,
+      "output_tokens": 120600,
+      "total_tokens": 36970600
     },
     {
-      "date": "2026-05-25",
+      "date": "2026-05-24",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 5,
-      "turns": 94,
-      "output_tokens": 42300,
-      "total_tokens": 11160190
+      "provider": "Private",
+      "sessions": 3,
+      "turns": 60,
+      "tool_calls": 120,
+      "output_tokens": 27000,
+      "total_tokens": 7587609
     },
     {
       "date": "2026-05-25",
@@ -2355,17 +2611,19 @@
       "provider": "Cursor",
       "sessions": 7,
       "turns": 137,
+      "tool_calls": 273,
       "output_tokens": 61650,
       "total_tokens": 4856650
     },
     {
-      "date": "2026-05-26",
+      "date": "2026-05-25",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 5,
-      "output_tokens": 2250,
-      "total_tokens": 177180
+      "provider": "Private",
+      "sessions": 5,
+      "turns": 94,
+      "tool_calls": 188,
+      "output_tokens": 42300,
+      "total_tokens": 11160190
     },
     {
       "date": "2026-05-26",
@@ -2373,35 +2631,29 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 6,
+      "tool_calls": 12,
       "output_tokens": 2700,
       "total_tokens": 212700
     },
     {
       "date": "2026-05-26",
       "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 6,
-      "turns": 109,
-      "output_tokens": 49050,
-      "total_tokens": 11005439
+      "provider": "Private",
+      "sessions": 7,
+      "turns": 114,
+      "tool_calls": 224,
+      "output_tokens": 51300,
+      "total_tokens": 11182619
     },
     {
       "date": "2026-05-27",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 7,
       "turns": 348,
+      "tool_calls": 693,
       "output_tokens": 156600,
       "total_tokens": 38823975
-    },
-    {
-      "date": "2026-05-28",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 4,
-      "turns": 107,
-      "output_tokens": 48150,
-      "total_tokens": 12937055
     },
     {
       "date": "2026-05-28",
@@ -2409,80 +2661,69 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 58,
+      "tool_calls": 115,
       "output_tokens": 26100,
       "total_tokens": 2056100
     },
     {
       "date": "2026-05-28",
       "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 2,
-      "turns": 134,
-      "output_tokens": 60300,
-      "total_tokens": 9227912
+      "provider": "Private",
+      "sessions": 6,
+      "turns": 241,
+      "tool_calls": 480,
+      "output_tokens": 108450,
+      "total_tokens": 22164967
     },
     {
       "date": "2026-05-29",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 10,
       "turns": 575,
+      "tool_calls": 1149,
       "output_tokens": 258750,
       "total_tokens": 68957204
     },
     {
       "date": "2026-05-30",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 2,
       "turns": 263,
+      "tool_calls": 524,
       "output_tokens": 118350,
       "total_tokens": 24013851
     },
     {
       "date": "2026-06-01",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 4,
       "turns": 100,
+      "tool_calls": 200,
       "output_tokens": 45000,
       "total_tokens": 10012822
     },
     {
       "date": "2026-06-02",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 65,
+      "tool_calls": 129,
       "output_tokens": 29250,
       "total_tokens": 8080475
     },
     {
       "date": "2026-06-06",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 71,
-      "output_tokens": 31950,
-      "total_tokens": 9794450
-    },
-    {
-      "date": "2026-06-06",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 3,
-      "turns": 194,
-      "output_tokens": 87300,
-      "total_tokens": 24106762
-    },
-    {
-      "date": "2026-06-07",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 9,
-      "turns": 150,
-      "output_tokens": 67500,
-      "total_tokens": 16482062
+      "provider": "Private",
+      "sessions": 4,
+      "turns": 265,
+      "tool_calls": 525,
+      "output_tokens": 119250,
+      "total_tokens": 33901212
     },
     {
       "date": "2026-06-07",
@@ -2490,26 +2731,29 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 12,
+      "tool_calls": 23,
       "output_tokens": 5400,
       "total_tokens": 425400
     },
     {
-      "date": "2026-06-08",
+      "date": "2026-06-07",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 31,
-      "output_tokens": 13950,
-      "total_tokens": 3662619
+      "provider": "Private",
+      "sessions": 9,
+      "turns": 150,
+      "tool_calls": 297,
+      "output_tokens": 67500,
+      "total_tokens": 16482062
     },
     {
-      "date": "2026-06-09",
+      "date": "2026-06-08",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 1,
-      "turns": 143,
-      "output_tokens": 64350,
-      "total_tokens": 19726850
+      "turns": 31,
+      "tool_calls": 62,
+      "output_tokens": 13950,
+      "total_tokens": 3662619
     },
     {
       "date": "2026-06-09",
@@ -2517,548 +2761,429 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 116,
+      "tool_calls": 230,
       "output_tokens": 52200,
       "total_tokens": 4112200
     },
     {
+      "date": "2026-06-09",
+      "harness": "cursor",
+      "provider": "Private",
+      "sessions": 1,
+      "turns": 143,
+      "tool_calls": 284,
+      "output_tokens": 64350,
+      "total_tokens": 19726850
+    },
+    {
       "date": "2026-06-10",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 2,
       "turns": 104,
+      "tool_calls": 207,
       "output_tokens": 46800,
       "total_tokens": 13905884
     },
     {
       "date": "2026-06-11",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 6,
-      "turns": 111,
-      "output_tokens": 49950,
-      "total_tokens": 12815532
-    },
-    {
-      "date": "2026-06-11",
-      "harness": "cursor",
       "provider": "Cursor",
       "sessions": 2,
       "turns": 15,
+      "tool_calls": 31,
       "output_tokens": 6750,
       "total_tokens": 531750
     },
     {
+      "date": "2026-06-11",
+      "harness": "cursor",
+      "provider": "Private",
+      "sessions": 6,
+      "turns": 111,
+      "tool_calls": 219,
+      "output_tokens": 49950,
+      "total_tokens": 12815532
+    },
+    {
       "date": "2026-06-12",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 1,
       "turns": 40,
+      "tool_calls": 80,
       "output_tokens": 18000,
       "total_tokens": 5518000
     },
     {
       "date": "2026-06-13",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 3,
       "turns": 135,
+      "tool_calls": 268,
       "output_tokens": 60750,
       "total_tokens": 16515021
     },
     {
       "date": "2026-06-15",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 374,
+      "tool_calls": 744,
       "output_tokens": 168300,
       "total_tokens": 33893750
     },
     {
       "date": "2026-06-16",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 36,
+      "tool_calls": 72,
       "output_tokens": 16200,
       "total_tokens": 1532232
     },
     {
       "date": "2026-06-17",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 1,
-      "output_tokens": 450,
-      "total_tokens": 35450
-    },
-    {
-      "date": "2026-06-17",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 10,
-      "turns": 337,
-      "output_tokens": 151650,
-      "total_tokens": 35627971
+      "provider": "Private",
+      "sessions": 11,
+      "turns": 338,
+      "tool_calls": 668,
+      "output_tokens": 152100,
+      "total_tokens": 35663421
     },
     {
       "date": "2026-06-18",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 9,
       "turns": 191,
+      "tool_calls": 380,
       "output_tokens": 85950,
       "total_tokens": 17318672
     },
     {
       "date": "2026-06-19",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 6,
       "turns": 169,
+      "tool_calls": 336,
       "output_tokens": 76050,
       "total_tokens": 14025727
     },
     {
       "date": "2026-06-21",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 3,
       "turns": 477,
+      "tool_calls": 949,
       "output_tokens": 214650,
       "total_tokens": 60115269
     },
     {
       "date": "2026-06-23",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 4,
       "turns": 108,
+      "tool_calls": 215,
       "output_tokens": 48600,
       "total_tokens": 9922029
     },
     {
       "date": "2026-06-29",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 2,
       "turns": 74,
+      "tool_calls": 148,
       "output_tokens": 33300,
       "total_tokens": 3351511
     },
     {
       "date": "2026-07-01",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 3,
       "turns": 119,
+      "tool_calls": 235,
       "output_tokens": 53550,
       "total_tokens": 8457143
     },
     {
       "date": "2026-07-02",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 2,
       "turns": 98,
+      "tool_calls": 195,
       "output_tokens": 44100,
       "total_tokens": 13519100
     },
     {
       "date": "2026-07-05",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 1,
       "turns": 101,
+      "tool_calls": 200,
       "output_tokens": 45450,
       "total_tokens": 13932950
     },
     {
       "date": "2026-07-06",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 2,
       "turns": 412,
+      "tool_calls": 819,
       "output_tokens": 185400,
       "total_tokens": 46281844
     },
     {
       "date": "2026-07-07",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 2,
       "turns": 30,
+      "tool_calls": 59,
       "output_tokens": 13500,
       "total_tokens": 1921190
     },
     {
       "date": "2026-07-09",
       "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 1,
-      "turns": 14,
-      "output_tokens": 6300,
-      "total_tokens": 696472
-    },
-    {
-      "date": "2026-07-09",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 2,
-      "turns": 12,
-      "output_tokens": 5400,
-      "total_tokens": 601268
+      "provider": "Private",
+      "sessions": 3,
+      "turns": 26,
+      "tool_calls": 51,
+      "output_tokens": 11700,
+      "total_tokens": 1297740
     },
     {
       "date": "2026-07-11",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 14,
-      "output_tokens": 6300,
-      "total_tokens": 1820294
-    },
-    {
-      "date": "2026-07-11",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 30,
-      "turns": 1147,
-      "output_tokens": 516150,
-      "total_tokens": 125328183
+      "provider": "Private",
+      "sessions": 31,
+      "turns": 1161,
+      "tool_calls": 2307,
+      "output_tokens": 522450,
+      "total_tokens": 127148477
     },
     {
       "date": "2026-07-12",
       "harness": "cursor",
       "provider": "Cursor",
-      "sessions": 4,
-      "turns": 32,
-      "output_tokens": 14400,
-      "total_tokens": 1297985
+      "sessions": 1,
+      "turns": 1,
+      "tool_calls": 2,
+      "output_tokens": 450,
+      "total_tokens": 35450
     },
     {
       "date": "2026-07-12",
       "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 31,
-      "turns": 1527,
-      "output_tokens": 687150,
-      "total_tokens": 162209661
-    },
-    {
-      "date": "2026-07-12",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 11,
-      "turns": 467,
-      "output_tokens": 210150,
-      "total_tokens": 40333672
+      "provider": "Private",
+      "sessions": 45,
+      "turns": 2025,
+      "tool_calls": 4037,
+      "output_tokens": 911250,
+      "total_tokens": 203805868
     },
     {
       "date": "2026-07-13",
       "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 21,
-      "turns": 1053,
-      "output_tokens": 473850,
-      "total_tokens": 109789892
+      "provider": "Private",
+      "sessions": 28,
+      "turns": 1228,
+      "tool_calls": 2445,
+      "output_tokens": 552600,
+      "total_tokens": 118493113
     },
     {
-      "date": "2026-07-13",
+      "date": "2026-07-14",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 7,
-      "turns": 175,
-      "output_tokens": 78750,
-      "total_tokens": 8703221
-    },
-    {
-      "date": "2026-07-14",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 6,
-      "turns": 171,
-      "output_tokens": 76950,
-      "total_tokens": 22204153
-    },
-    {
-      "date": "2026-07-14",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 1,
-      "turns": 15,
-      "output_tokens": 6750,
-      "total_tokens": 863235
+      "turns": 186,
+      "tool_calls": 365,
+      "output_tokens": 83700,
+      "total_tokens": 23067388
     },
     {
       "date": "2026-07-15",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 10,
-      "turns": 198,
-      "output_tokens": 89100,
-      "total_tokens": 17156780
+      "provider": "Private",
+      "sessions": 12,
+      "turns": 268,
+      "tool_calls": 537,
+      "output_tokens": 120600,
+      "total_tokens": 24812126
     },
     {
-      "date": "2026-07-15",
+      "date": "2026-07-16",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
+      "sessions": 5,
+      "turns": 42,
+      "tool_calls": 85,
+      "output_tokens": 18900,
+      "total_tokens": 2989296
+    },
+    {
+      "date": "2026-07-17",
+      "harness": "cursor",
+      "provider": "Private",
       "sessions": 2,
-      "turns": 70,
-      "output_tokens": 31500,
-      "total_tokens": 7655346
-    },
-    {
-      "date": "2026-07-16",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 4,
-      "turns": 34,
-      "output_tokens": 15300,
-      "total_tokens": 2588504
-    },
-    {
-      "date": "2026-07-16",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 1,
-      "turns": 8,
-      "output_tokens": 3600,
-      "total_tokens": 400792
-    },
-    {
-      "date": "2026-07-17",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 1,
-      "turns": 4,
-      "output_tokens": 1800,
-      "total_tokens": 142644
-    },
-    {
-      "date": "2026-07-17",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 1,
-      "turns": 8,
-      "output_tokens": 3600,
-      "total_tokens": 320808
+      "turns": 12,
+      "tool_calls": 25,
+      "output_tokens": 5400,
+      "total_tokens": 463452
     },
     {
       "date": "2026-07-20",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 1,
       "turns": 46,
+      "tool_calls": 91,
       "output_tokens": 20700,
       "total_tokens": 3184994
     },
     {
       "date": "2026-07-21",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 1,
       "turns": 151,
+      "tool_calls": 301,
       "output_tokens": 67950,
       "total_tokens": 20784093
     },
     {
       "date": "2026-07-22",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 2,
       "turns": 43,
+      "tool_calls": 85,
       "output_tokens": 19350,
       "total_tokens": 5081170
     },
     {
       "date": "2026-07-23",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 5,
+      "tool_calls": 10,
       "output_tokens": 2250,
       "total_tokens": 135415
     },
     {
       "date": "2026-07-27",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 27,
+      "tool_calls": 54,
       "output_tokens": 12150,
       "total_tokens": 1520640
     },
     {
       "date": "2026-08-04",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 2,
-      "turns": 1433,
-      "output_tokens": 644850,
-      "total_tokens": 197682350
-    },
-    {
-      "date": "2026-08-04",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 28,
-      "turns": 1620,
-      "output_tokens": 729000,
-      "total_tokens": 159856936
+      "provider": "Private",
+      "sessions": 30,
+      "turns": 3053,
+      "tool_calls": 6075,
+      "output_tokens": 1373850,
+      "total_tokens": 357539286
     },
     {
       "date": "2026-08-05",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 4,
-      "turns": 101,
-      "output_tokens": 45450,
-      "total_tokens": 13095798
-    },
-    {
-      "date": "2026-08-05",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 20,
-      "turns": 639,
-      "output_tokens": 287550,
-      "total_tokens": 63765781
-    },
-    {
-      "date": "2026-08-05",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 1,
-      "turns": 32,
-      "output_tokens": 14400,
-      "total_tokens": 1736832
+      "provider": "Private",
+      "sessions": 25,
+      "turns": 772,
+      "tool_calls": 1535,
+      "output_tokens": 347400,
+      "total_tokens": 78598411
     },
     {
       "date": "2026-08-06",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 41,
-      "output_tokens": 18450,
-      "total_tokens": 5655950
-    },
-    {
-      "date": "2026-08-06",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 67,
-      "turns": 2646,
-      "output_tokens": 1190700,
-      "total_tokens": 269826481
+      "provider": "Private",
+      "sessions": 68,
+      "turns": 2687,
+      "tool_calls": 5350,
+      "output_tokens": 1209150,
+      "total_tokens": 275482431
     },
     {
       "date": "2026-08-07",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 574,
-      "output_tokens": 258300,
-      "total_tokens": 79183300
-    },
-    {
-      "date": "2026-08-07",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 82,
-      "turns": 3367,
-      "output_tokens": 1515150,
-      "total_tokens": 312481704
-    },
-    {
-      "date": "2026-08-07",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 1,
-      "turns": 22,
-      "output_tokens": 9900,
-      "total_tokens": 2181850
+      "provider": "Private",
+      "sessions": 84,
+      "turns": 3963,
+      "tool_calls": 7891,
+      "output_tokens": 1783350,
+      "total_tokens": 393846854
     },
     {
       "date": "2026-08-08",
       "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 79,
-      "turns": 3928,
-      "output_tokens": 1767600,
-      "total_tokens": 376050305
-    },
-    {
-      "date": "2026-08-08",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 1,
-      "turns": 23,
-      "output_tokens": 10350,
-      "total_tokens": 1494494
+      "provider": "Private",
+      "sessions": 80,
+      "turns": 3951,
+      "tool_calls": 7857,
+      "output_tokens": 1777950,
+      "total_tokens": 377544799
     },
     {
       "date": "2026-08-09",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 45,
-      "turns": 1974,
-      "output_tokens": 888300,
-      "total_tokens": 248943629
-    },
-    {
-      "date": "2026-08-09",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 62,
-      "turns": 2489,
-      "output_tokens": 1120050,
-      "total_tokens": 224345890
+      "provider": "Private",
+      "sessions": 107,
+      "turns": 4463,
+      "tool_calls": 8886,
+      "output_tokens": 2008350,
+      "total_tokens": 473289519
     },
     {
       "date": "2026-08-10",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 126,
       "turns": 4369,
+      "tool_calls": 8693,
       "output_tokens": 1966050,
       "total_tokens": 559326274
     },
     {
       "date": "2026-08-10",
       "harness": "cursor-agent",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 12,
       "turns": 21,
+      "tool_calls": 0,
       "output_tokens": 46317,
       "total_tokens": 1127597
     },
     {
       "date": "2026-08-11",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 84,
-      "turns": 4160,
-      "output_tokens": 1872000,
-      "total_tokens": 512963972
-    },
-    {
-      "date": "2026-08-11",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 1,
-      "turns": 352,
-      "output_tokens": 158400,
-      "total_tokens": 34141184
-    },
-    {
-      "date": "2026-08-12",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 84,
-      "turns": 3614,
-      "output_tokens": 1626300,
-      "total_tokens": 441809533
+      "provider": "Private",
+      "sessions": 85,
+      "turns": 4512,
+      "tool_calls": 8986,
+      "output_tokens": 2030400,
+      "total_tokens": 547105156
     },
     {
       "date": "2026-08-12",
@@ -3066,35 +3191,19 @@
       "provider": "Cursor",
       "sessions": 9,
       "turns": 99,
+      "tool_calls": 197,
       "output_tokens": 44550,
       "total_tokens": 5543112
     },
     {
       "date": "2026-08-12",
       "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 22,
-      "turns": 885,
-      "output_tokens": 398250,
-      "total_tokens": 91101719
-    },
-    {
-      "date": "2026-08-12",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 12,
-      "turns": 695,
-      "output_tokens": 312750,
-      "total_tokens": 67925825
-    },
-    {
-      "date": "2026-08-13",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 42,
-      "turns": 2005,
-      "output_tokens": 902250,
-      "total_tokens": 233779644
+      "provider": "Private",
+      "sessions": 118,
+      "turns": 5194,
+      "tool_calls": 10335,
+      "output_tokens": 2337300,
+      "total_tokens": 600837077
     },
     {
       "date": "2026-08-13",
@@ -3102,161 +3211,99 @@
       "provider": "Cursor",
       "sessions": 2,
       "turns": 16,
+      "tool_calls": 31,
       "output_tokens": 7200,
       "total_tokens": 750632
     },
     {
       "date": "2026-08-13",
       "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 9,
-      "turns": 244,
-      "output_tokens": 109800,
-      "total_tokens": 21087280
+      "provider": "Private",
+      "sessions": 51,
+      "turns": 2249,
+      "tool_calls": 4489,
+      "output_tokens": 1012050,
+      "total_tokens": 254866924
     },
     {
       "date": "2026-08-14",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 79,
-      "output_tokens": 35550,
-      "total_tokens": 2800550
-    },
-    {
-      "date": "2026-08-14",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 42,
-      "turns": 1197,
-      "output_tokens": 538650,
-      "total_tokens": 78001358
+      "provider": "Private",
+      "sessions": 43,
+      "turns": 1276,
+      "tool_calls": 2539,
+      "output_tokens": 574200,
+      "total_tokens": 80801908
     },
     {
       "date": "2026-08-15",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 121,
       "turns": 4004,
+      "tool_calls": 7963,
       "output_tokens": 1801800,
       "total_tokens": 264742819
     },
     {
       "date": "2026-08-16",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 4,
-      "turns": 602,
-      "output_tokens": 270900,
-      "total_tokens": 82041938
-    },
-    {
-      "date": "2026-08-16",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 17,
-      "turns": 439,
-      "output_tokens": 197550,
-      "total_tokens": 23236933
+      "provider": "Private",
+      "sessions": 21,
+      "turns": 1041,
+      "tool_calls": 2066,
+      "output_tokens": 468450,
+      "total_tokens": 105278871
     },
     {
       "date": "2026-08-17",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 12,
-      "turns": 662,
-      "output_tokens": 297900,
-      "total_tokens": 76585670
-    },
-    {
-      "date": "2026-08-17",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 4,
-      "turns": 117,
-      "output_tokens": 52650,
-      "total_tokens": 9643798
+      "provider": "Private",
+      "sessions": 16,
+      "turns": 779,
+      "tool_calls": 1554,
+      "output_tokens": 350550,
+      "total_tokens": 86229468
     },
     {
       "date": "2026-08-18",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 12,
-      "turns": 554,
-      "output_tokens": 249300,
-      "total_tokens": 70309602
-    },
-    {
-      "date": "2026-08-18",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 3,
-      "turns": 47,
-      "output_tokens": 21150,
-      "total_tokens": 2843786
+      "provider": "Private",
+      "sessions": 15,
+      "turns": 601,
+      "tool_calls": 1197,
+      "output_tokens": 270450,
+      "total_tokens": 73153388
     },
     {
       "date": "2026-08-19",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 59,
-      "turns": 3202,
-      "output_tokens": 1440900,
-      "total_tokens": 414959949
-    },
-    {
-      "date": "2026-08-19",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 6,
-      "turns": 890,
-      "output_tokens": 400500,
-      "total_tokens": 59543043
+      "provider": "Private",
+      "sessions": 65,
+      "turns": 4092,
+      "tool_calls": 8136,
+      "output_tokens": 1841400,
+      "total_tokens": 474502992
     },
     {
       "date": "2026-08-20",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 58,
-      "turns": 3092,
-      "output_tokens": 1391400,
-      "total_tokens": 391604863
-    },
-    {
-      "date": "2026-08-20",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 2,
-      "turns": 20,
-      "output_tokens": 9000,
-      "total_tokens": 1099829
+      "provider": "Private",
+      "sessions": 60,
+      "turns": 3112,
+      "tool_calls": 6189,
+      "output_tokens": 1400400,
+      "total_tokens": 392704692
     },
     {
       "date": "2026-08-21",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 44,
-      "turns": 2241,
-      "output_tokens": 1008450,
-      "total_tokens": 278491996
-    },
-    {
-      "date": "2026-08-21",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 8,
-      "turns": 222,
-      "output_tokens": 99900,
-      "total_tokens": 19773368
-    },
-    {
-      "date": "2026-08-22",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 63,
-      "turns": 3273,
-      "output_tokens": 1472850,
-      "total_tokens": 422760199
+      "provider": "Private",
+      "sessions": 52,
+      "turns": 2463,
+      "tool_calls": 4900,
+      "output_tokens": 1108350,
+      "total_tokens": 298265364
     },
     {
       "date": "2026-08-22",
@@ -3264,35 +3311,29 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 22,
+      "tool_calls": 43,
       "output_tokens": 9900,
       "total_tokens": 779900
     },
     {
       "date": "2026-08-22",
       "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 15,
-      "turns": 620,
-      "output_tokens": 279000,
-      "total_tokens": 52900168
+      "provider": "Private",
+      "sessions": 78,
+      "turns": 3893,
+      "tool_calls": 7747,
+      "output_tokens": 1751850,
+      "total_tokens": 475660367
     },
     {
       "date": "2026-08-23",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 18,
       "turns": 1226,
+      "tool_calls": 2439,
       "output_tokens": 551700,
       "total_tokens": 156746798
-    },
-    {
-      "date": "2026-08-24",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 56,
-      "turns": 1691,
-      "output_tokens": 760950,
-      "total_tokens": 199293987
     },
     {
       "date": "2026-08-24",
@@ -3300,294 +3341,197 @@
       "provider": "Google",
       "sessions": 4,
       "turns": 32,
+      "tool_calls": 66,
       "output_tokens": 14400,
       "total_tokens": 2006852
     },
     {
       "date": "2026-08-24",
       "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 20,
-      "turns": 765,
-      "output_tokens": 344250,
-      "total_tokens": 80643442
-    },
-    {
-      "date": "2026-08-24",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 44,
-      "turns": 2018,
-      "output_tokens": 908100,
-      "total_tokens": 162720212
+      "provider": "Private",
+      "sessions": 120,
+      "turns": 4474,
+      "tool_calls": 8903,
+      "output_tokens": 2013300,
+      "total_tokens": 442657641
     },
     {
       "date": "2026-08-25",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
+      "sessions": 55,
+      "turns": 2113,
+      "tool_calls": 4196,
+      "output_tokens": 950850,
+      "total_tokens": 228940588
+    },
+    {
+      "date": "2026-08-26",
+      "harness": "cursor",
+      "provider": "Private",
+      "sessions": 28,
+      "turns": 645,
+      "tool_calls": 1281,
+      "output_tokens": 290250,
+      "total_tokens": 58948770
+    },
+    {
+      "date": "2026-08-27",
+      "harness": "cursor",
+      "provider": "Private",
       "sessions": 21,
-      "turns": 884,
-      "output_tokens": 397800,
-      "total_tokens": 112744574
-    },
-    {
-      "date": "2026-08-25",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 34,
-      "turns": 1229,
-      "output_tokens": 553050,
-      "total_tokens": 116196014
-    },
-    {
-      "date": "2026-08-26",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 14,
-      "turns": 355,
-      "output_tokens": 159750,
-      "total_tokens": 39949062
-    },
-    {
-      "date": "2026-08-26",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 14,
-      "turns": 290,
-      "output_tokens": 130500,
-      "total_tokens": 18999708
-    },
-    {
-      "date": "2026-08-27",
-      "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 6,
-      "turns": 126,
-      "output_tokens": 56700,
-      "total_tokens": 13531878
-    },
-    {
-      "date": "2026-08-27",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 15,
-      "turns": 534,
-      "output_tokens": 240300,
-      "total_tokens": 47953838
+      "turns": 660,
+      "tool_calls": 1318,
+      "output_tokens": 297000,
+      "total_tokens": 61485716
     },
     {
       "date": "2026-08-28",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 19,
       "turns": 314,
+      "tool_calls": 626,
       "output_tokens": 141300,
       "total_tokens": 20451442
     },
     {
       "date": "2026-08-29",
       "harness": "cursor",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 9,
       "turns": 510,
+      "tool_calls": 1016,
       "output_tokens": 229500,
       "total_tokens": 68168585
     },
     {
       "date": "2026-08-30",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 8,
-      "turns": 329,
-      "output_tokens": 148050,
-      "total_tokens": 41889932
-    },
-    {
-      "date": "2026-08-30",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 6,
-      "turns": 340,
-      "output_tokens": 153000,
-      "total_tokens": 39527562
-    },
-    {
-      "date": "2026-08-30",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 5,
-      "turns": 520,
-      "output_tokens": 234000,
-      "total_tokens": 24209696
+      "provider": "Private",
+      "sessions": 19,
+      "turns": 1189,
+      "tool_calls": 2364,
+      "output_tokens": 535050,
+      "total_tokens": 105627190
     },
     {
       "date": "2026-08-31",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 7,
       "turns": 241,
+      "tool_calls": 480,
       "output_tokens": 108450,
       "total_tokens": 21175487
     },
     {
       "date": "2026-09-01",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 21,
-      "turns": 626,
-      "output_tokens": 281700,
-      "total_tokens": 61651248
-    },
-    {
-      "date": "2026-09-01",
-      "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 4,
-      "turns": 305,
-      "output_tokens": 137250,
-      "total_tokens": 22658175
-    },
-    {
-      "date": "2026-09-01",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 17,
-      "turns": 375,
-      "output_tokens": 168750,
-      "total_tokens": 25494602
+      "provider": "Private",
+      "sessions": 42,
+      "turns": 1306,
+      "tool_calls": 2598,
+      "output_tokens": 587700,
+      "total_tokens": 109804025
     },
     {
       "date": "2026-09-02",
       "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 5,
-      "turns": 163,
-      "output_tokens": 73350,
-      "total_tokens": 16949643
-    },
-    {
-      "date": "2026-09-02",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 24,
-      "turns": 546,
-      "output_tokens": 245700,
-      "total_tokens": 36776149
+      "provider": "Private",
+      "sessions": 29,
+      "turns": 709,
+      "tool_calls": 1408,
+      "output_tokens": 319050,
+      "total_tokens": 53725792
     },
     {
       "date": "2026-09-04",
       "harness": "cursor",
-      "provider": "OpenAI",
-      "sessions": 3,
-      "turns": 140,
-      "output_tokens": 63000,
-      "total_tokens": 9082527
-    },
-    {
-      "date": "2026-09-04",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 3,
-      "turns": 55,
-      "output_tokens": 24750,
-      "total_tokens": 3848152
+      "provider": "Private",
+      "sessions": 6,
+      "turns": 195,
+      "tool_calls": 387,
+      "output_tokens": 87750,
+      "total_tokens": 12930679
     },
     {
       "date": "2026-09-05",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 5,
       "turns": 86,
+      "tool_calls": 170,
       "output_tokens": 38700,
       "total_tokens": 5515365
     },
     {
       "date": "2026-09-12",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 13,
+      "tool_calls": 26,
       "output_tokens": 5850,
       "total_tokens": 616928
     },
     {
       "date": "2026-09-13",
       "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 7,
+      "tool_calls": 14,
       "output_tokens": 3150,
       "total_tokens": 642033
     },
     {
       "date": "2026-09-15",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 2,
-      "turns": 31,
-      "output_tokens": 13950,
-      "total_tokens": 4200346
-    },
-    {
-      "date": "2026-09-15",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 6,
-      "turns": 181,
-      "output_tokens": 81450,
-      "total_tokens": 16477475
+      "provider": "Private",
+      "sessions": 8,
+      "turns": 212,
+      "tool_calls": 425,
+      "output_tokens": 95400,
+      "total_tokens": 20677821
     },
     {
       "date": "2026-09-16",
       "harness": "cursor",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 63,
-      "output_tokens": 28350,
-      "total_tokens": 8690850
-    },
-    {
-      "date": "2026-09-16",
-      "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 2,
-      "turns": 116,
-      "output_tokens": 52200,
-      "total_tokens": 13572082
-    },
-    {
-      "date": "2026-09-17",
-      "harness": "cursor",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 3,
-      "turns": 156,
-      "output_tokens": 70200,
-      "total_tokens": 19422253
+      "turns": 179,
+      "tool_calls": 356,
+      "output_tokens": 80550,
+      "total_tokens": 22262932
     },
     {
       "date": "2026-09-17",
       "harness": "cursor",
-      "provider": "xAI",
-      "sessions": 9,
-      "turns": 708,
-      "output_tokens": 318600,
-      "total_tokens": 63785872
+      "provider": "Private",
+      "sessions": 12,
+      "turns": 864,
+      "tool_calls": 1721,
+      "output_tokens": 388800,
+      "total_tokens": 83208125
     },
     {
       "date": "2026-09-18",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 36,
       "turns": 1127,
+      "tool_calls": 2242,
       "output_tokens": 507150,
       "total_tokens": 95540009
     },
     {
       "date": "2026-09-19",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 2,
       "turns": 35,
+      "tool_calls": 70,
       "output_tokens": 15750,
       "total_tokens": 2625109
     },
@@ -3597,51 +3541,57 @@
       "provider": "OpenAI",
       "sessions": 1,
       "turns": 1,
+      "tool_calls": 0,
       "output_tokens": 661,
       "total_tokens": 24162
     },
     {
       "date": "2026-09-23",
       "harness": "codex",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 289,
+      "tool_calls": 251,
       "output_tokens": 35371,
       "total_tokens": 37776828
     },
     {
       "date": "2026-09-27",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 2,
       "turns": 24,
+      "tool_calls": 47,
       "output_tokens": 10800,
       "total_tokens": 835713
     },
     {
       "date": "2026-09-28",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 1,
       "turns": 2556,
+      "tool_calls": 871,
       "output_tokens": 2527616,
       "total_tokens": 724729025
     },
     {
       "date": "2026-09-28",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 4,
       "turns": 88,
+      "tool_calls": 175,
       "output_tokens": 39600,
       "total_tokens": 6255856
     },
     {
       "date": "2026-09-29",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 3,
       "turns": 4079,
+      "tool_calls": 3182,
       "output_tokens": 4688212,
       "total_tokens": 1344224286
     },
@@ -3651,15 +3601,17 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 10,
+      "tool_calls": 19,
       "output_tokens": 4500,
       "total_tokens": 476750
     },
     {
       "date": "2026-09-30",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 8,
       "turns": 5999,
+      "tool_calls": 1582,
       "output_tokens": 3312978,
       "total_tokens": 949911255
     },
@@ -3669,303 +3621,337 @@
       "provider": "Cursor",
       "sessions": 1,
       "turns": 17,
+      "tool_calls": 33,
       "output_tokens": 7650,
       "total_tokens": 948787
     },
     {
       "date": "2026-09-30",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 12,
+      "tool_calls": 24,
       "output_tokens": 5400,
       "total_tokens": 666204
     },
     {
       "date": "2026-10-01",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 4,
       "turns": 5179,
+      "tool_calls": 995,
       "output_tokens": 3429201,
       "total_tokens": 983235176
     },
     {
       "date": "2026-10-01",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 28,
+      "tool_calls": 55,
       "output_tokens": 12600,
       "total_tokens": 2964864
     },
     {
       "date": "2026-10-02",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 6,
       "turns": 3598,
+      "tool_calls": 867,
       "output_tokens": 1708657,
       "total_tokens": 489913512
     },
     {
       "date": "2026-10-03",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 1,
       "turns": 5272,
+      "tool_calls": 1630,
       "output_tokens": 4741939,
       "total_tokens": 1359629138
     },
     {
       "date": "2026-10-04",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 4,
       "turns": 5904,
+      "tool_calls": 1531,
       "output_tokens": 5501478,
       "total_tokens": 1577407556
     },
     {
       "date": "2026-10-04",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 15,
+      "tool_calls": 30,
       "output_tokens": 6750,
       "total_tokens": 1065750
     },
     {
       "date": "2026-10-05",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 3,
       "turns": 8113,
+      "tool_calls": 2984,
       "output_tokens": 8840263,
       "total_tokens": 2534718296
     },
     {
       "date": "2026-10-06",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 5,
       "turns": 5214,
+      "tool_calls": 3663,
       "output_tokens": 8289829,
       "total_tokens": 2376895328
     },
     {
       "date": "2026-10-07",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 7,
       "turns": 7934,
+      "tool_calls": 5057,
       "output_tokens": 10371471,
       "total_tokens": 2973752806
     },
     {
       "date": "2026-10-08",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 1,
       "turns": 5323,
+      "tool_calls": 1938,
       "output_tokens": 6766738,
       "total_tokens": 1940188235
     },
     {
       "date": "2026-10-09",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 5,
       "turns": 3831,
+      "tool_calls": 1701,
       "output_tokens": 3527817,
       "total_tokens": 1011510839
     },
     {
       "date": "2026-10-10",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 7,
       "turns": 6316,
+      "tool_calls": 4225,
       "output_tokens": 8837863,
       "total_tokens": 2525511865
     },
     {
       "date": "2026-10-11",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 2,
       "turns": 3897,
+      "tool_calls": 2520,
       "output_tokens": 6190207,
       "total_tokens": 1774882923
     },
     {
       "date": "2026-10-11",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 3,
       "turns": 61,
+      "tool_calls": 121,
       "output_tokens": 27450,
       "total_tokens": 5981442
     },
     {
       "date": "2026-10-12",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 3,
       "turns": 1863,
+      "tool_calls": 1686,
       "output_tokens": 4971702,
       "total_tokens": 1425507724
     },
     {
       "date": "2026-10-13",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 9,
       "turns": 5175,
+      "tool_calls": 3135,
       "output_tokens": 2982937,
       "total_tokens": 1691753588
     },
     {
       "date": "2026-10-14",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 2,
       "turns": 1488,
+      "tool_calls": 1726,
       "output_tokens": 1533369,
       "total_tokens": 997974754
     },
     {
       "date": "2026-10-15",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 27,
       "turns": 12452,
+      "tool_calls": 3062,
       "output_tokens": 5510615,
       "total_tokens": 1571051069
     },
     {
       "date": "2026-10-16",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 1,
       "turns": 921,
+      "tool_calls": 174,
       "output_tokens": 447421,
       "total_tokens": 128286357
     },
     {
       "date": "2026-10-17",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 7,
       "turns": 10799,
+      "tool_calls": 2091,
       "output_tokens": 5618553,
       "total_tokens": 1610975658
     },
     {
       "date": "2026-10-18",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 10,
       "turns": 12083,
+      "tool_calls": 2566,
       "output_tokens": 8588297,
       "total_tokens": 2462473447
     },
     {
       "date": "2026-10-19",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 10,
       "turns": 7704,
+      "tool_calls": 1738,
       "output_tokens": 5240241,
       "total_tokens": 1463315425
     },
     {
       "date": "2026-10-20",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 30,
       "turns": 18900,
+      "tool_calls": 4110,
       "output_tokens": 9279029,
       "total_tokens": 2643217735
     },
     {
       "date": "2026-10-21",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 10,
       "turns": 12113,
+      "tool_calls": 2253,
       "output_tokens": 6594851,
       "total_tokens": 1890904030
     },
     {
       "date": "2026-10-22",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 5,
       "turns": 2443,
+      "tool_calls": 499,
       "output_tokens": 819704,
       "total_tokens": 235029145
     },
     {
       "date": "2026-10-23",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 19,
       "turns": 15176,
+      "tool_calls": 3046,
       "output_tokens": 6205711,
       "total_tokens": 1779328235
     },
     {
       "date": "2026-10-24",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 7,
       "turns": 6666,
+      "tool_calls": 10126,
       "output_tokens": 19301860,
       "total_tokens": 5551322254
     },
     {
       "date": "2026-10-25",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 13,
       "turns": 16489,
+      "tool_calls": 33286,
       "output_tokens": 43387084,
       "total_tokens": 11225241577
     },
     {
       "date": "2026-10-26",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 3,
       "turns": 1916,
+      "tool_calls": 465,
       "output_tokens": 1138022,
       "total_tokens": 326298583
     },
     {
       "date": "2026-10-27",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 11,
       "turns": 9058,
+      "tool_calls": 2462,
       "output_tokens": 4113607,
       "total_tokens": 1179471028
     },
     {
       "date": "2026-10-28",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 19,
       "turns": 7007,
+      "tool_calls": 2090,
       "output_tokens": 2592611,
       "total_tokens": 743364674
     },
     {
       "date": "2026-10-28",
       "harness": "cursor",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 3,
       "turns": 45,
+      "tool_calls": 91,
       "output_tokens": 20250,
       "total_tokens": 1667590
     },
@@ -3973,10 +3959,21 @@
       "date": "2026-10-28",
       "harness": "cursor-agent",
       "provider": "Google",
-      "sessions": 2,
-      "turns": 3,
-      "output_tokens": 53151,
-      "total_tokens": 5480088
+      "sessions": 1,
+      "turns": 2,
+      "tool_calls": 0,
+      "output_tokens": 31467,
+      "total_tokens": 1901976
+    },
+    {
+      "date": "2026-10-28",
+      "harness": "cursor-agent",
+      "provider": "Private",
+      "sessions": 1,
+      "turns": 1,
+      "tool_calls": 0,
+      "output_tokens": 21684,
+      "total_tokens": 3578112
     },
     {
       "date": "2026-10-28",
@@ -3984,521 +3981,979 @@
       "provider": "Google",
       "sessions": 2,
       "turns": 4,
+      "tool_calls": 0,
       "output_tokens": 1866,
       "total_tokens": 158534
     },
     {
       "date": "2026-10-29",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 2,
       "turns": 2679,
+      "tool_calls": 733,
       "output_tokens": 1144058,
       "total_tokens": 328029103
     },
     {
       "date": "2026-10-29",
       "harness": "cursor-agent",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 1,
       "turns": 1,
+      "tool_calls": 0,
       "output_tokens": 17094,
       "total_tokens": 5412442
     },
     {
       "date": "2026-10-30",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 10,
       "turns": 4186,
+      "tool_calls": 1328,
       "output_tokens": 1726412,
       "total_tokens": 495004367
     },
     {
       "date": "2026-10-31",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 230,
       "turns": 45112,
+      "tool_calls": 12094,
       "output_tokens": 23354390,
       "total_tokens": 6092961946
     },
     {
       "date": "2026-11-01",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 139,
       "turns": 32692,
+      "tool_calls": 9061,
       "output_tokens": 24848239,
       "total_tokens": 6995944894
     },
     {
       "date": "2026-11-02",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 33,
       "turns": 7011,
+      "tool_calls": 1710,
       "output_tokens": 3901946,
       "total_tokens": 1118782764
     },
     {
       "date": "2026-11-03",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 50,
       "turns": 16877,
+      "tool_calls": 12734,
       "output_tokens": 29600600,
       "total_tokens": 6427689311
     },
     {
       "date": "2026-11-04",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 4,
       "turns": 1424,
+      "tool_calls": 5464,
       "output_tokens": 10437807,
       "total_tokens": 2502222749
     },
     {
       "date": "2026-11-04",
       "harness": "cursor-agent",
-      "provider": "xAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 1,
+      "tool_calls": 0,
       "output_tokens": 14331,
       "total_tokens": 1503721
     },
     {
       "date": "2026-11-05",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 3,
       "turns": 450,
+      "tool_calls": 1420,
       "output_tokens": 1867443,
       "total_tokens": 495864590
     },
     {
       "date": "2026-11-06",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 12,
       "turns": 8325,
+      "tool_calls": 6711,
       "output_tokens": 13072633,
       "total_tokens": 3305716618
     },
     {
       "date": "2026-11-07",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 28,
       "turns": 8011,
+      "tool_calls": 10942,
       "output_tokens": 14269072,
       "total_tokens": 3900359994
     },
     {
       "date": "2026-11-08",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 26,
       "turns": 6400,
+      "tool_calls": 3054,
       "output_tokens": 9126617,
       "total_tokens": 1730086920
     },
     {
       "date": "2026-11-09",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 5,
       "turns": 634,
+      "tool_calls": 160,
       "output_tokens": 138041,
       "total_tokens": 39579615
     },
     {
       "date": "2026-11-10",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 28,
       "turns": 9292,
+      "tool_calls": 4394,
       "output_tokens": 8281315,
       "total_tokens": 3174144135
     },
     {
       "date": "2026-11-12",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 41,
       "turns": 6980,
+      "tool_calls": 4043,
       "output_tokens": 7312265,
       "total_tokens": 1832885127
     },
     {
       "date": "2026-11-13",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 85,
       "turns": 32041,
+      "tool_calls": 16187,
       "output_tokens": 34005862,
       "total_tokens": 11849156324
     },
     {
       "date": "2026-11-14",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 12,
       "turns": 2008,
+      "tool_calls": 953,
       "output_tokens": 1984723,
       "total_tokens": 730450609
     },
     {
       "date": "2026-11-15",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 7,
       "turns": 1965,
+      "tool_calls": 940,
       "output_tokens": 1627794,
       "total_tokens": 630203680
     },
     {
       "date": "2026-11-20",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 4,
       "turns": 88,
+      "tool_calls": 43,
       "output_tokens": 35515,
       "total_tokens": 6857000
     },
     {
       "date": "2026-11-20",
       "harness": "codex",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 10,
+      "tool_calls": 9,
       "output_tokens": 2912,
       "total_tokens": 578739
     },
     {
       "date": "2026-11-20",
       "harness": "t3-antigravity",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 1,
       "turns": 98,
+      "tool_calls": 149,
       "output_tokens": 78706,
       "total_tokens": 24089085
     },
     {
       "date": "2026-11-21",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 22,
       "turns": 2578,
+      "tool_calls": 1384,
       "output_tokens": 2739985,
       "total_tokens": 395027252
     },
     {
       "date": "2026-11-21",
       "harness": "codex",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 14,
+      "tool_calls": 13,
       "output_tokens": 2876,
       "total_tokens": 1005056
     },
     {
       "date": "2026-11-21",
       "harness": "t3-antigravity",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 4,
       "turns": 479,
+      "tool_calls": 708,
       "output_tokens": 595770,
       "total_tokens": 136563698
     },
     {
       "date": "2026-11-22",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 40,
       "turns": 5126,
+      "tool_calls": 2686,
       "output_tokens": 4682924,
       "total_tokens": 908234777
     },
     {
       "date": "2026-11-22",
       "harness": "codex",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 4,
       "turns": 75,
+      "tool_calls": 71,
       "output_tokens": 40331,
       "total_tokens": 6071265
     },
     {
       "date": "2026-11-22",
       "harness": "t3-antigravity",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 12,
       "turns": 516,
+      "tool_calls": 1032,
       "output_tokens": 790993,
       "total_tokens": 147673445
     },
     {
       "date": "2026-11-23",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 48,
       "turns": 10235,
+      "tool_calls": 5221,
       "output_tokens": 10117954,
       "total_tokens": 2757010007
     },
     {
       "date": "2026-11-23",
       "harness": "t3-antigravity",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 2,
       "turns": 21,
+      "tool_calls": 21,
       "output_tokens": 24457,
       "total_tokens": 4848876
     },
     {
       "date": "2026-11-24",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 17,
       "turns": 1983,
+      "tool_calls": 996,
       "output_tokens": 1993900,
       "total_tokens": 422843202
     },
     {
       "date": "2026-11-24",
       "harness": "t3-antigravity",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 5,
       "turns": 72,
+      "tool_calls": 215,
       "output_tokens": 197817,
       "total_tokens": 20392734
     },
     {
       "date": "2026-11-25",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 6,
       "turns": 437,
+      "tool_calls": 226,
       "output_tokens": 308816,
       "total_tokens": 45886519
     },
     {
       "date": "2026-11-25",
       "harness": "openresearch-codex",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 9,
+      "tool_calls": 7,
       "output_tokens": 959,
       "total_tokens": 367504
     },
     {
       "date": "2026-11-25",
       "harness": "t3-antigravity",
-      "provider": "Anthropic",
+      "provider": "Private",
+      "sessions": 24,
+      "turns": 869,
+      "tool_calls": 2165,
+      "output_tokens": 1633171,
+      "total_tokens": 228791432
+    },
+    {
+      "date": "2026-11-26",
+      "harness": "t3-antigravity",
+      "provider": "Private",
       "sessions": 5,
-      "turns": 109,
-      "output_tokens": 146368,
-      "total_tokens": 13705198
-    },
-    {
-      "date": "2026-11-25",
-      "harness": "t3-antigravity",
-      "provider": "Google",
-      "sessions": 19,
-      "turns": 760,
-      "output_tokens": 1486803,
-      "total_tokens": 215086234
-    },
-    {
-      "date": "2026-11-26",
-      "harness": "t3-antigravity",
-      "provider": "Anthropic",
-      "sessions": 1,
-      "turns": 4,
-      "output_tokens": 5487,
-      "total_tokens": 530204
-    },
-    {
-      "date": "2026-11-26",
-      "harness": "t3-antigravity",
-      "provider": "Google",
-      "sessions": 4,
-      "turns": 36,
-      "output_tokens": 53028,
-      "total_tokens": 6472929
+      "turns": 40,
+      "tool_calls": 77,
+      "output_tokens": 58515,
+      "total_tokens": 7003133
     },
     {
       "date": "2026-11-27",
       "harness": "antigravity-cli",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 23,
       "turns": 42,
+      "tool_calls": 17,
       "output_tokens": 8262,
       "total_tokens": 1026443
     },
     {
       "date": "2026-11-27",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 5,
       "turns": 89,
+      "tool_calls": 46,
       "output_tokens": 66916,
       "total_tokens": 6008586
     },
     {
       "date": "2026-11-27",
       "harness": "codex",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 36,
       "turns": 785,
+      "tool_calls": 748,
       "output_tokens": 265614,
       "total_tokens": 66822980
     },
     {
       "date": "2026-11-27",
       "harness": "openresearch-codex",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 15,
       "turns": 11546,
+      "tool_calls": 10208,
       "output_tokens": 14937740,
       "total_tokens": 1856224655
     },
     {
       "date": "2026-11-27",
       "harness": "openresearch-gemini",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 4,
       "turns": 438,
+      "tool_calls": 860,
       "output_tokens": 1447820,
       "total_tokens": 120921400
     },
     {
       "date": "2026-11-27",
       "harness": "t3-antigravity",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 25,
       "turns": 1166,
+      "tool_calls": 2182,
       "output_tokens": 2047366,
       "total_tokens": 289006055
     },
     {
       "date": "2026-11-28",
       "harness": "antigravity-cli",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 4,
       "turns": 15,
+      "tool_calls": 17,
       "output_tokens": 11013,
       "total_tokens": 419180
     },
     {
       "date": "2026-11-28",
       "harness": "codex",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 1,
       "turns": 15,
+      "tool_calls": 9,
       "output_tokens": 3259,
       "total_tokens": 649483
     },
     {
       "date": "2026-11-28",
       "harness": "openresearch-codex",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 8,
       "turns": 1358,
+      "tool_calls": 1097,
       "output_tokens": 1033846,
       "total_tokens": 200612976
     },
     {
       "date": "2026-11-28",
       "harness": "openresearch-gemini",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 4,
       "turns": 58,
+      "tool_calls": 162,
       "output_tokens": 124623,
       "total_tokens": 11263303
     },
     {
       "date": "2026-11-28",
       "harness": "t3-antigravity",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 4,
       "turns": 395,
+      "tool_calls": 639,
       "output_tokens": 498324,
       "total_tokens": 103398620
     },
     {
       "date": "2026-11-29",
       "harness": "antigravity-cli",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 10,
       "turns": 3032,
+      "tool_calls": 4359,
       "output_tokens": 4959163,
       "total_tokens": 855670092
     },
     {
       "date": "2026-11-29",
       "harness": "codex",
-      "provider": "OpenAI",
+      "provider": "Private",
       "sessions": 2,
       "turns": 10,
+      "tool_calls": 0,
       "output_tokens": 2369,
       "total_tokens": 641349
     },
     {
       "date": "2026-11-29",
       "harness": "openresearch-gemini",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 55,
       "turns": 7324,
+      "tool_calls": 11562,
       "output_tokens": 17794736,
       "total_tokens": 2072671665
     },
     {
       "date": "2026-11-29",
       "harness": "t3-antigravity",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 20,
       "turns": 1141,
+      "tool_calls": 1919,
       "output_tokens": 1656105,
       "total_tokens": 247214338
     },
     {
       "date": "2026-11-30",
       "harness": "antigravity-cli",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 1,
       "turns": 51,
+      "tool_calls": 42,
       "output_tokens": 62134,
       "total_tokens": 6409490
     },
     {
       "date": "2026-11-30",
       "harness": "claude-code",
-      "provider": "Anthropic",
+      "provider": "Private",
       "sessions": 5,
       "turns": 38,
+      "tool_calls": 19,
       "output_tokens": 42802,
       "total_tokens": 1084294
     },
     {
       "date": "2026-11-30",
       "harness": "openresearch-gemini",
-      "provider": "Google",
-      "sessions": 21,
-      "turns": 1633,
-      "output_tokens": 3428233,
-      "total_tokens": 419521814
+      "provider": "Private",
+      "sessions": 24,
+      "turns": 1786,
+      "tool_calls": 3046,
+      "output_tokens": 4031149,
+      "total_tokens": 473049523
     },
     {
       "date": "2026-11-30",
       "harness": "t3-antigravity",
-      "provider": "Google",
+      "provider": "Private",
       "sessions": 8,
-      "turns": 775,
-      "output_tokens": 1020082,
-      "total_tokens": 200722481
+      "turns": 823,
+      "tool_calls": 1019,
+      "output_tokens": 1126851,
+      "total_tokens": 216817907
+    }
+  ],
+  "effort_summary": [
+    {
+      "effort": "low",
+      "turns": 1350,
+      "total_tokens": 182198770
+    },
+    {
+      "effort": "medium",
+      "turns": 16271,
+      "total_tokens": 3770468675
+    },
+    {
+      "effort": "high",
+      "turns": 75471,
+      "total_tokens": 9085491079
+    },
+    {
+      "effort": "xhigh",
+      "turns": 69604,
+      "total_tokens": 22047689871
+    },
+    {
+      "effort": "max",
+      "turns": 12573,
+      "total_tokens": 1644181257
+    },
+    {
+      "effort": "unspecified",
+      "turns": 379412,
+      "total_tokens": 96661988106
+    }
+  ],
+  "response_timing_buckets": [
+    {
+      "bucket": "<1s",
+      "count": 18010
+    },
+    {
+      "bucket": "1-3s",
+      "count": 37475
+    },
+    {
+      "bucket": "3-10s",
+      "count": 33173
+    },
+    {
+      "bucket": "10-30s",
+      "count": 12357
+    },
+    {
+      "bucket": "30-60s",
+      "count": 2929
+    },
+    {
+      "bucket": "60s+",
+      "count": 1387
+    }
+  ],
+  "plan_limits": {
+    "readings": 2953,
+    "hits": 27,
+    "max_used_percent": 100,
+    "avg_used_percent": 49,
+    "daily_readings": [
+      {
+        "date": "2026-09-23",
+        "harness": "codex",
+        "used_percent": 100,
+        "window_minutes": 10080,
+        "hit": true
+      },
+      {
+        "date": "2026-11-20",
+        "harness": "codex",
+        "used_percent": 0,
+        "window_minutes": 10080,
+        "hit": false
+      },
+      {
+        "date": "2026-11-21",
+        "harness": "codex",
+        "used_percent": 2,
+        "window_minutes": 10080,
+        "hit": false
+      },
+      {
+        "date": "2026-11-22",
+        "harness": "codex",
+        "used_percent": 3,
+        "window_minutes": 10080,
+        "hit": false
+      },
+      {
+        "date": "2026-11-25",
+        "harness": "openresearch-codex",
+        "used_percent": 3,
+        "window_minutes": 10080,
+        "hit": false
+      },
+      {
+        "date": "2026-11-27",
+        "harness": "codex",
+        "used_percent": 49,
+        "window_minutes": 10080,
+        "hit": false
+      },
+      {
+        "date": "2026-11-27",
+        "harness": "openresearch-codex",
+        "used_percent": 100,
+        "window_minutes": 10080,
+        "hit": true
+      },
+      {
+        "date": "2026-11-28",
+        "harness": "codex",
+        "used_percent": 82,
+        "window_minutes": 10080,
+        "hit": false
+      },
+      {
+        "date": "2026-11-28",
+        "harness": "openresearch-codex",
+        "used_percent": 100,
+        "window_minutes": 10080,
+        "hit": true
+      },
+      {
+        "date": "2026-11-29",
+        "harness": "codex",
+        "used_percent": 88,
+        "window_minutes": 10080,
+        "hit": false
+      },
+      {
+        "date": "2026-11-29",
+        "harness": "codex-quota-watch",
+        "used_percent": 88,
+        "window_minutes": 10080,
+        "hit": false
+      }
+    ]
+  },
+  "recent_sessions": [
+    {
+      "session_id": "sess_f21106a296672134",
+      "date": "2026-11-30",
+      "harness": "openresearch-gemini",
+      "model": "private-model-57bf",
+      "effort": "unspecified",
+      "turns": 333,
+      "tool_calls": 541,
+      "avg_response_ms": 4426,
+      "total_tokens": 80911953
+    },
+    {
+      "session_id": "sess_26d0a0b4f3be71d9",
+      "date": "2026-11-30",
+      "harness": "openresearch-gemini",
+      "model": "private-model-57bf",
+      "effort": "unspecified",
+      "turns": 81,
+      "tool_calls": 131,
+      "avg_response_ms": 3800,
+      "total_tokens": 25755972
+    },
+    {
+      "session_id": "sess_d353acc5b64811af",
+      "date": "2026-11-30",
+      "harness": "openresearch-gemini",
+      "model": "private-model-57bf",
+      "effort": "unspecified",
+      "turns": 64,
+      "tool_calls": 112,
+      "avg_response_ms": 4170,
+      "total_tokens": 16437917
+    },
+    {
+      "session_id": "sess_e684c81923693340",
+      "date": "2026-11-30",
+      "harness": "openresearch-gemini",
+      "model": "private-model-57bf",
+      "effort": "unspecified",
+      "turns": 58,
+      "tool_calls": 99,
+      "avg_response_ms": 3700,
+      "total_tokens": 14908400
+    },
+    {
+      "session_id": "sess_fad14fedc414130f",
+      "date": "2026-11-30",
+      "harness": "openresearch-gemini",
+      "model": "private-model-57bf",
+      "effort": "unspecified",
+      "turns": 51,
+      "tool_calls": 76,
+      "avg_response_ms": 2250,
+      "total_tokens": 13852673
+    },
+    {
+      "session_id": "sess_ce40a745c4b97e3c",
+      "date": "2026-11-30",
+      "harness": "openresearch-gemini",
+      "model": "private-model-c02b",
+      "effort": "unspecified",
+      "turns": 21,
+      "tool_calls": 57,
+      "avg_response_ms": 4352,
+      "total_tokens": 2992946
+    },
+    {
+      "session_id": "sess_dd15aba67b3f6e10",
+      "date": "2026-11-30",
+      "harness": "t3-antigravity",
+      "model": "private-model-4575",
+      "effort": "high",
+      "turns": 14,
+      "tool_calls": 36,
+      "avg_response_ms": 5000,
+      "total_tokens": 1221877
+    },
+    {
+      "session_id": "sess_72eb510884b02bba",
+      "date": "2026-11-30",
+      "harness": "t3-antigravity",
+      "model": "private-model-4575",
+      "effort": "high",
+      "turns": 13,
+      "tool_calls": 19,
+      "avg_response_ms": 3333,
+      "total_tokens": 910500
+    },
+    {
+      "session_id": "sess_21c1d23d9d831a68",
+      "date": "2026-11-30",
+      "harness": "claude-code",
+      "model": "private-model-114f",
+      "effort": "medium",
+      "turns": 7,
+      "tool_calls": 3,
+      "avg_response_ms": 4375,
+      "total_tokens": 385643
+    },
+    {
+      "session_id": "sess_2b7e03aeb703422c",
+      "date": "2026-11-30",
+      "harness": "t3-antigravity",
+      "model": "private-model-4575",
+      "effort": "high",
+      "turns": 8,
+      "tool_calls": 4,
+      "avg_response_ms": 6000,
+      "total_tokens": 372886
+    },
+    {
+      "session_id": "sess_a6e9968634dce9af",
+      "date": "2026-11-30",
+      "harness": "t3-antigravity",
+      "model": "private-model-4575",
+      "effort": "high",
+      "turns": 5,
+      "tool_calls": 6,
+      "avg_response_ms": 1333,
+      "total_tokens": 341259
+    },
+    {
+      "session_id": "sess_79f9d3fbdcf6f482",
+      "date": "2026-11-30",
+      "harness": "claude-code",
+      "model": "private-model-114f",
+      "effort": "medium",
+      "turns": 6,
+      "tool_calls": 2,
+      "avg_response_ms": 5670,
+      "total_tokens": 330908
+    },
+    {
+      "session_id": "sess_4d7754fedacb0f1e",
+      "date": "2026-11-30",
+      "harness": "t3-antigravity",
+      "model": "private-model-4575",
+      "effort": "high",
+      "turns": 5,
+      "tool_calls": 6,
+      "avg_response_ms": 1000,
+      "total_tokens": 323065
+    },
+    {
+      "session_id": "sess_197cdfa2a1eb8054",
+      "date": "2026-11-30",
+      "harness": "claude-code",
+      "model": "private-model-7c9f",
+      "effort": "medium",
+      "turns": 17,
+      "tool_calls": 11,
+      "avg_response_ms": 1092,
+      "total_tokens": 221764
+    },
+    {
+      "session_id": "sess_15dfc5c473747df0",
+      "date": "2026-11-30",
+      "harness": "claude-code",
+      "model": "private-model-7c9f",
+      "effort": "medium",
+      "turns": 5,
+      "tool_calls": 2,
+      "avg_response_ms": 3693,
+      "total_tokens": 124637
+    },
+    {
+      "session_id": "sess_7a088bb801970a5d",
+      "date": "2026-11-30",
+      "harness": "claude-code",
+      "model": "private-model-7c9f",
+      "effort": "medium",
+      "turns": 3,
+      "tool_calls": 1,
+      "avg_response_ms": 3261,
+      "total_tokens": 21342
+    },
+    {
+      "session_id": "sess_fbea725a47aa4379",
+      "date": "2026-11-29",
+      "harness": "openresearch-gemini",
+      "model": "private-model-57bf",
+      "effort": "unspecified",
+      "turns": 2296,
+      "tool_calls": 3026,
+      "avg_response_ms": 3632,
+      "total_tokens": 655270869
+    },
+    {
+      "session_id": "sess_bbc879994a49ea5a",
+      "date": "2026-11-29",
+      "harness": "openresearch-gemini",
+      "model": "private-model-57bf",
+      "effort": "unspecified",
+      "turns": 1440,
+      "tool_calls": 2293,
+      "avg_response_ms": 5096,
+      "total_tokens": 412821683
+    },
+    {
+      "session_id": "sess_c8ad7365d324a915",
+      "date": "2026-11-29",
+      "harness": "antigravity-cli",
+      "model": "private-model-33e5",
+      "effort": "xhigh",
+      "turns": 1001,
+      "tool_calls": 1283,
+      "avg_response_ms": 3839,
+      "total_tokens": 295437798
+    },
+    {
+      "session_id": "sess_e5929be5ff11b344",
+      "date": "2026-11-29",
+      "harness": "openresearch-gemini",
+      "model": "private-model-c02b",
+      "effort": "unspecified",
+      "turns": 1019,
+      "tool_calls": 2043,
+      "avg_response_ms": 4101,
+      "total_tokens": 291508733
+    },
+    {
+      "session_id": "sess_93e3f6784c80512b",
+      "date": "2026-11-29",
+      "harness": "t3-antigravity",
+      "model": "private-model-4575",
+      "effort": "high",
+      "turns": 553,
+      "tool_calls": 863,
+      "avg_response_ms": 5869,
+      "total_tokens": 150052796
+    },
+    {
+      "session_id": "sess_4c40c1cce4a7a456",
+      "date": "2026-11-29",
+      "harness": "antigravity-cli",
+      "model": "private-model-33e5",
+      "effort": "xhigh",
+      "turns": 503,
+      "tool_calls": 1018,
+      "avg_response_ms": 3156,
+      "total_tokens": 141774184
+    },
+    {
+      "session_id": "sess_93f57837fb9dae66",
+      "date": "2026-11-29",
+      "harness": "antigravity-cli",
+      "model": "private-model-33e5",
+      "effort": "xhigh",
+      "turns": 407,
+      "tool_calls": 442,
+      "avg_response_ms": 3570,
+      "total_tokens": 113068782
+    },
+    {
+      "session_id": "sess_180452755a0fb9bd",
+      "date": "2026-11-29",
+      "harness": "antigravity-cli",
+      "model": "private-model-33e5",
+      "effort": "xhigh",
+      "turns": 389,
+      "tool_calls": 580,
+      "avg_response_ms": 3454,
+      "total_tokens": 99934313
+    },
+    {
+      "session_id": "sess_8f9dd3f5f136c9f0",
+      "date": "2026-11-29",
+      "harness": "openresearch-gemini",
+      "model": "private-model-4575",
+      "effort": "xhigh",
+      "turns": 358,
+      "tool_calls": 605,
+      "avg_response_ms": 3413,
+      "total_tokens": 95575420
     }
   ]
 }

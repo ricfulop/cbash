@@ -1,6 +1,6 @@
 [package]
 name = "cbash"
-version = "0.5.2"
+version = "0.5.3"
 edition = "2021"
 rust-version = "1.78"
 authors = ["Ric Fulop, MIT Center for Bits and Atoms"]

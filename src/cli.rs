@@ -1,5 +1,6 @@
 use crate::analytics::{
-    collect_local_analytics, format_compact_tokens, AnalyticsReport, DEFAULT_LEADERBOARD_URL,
+    collect_local_analytics_with_options, format_compact_tokens, AnalyticsReport,
+    DEFAULT_LEADERBOARD_URL,
 };
 use crate::auth::{
     login_all_providers, login_provider, logout_profile, mask_email, LoginAllItemResult,
@@ -532,6 +533,9 @@ pub struct AnalyticsArgs {
     /// Export the anonymized tokenmaxxing/v1 JSON snapshot to a file
     #[arg(long)]
     pub export: Option<PathBuf>,
+    /// Show unredacted local model names in this terminal (never applies to --export)
+    #[arg(long = "raw-models")]
+    pub raw_models: bool,
     /// Emit machine-readable tokenmaxxing/v1 JSON
     #[arg(long)]
     pub json: bool,
@@ -3961,7 +3965,7 @@ fn render_analytics_report(report: &AnalyticsReport, use_color: bool, quiet: boo
         let _ = writeln!(out, "{rule}");
         let _ = writeln!(
             out,
-            "Totals: {} tokens across {} model(s), {} sessions, {} turns ({}% cache hit)",
+            "Totals: {} tokens across {} model(s), {} sessions, {} turns, {} tool calls ({}% cache hit)",
             brand::green(
                 &format_compact_tokens(report.totals.total_tokens),
                 use_color
@@ -3969,8 +3973,33 @@ fn render_analytics_report(report: &AnalyticsReport, use_color: bool, quiet: boo
             report.totals.models,
             report.totals.sessions,
             report.totals.turns,
+            report.totals.tool_calls,
             report.totals.cache_hit_pct,
         );
+        let p50_s = report.totals.p50_response_ms as f64 / 1000.0;
+        let p95_s = report.totals.p95_response_ms as f64 / 1000.0;
+        let _ = writeln!(
+            out,
+            "Timing: p50 {:.1}s · p95 {:.1}s ({} timed)   Plan limits: {} readings, {} hits (peak {}%)",
+            p50_s,
+            p95_s,
+            report.totals.timed_responses,
+            report.totals.plan_limit_readings,
+            report.totals.plan_limit_hits,
+            report.plan_limits.max_used_percent,
+        );
+        let privacy_note = if report.privacy_scrubbed {
+            brand::green(
+                "private models -> private-model-xxxx; session IDs HMAC-scrambled (local key)",
+                use_color,
+            )
+        } else {
+            brand::amber(
+                "raw local model names shown (--raw-models); exports always scrub",
+                use_color,
+            )
+        };
+        let _ = writeln!(out, "Privacy: {privacy_note}");
         let opt_badge = if report.leaderboard_opt_in {
             brand::green("opted-in (anonymized)", use_color)
         } else {
@@ -4021,7 +4050,14 @@ fn handle_analytics(args: AnalyticsArgs, config_path: &Path, state_dir: &Path) -
         return ExitCode::GeneralError;
     };
 
-    let report = match collect_local_analytics(&home_dir, state_dir, &config.telemetry) {
+    // Always scrub private/codename models on --export; scrub by default unless --raw-models is passed.
+    let scrub_private = args.export.is_some() || !args.raw_models;
+    let report = match collect_local_analytics_with_options(
+        &home_dir,
+        state_dir,
+        &config.telemetry,
+        scrub_private,
+    ) {
         Ok(r) => r,
         Err(err) => {
             eprintln!("{err}");

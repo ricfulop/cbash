@@ -164,15 +164,19 @@ See [`docs/sdk.md`](docs/sdk.md) for full TypeScript, Python, Rust, Go, and MCP 
 
 ## Local Model Analytics & Tokenmaxxing Leaderboard
 
-Local model analytics is **on by default** and never leaves your machine unless you explicitly opt in (`cbash analytics --opt-in`). Zero prompts, zero file paths, zero emails — only model IDs and integer token/cache counts.
+Local model analytics is **on by default** and never leaves your machine unless you explicitly opt in (`cbash analytics --opt-in`). It tracks **tokens by model**, **cache reads & writes**, **reasoning effort**, **tool calls**, **response timing (p50/p95)**, and **plan-limit readings & hits** — with strict built-in privacy:
+- **Zero prompts, file paths, or emails** ever collected.
+- **HMAC-scrambled IDs:** Session & install IDs are hashed with a 256-bit key stored strictly on your machine (`~/.config/cbash/analytics-salt.key`, `0600`).
+- **Private model scrubbing:** Any model that is not a known public release (company deployments, internal codenames) is deterministically mapped to `private-model-xxxx` before export (pass `--raw-models` locally to view unredacted names in your own terminal).
 
 ```sh
-cbash analytics                 # inspect local 2026 tokens & cache hit across Claude, Cursor, OpenResearch, Antigravity/Gemini, Codex, and OpenCode
+cbash analytics                 # inspect privacy-scrubbed 2026 tokens, effort, tools, timing & plan limits
+cbash analytics --raw-models    # show unredacted local model names in this terminal (never applies to --export)
 cbash analytics --json          # audit exact anonymized tokenmaxxing/v1 payload
 cbash analytics --opt-in        # opt in to https://cbash.ai/tokenmaxxing/ (--opt-out anytime)
 ```
 
-Live leaderboard seeded with 133.3B real 2026 tokens across 9 harnesses: **[https://cbash.ai/tokenmaxxing/](https://cbash.ai/tokenmaxxing/)**
+Live leaderboard seeded with 133.4B privacy-scrubbed 2026 tokens across 9 harnesses: **[https://cbash.ai/tokenmaxxing/](https://cbash.ai/tokenmaxxing/)**
 
 ---
 
