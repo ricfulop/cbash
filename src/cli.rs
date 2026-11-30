@@ -3907,7 +3907,7 @@ fn render_analytics_report(report: &AnalyticsReport, use_color: bool, quiet: boo
             out,
             "{}",
             brand::muted(
-                "No local model usage logs detected yet. Run prompts via cbash, Claude Code, or Codex.",
+                "No local model usage logs detected yet. Run prompts via cbash, Claude Code, Codex, Antigravity/Gemini, OpenResearch, Cursor, or OpenCode.",
                 use_color
             )
         );
@@ -3930,14 +3930,19 @@ fn render_analytics_report(report: &AnalyticsReport, use_color: bool, quiet: boo
         if !quiet {
             let _ = writeln!(
                 out,
-                "  {:<model_w$}  {:<harness_w$}  {:>7}  {:>9}  {:>9}  {:>6}  {:>9}",
+                "  {:<model_w$}  {:<harness_w$}  {:>7}  {:>9}  {:>9}  {:>6}  {:>10}",
                 "MODEL", "HARNESS", "SESS", "CACHE RD", "OUTPUT", "CACHE%", "TOTAL"
             );
         }
         for row in &report.models {
+            let total_str = if row.estimated {
+                format!("~{}", format_compact_tokens(row.total_tokens))
+            } else {
+                format_compact_tokens(row.total_tokens)
+            };
             let _ = writeln!(
                 out,
-                "  {:<model_w$}  {}  {:>7}  {:>9}  {}  {}  {}",
+                "  {:<model_w$}  {}  {:>7}  {:>9}  {}  {}  {:>10}",
                 row.model,
                 brand::muted(&format!("{:<harness_w$}", row.harness), use_color),
                 row.sessions,
@@ -3947,7 +3952,7 @@ fn render_analytics_report(report: &AnalyticsReport, use_color: bool, quiet: boo
                     use_color
                 ),
                 brand::amber(&format!("{:>5}%", row.cache_hit_pct), use_color),
-                format_compact_tokens(row.total_tokens),
+                total_str,
             );
         }
     }

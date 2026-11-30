@@ -167,12 +167,12 @@ See [`docs/sdk.md`](docs/sdk.md) for full TypeScript, Python, Rust, Go, and MCP 
 Local model analytics is **on by default** and never leaves your machine unless you explicitly opt in (`cbash analytics --opt-in`). Zero prompts, zero file paths, zero emails — only model IDs and integer token/cache counts.
 
 ```sh
-cbash analytics                 # inspect local token & cache efficiency across Claude, Codex, and cbash
+cbash analytics                 # inspect local 2026 tokens & cache hit across Claude, Cursor, OpenResearch, Antigravity/Gemini, Codex, and OpenCode
 cbash analytics --json          # audit exact anonymized tokenmaxxing/v1 payload
 cbash analytics --opt-in        # opt in to https://cbash.ai/tokenmaxxing/ (--opt-out anytime)
 ```
 
-Live leaderboard seeded with 108.5B real tokens: **[https://cbash.ai/tokenmaxxing/](https://cbash.ai/tokenmaxxing/)**
+Live leaderboard seeded with 133.3B real 2026 tokens across 9 harnesses: **[https://cbash.ai/tokenmaxxing/](https://cbash.ai/tokenmaxxing/)**
 
 ---
 

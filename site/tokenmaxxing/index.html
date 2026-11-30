@@ -176,9 +176,18 @@
     .legend-item { display: inline-flex; align-items: center; gap: 6px; }
     .swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 
+    #harnessBars { max-height: 392px; overflow-y: auto; padding-right: 2px; }
     .harness-card {
-      padding: 12px 14px; border: 1px solid var(--hairline); border-radius: var(--radius);
-      background: var(--card); margin-bottom: 12px;
+      padding: 9px 12px; border: 1px solid var(--hairline); border-radius: var(--radius);
+      background: var(--card); margin-bottom: 8px;
+    }
+    .est-tag {
+      display: inline-block; margin-left: 5px; padding: 1px 5px; border-radius: 3px;
+      font-size: 10px; color: var(--ink-faint); border: 1px dashed var(--hairline-strong);
+      vertical-align: middle;
+    }
+    .table-note {
+      margin-top: 10px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-muted);
     }
     .harness-card:last-child { margin-bottom: 0; }
     .harness-top {
@@ -199,14 +208,14 @@
       overflow-x: auto; border: 1px solid var(--hairline); border-radius: var(--radius);
       background: var(--card);
     }
-    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12.5px; }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11.5px; }
     thead th {
-      text-align: left; padding: 11px 12px; font-family: var(--display); font-size: 12px;
-      letter-spacing: 0.06em; color: var(--ink-muted); background: var(--bg-subtle);
+      text-align: left; padding: 9px 9px; font-family: var(--display); font-size: 11.5px;
+      letter-spacing: 0.05em; color: var(--ink-muted); background: var(--bg-subtle);
       border-bottom: 1px solid var(--hairline); white-space: nowrap;
     }
     thead th.num, tbody td.num { text-align: right; }
-    tbody td { padding: 11px 12px; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+    tbody td { padding: 9px 9px; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
     tbody tr:last-child td { border-bottom: none; }
     tbody tr:hover { background: var(--bg-subtle); }
     .rank-num { color: var(--ink-faint); font-weight: 700; }
@@ -289,29 +298,29 @@
         </div>
         <h1><span class="accent-g">Tokenmaxxing</span> Model <span class="accent-a">Leaderboard</span></h1>
         <p class="lead">
-          Real-world token volume, prompt-cache efficiency, and harness share measured directly from opt-in <code>cbash analytics</code> sessions across Claude Code, Codex, and OpenCode. Prepopulated with founding usage telemetry so every frontier curve starts with real production tokens.
+          Real-world 2026 token volume, prompt-cache efficiency, and harness share measured directly from opt-in <code>cbash analytics</code> sessions across Claude Code, Cursor, OpenResearch (Gemini &amp; Codex), Antigravity, Codex, and OpenCode. Prepopulated with founding 2026 usage telemetry so every frontier curve starts with real production tokens.
         </p>
 
         <div class="kpi-grid" id="kpiGrid">
           <div class="kpi">
             <div class="kpi-label">Total Tokens Tracked</div>
-            <div class="kpi-val g" id="kpiTotal">108.50B</div>
-            <div class="kpi-sub" id="kpiCacheRead">104.90B cache read</div>
+            <div class="kpi-val g" id="kpiTotal">133.31B</div>
+            <div class="kpi-sub" id="kpiCacheRead">127.63B cache read</div>
           </div>
           <div class="kpi">
             <div class="kpi-label">Output Tokens Generated</div>
-            <div class="kpi-val" id="kpiOutput">384.97M</div>
-            <div class="kpi-sub" id="kpiTurns">394,016 agent turns</div>
+            <div class="kpi-val" id="kpiOutput">511.38M</div>
+            <div class="kpi-sub" id="kpiTurns">554,410 agent turns</div>
           </div>
           <div class="kpi">
             <div class="kpi-label">Aggregate Cache Hit Rate</div>
-            <div class="kpi-val a" id="kpiCachePct">97.0%</div>
-            <div class="kpi-sub">Prompt cache savings across sessions</div>
+            <div class="kpi-val a" id="kpiCachePct">96.1%</div>
+            <div class="kpi-sub">Prompt cache savings across 2026 sessions</div>
           </div>
           <div class="kpi">
             <div class="kpi-label">Models &amp; Harnesses</div>
-            <div class="kpi-val" id="kpiModels">10 / 3</div>
-            <div class="kpi-sub" id="kpiSessions">937 real sessions logged</div>
+            <div class="kpi-val" id="kpiModels">81 / 9</div>
+            <div class="kpi-sub" id="kpiSessions">3,764 real sessions logged</div>
           </div>
         </div>
       </div>
@@ -338,9 +347,10 @@
             </div>
             <svg id="paretoSvg" viewBox="0 0 680 340" role="img" aria-label="Tokenmaxxing Pareto frontier chart"></svg>
             <div class="legend">
-              <span class="legend-item"><span class="swatch" style="background:var(--green);"></span>Anthropic / Claude Code</span>
-              <span class="legend-item"><span class="swatch" style="background:var(--amber);"></span>OpenAI / Google / OpenCode</span>
-              <span class="legend-item">Dashed line = non-dominated Pareto frontier</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--green);"></span>Anthropic</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--amber);"></span>Google / OpenAI / xAI / Cursor</span>
+              <span class="legend-item">Dashed ring = Cursor IDE local estimate (~est)</span>
+              <span class="legend-item">Dashed curve = Pareto frontier</span>
             </div>
           </div>
 
@@ -362,13 +372,10 @@
             <div class="sec-idx">02 / MODEL RANKINGS</div>
             <h2>Leaderboard by Real Usage</h2>
           </div>
-          <div class="pills" id="filterPills" role="group" aria-label="Filter models">
-            <button class="pill-btn active" type="button" data-filter="all">All (10)</button>
-            <button class="pill-btn" type="button" data-filter="claude-code">claude-code</button>
-            <button class="pill-btn" type="button" data-filter="codex">codex</button>
-            <button class="pill-btn" type="button" data-filter="opencode">opencode</button>
-          </div>
+          <div class="pills" id="providerPills" role="group" aria-label="Filter by provider"></div>
         </div>
+
+        <div class="pills" style="margin-bottom:10px;" id="filterPills" role="group" aria-label="Filter by harness"></div>
 
         <div class="pills" style="margin-bottom:14px;" id="sortPills" role="group" aria-label="Sort models">
           <button class="pill-btn active-a" type="button" data-sort="total_tokens">Sort: Total Tokens</button>
@@ -397,6 +404,9 @@
             </thead>
             <tbody id="rankingBody"></tbody>
           </table>
+        </div>
+        <div class="table-note">
+          2026 methodology: Claude Code, OpenResearch (Gemini &amp; Codex), T3 Antigravity, Antigravity CLI, Codex, Cursor Agent, and OpenCode report exact API-logged token counts. Cursor IDE rows marked <code>~est</code> are calibrated from local 2026 <code>state.vscdb</code> composer sessions (<code>contextTokensUsed</code> + assistant turn structure) because Cursor zeroes local <code>bubble.tokenCount</code>.
         </div>
       </div>
     </section>
@@ -449,27 +459,7 @@ cbash analytics --opt-in</pre>
 
   <script>
     (function () {
-      const SEED_DATA = {
-        schema_version: "tokenmaxxing/v1",
-        totals: {
-          models: 10, harnesses: 3, sessions: 937, turns: 394016,
-          input_tokens: 115435132, output_tokens: 384969589,
-          cache_read_tokens: 104902718412, cache_write_tokens: 3094429608,
-          total_tokens: 108497552741, cache_hit_pct: 97.0
-        },
-        models: [
-          { harness: "claude-code", model: "claude-opus-5-5", provider: "Anthropic", sessions: 802, turns: 360793, input_tokens: 1697084, output_tokens: 351499117, cache_read_tokens: 100104217246, cache_write_tokens: 2861014214, total_tokens: 103318427661, cache_hit_pct: 97.2, avg_output_per_turn: 974 },
-          { harness: "claude-code", model: "claude-fable-5-1", provider: "Anthropic", sessions: 71, turns: 30558, input_tokens: 406829, output_tokens: 31505116, cache_read_tokens: 3019368717, cache_write_tokens: 179758951, total_tokens: 3231039613, cache_hit_pct: 94.4, avg_output_per_turn: 1031 },
-          { harness: "claude-code", model: "claude-sonnet-5-5", provider: "Anthropic", sessions: 3, turns: 804, input_tokens: 11916, output_tokens: 781759, cache_read_tokens: 1610292089, cache_write_tokens: 45417960, total_tokens: 1656503724, cache_hit_pct: 97.3, avg_output_per_turn: 972 },
-          { harness: "codex", model: "gpt-6.2-sol", provider: "OpenAI", sessions: 41, turns: 897, input_tokens: 74793830, output_tokens: 314490, cache_read_tokens: 70832512, cache_write_tokens: 0, total_tokens: 145940832, cache_hit_pct: 48.6, avg_output_per_turn: 351 },
-          { harness: "codex", model: "gpt-6-astra", provider: "OpenAI", sessions: 1, turns: 289, input_tokens: 37741457, output_tokens: 35371, cache_read_tokens: 36601728, cache_write_tokens: 0, total_tokens: 74378556, cache_hit_pct: 49.2, avg_output_per_turn: 122 },
-          { harness: "claude-code", model: "claude-fable-5-2", provider: "Anthropic", sessions: 4, turns: 416, input_tokens: 856, output_tokens: 416400, cache_read_tokens: 52476745, cache_write_tokens: 4517035, total_tokens: 57411036, cache_hit_pct: 92.1, avg_output_per_turn: 1001 },
-          { harness: "claude-code", model: "claude-haiku-5-5", provider: "Anthropic", sessions: 8, turns: 244, input_tokens: 430, output_tokens: 411504, cache_read_tokens: 8356439, cache_write_tokens: 3721448, total_tokens: 12489821, cache_hit_pct: 69.2, avg_output_per_turn: 1686 },
-          { harness: "codex", model: "codex-auto-review", provider: "OpenAI", sessions: 4, turns: 12, input_tokens: 657681, output_tokens: 2871, cache_read_tokens: 540800, cache_write_tokens: 0, total_tokens: 1201352, cache_hit_pct: 45.1, avg_output_per_turn: 239 },
-          { harness: "opencode", model: "google/gemini-3.1-pro-preview", provider: "Google", sessions: 2, turns: 2, input_tokens: 124532, output_tokens: 1866, cache_read_tokens: 32136, cache_write_tokens: 0, total_tokens: 158534, cache_hit_pct: 20.5, avg_output_per_turn: 933 },
-          { harness: "opencode", model: "muse-spark-1.3-contributor-free", provider: "OpenCode", sessions: 1, turns: 1, input_tokens: 517, output_tokens: 1095, cache_read_tokens: 0, cache_write_tokens: 0, total_tokens: 1612, cache_hit_pct: 0.0, avg_output_per_turn: 1095 }
-        ]
-      };
+      const SEED_DATA = {"schema_version":"tokenmaxxing/v1","leaderboard_name":"Tokenmaxxing Model Leaderboard","seeded_from":"Anonymized 2026 founding usage telemetry across Claude Code, Cursor, OpenResearch (Gemini + Codex), Antigravity, Codex, and OpenCode (zero prompts, zero paths, zero emails)","updated_at":"2026-11-30T19:05:41Z","contributors":1,"totals":{"models":81,"harnesses":9,"sessions":3764,"turns":554410,"input_tokens":1882594305,"output_tokens":511377162,"cache_read_tokens":127629606231,"cache_write_tokens":3282200063,"total_tokens":133305777761,"cache_hit_pct":96.1},"models":[{"harness":"claude-code","model":"claude-opus-5-5","provider":"Anthropic","sessions":958,"turns":389606,"input_tokens":1756744,"output_tokens":379954374,"cache_read_tokens":107237697460,"cache_write_tokens":3044839105,"total_tokens":110664247683,"cache_hit_pct":97.2,"avg_output_per_turn":975},{"harness":"claude-code","model":"claude-fable-5-1","provider":"Anthropic","sessions":71,"turns":30558,"input_tokens":406829,"output_tokens":31505116,"cache_read_tokens":3019368717,"cache_write_tokens":179758951,"total_tokens":3231039613,"cache_hit_pct":94.4,"avg_output_per_turn":1030},{"harness":"cursor","model":"claude-opus-5","provider":"Anthropic","sessions":468,"turns":25426,"input_tokens":476892833,"output_tokens":11441700,"cache_read_tokens":2702392043,"cache_write_tokens":0,"total_tokens":3190726576,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"claude-code","model":"claude-sonnet-5-5","provider":"Anthropic","sessions":4,"turns":853,"input_tokens":12016,"output_tokens":803327,"cache_read_tokens":1614072081,"cache_write_tokens":45550671,"total_tokens":1660438095,"cache_hit_pct":97.3,"avg_output_per_turn":941},{"harness":"openresearch-codex","model":"gpt-rosalind-astra","provider":"OpenAI","sessions":15,"turns":9283,"input_tokens":43996985,"output_tokens":11617065,"cache_read_tokens":1467603089,"cache_write_tokens":0,"total_tokens":1523217139,"cache_hit_pct":97.1,"avg_output_per_turn":1251},{"harness":"openresearch-gemini","model":"gemini-flash-worker-agy","provider":"Google","sessions":12,"turns":4747,"input_tokens":67659191,"output_tokens":7896898,"cache_read_tokens":1307082817,"cache_write_tokens":0,"total_tokens":1382638906,"cache_hit_pct":95.1,"avg_output_per_turn":1663},{"harness":"t3-antigravity","model":"gemini-4-neon-high","provider":"Google","sessions":86,"turns":5363,"input_tokens":69125918,"output_tokens":8259209,"cache_read_tokens":1302190409,"cache_write_tokens":0,"total_tokens":1379575536,"cache_hit_pct":95.0,"avg_output_per_turn":1540},{"harness":"cursor","model":"gpt-5.6-sol","provider":"OpenAI","sessions":218,"turns":11986,"input_tokens":174271213,"output_tokens":5393700,"cache_read_tokens":987536332,"cache_write_tokens":0,"total_tokens":1167201245,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"grok-4.6","provider":"xAI","sessions":330,"turns":13111,"input_tokens":145910567,"output_tokens":5899950,"cache_read_tokens":826825678,"cache_write_tokens":0,"total_tokens":978636195,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"openresearch-gemini","model":"gemini-4-neon-xhigh","provider":"Google","sessions":38,"turns":3329,"input_tokens":34406485,"output_tokens":10863371,"cache_read_tokens":893111342,"cache_write_tokens":0,"total_tokens":938381198,"cache_hit_pct":96.3,"avg_output_per_turn":3263},{"harness":"antigravity-cli","model":"gemini-4-hydrogen-tiered-xhigh","provider":"Google","sessions":10,"turns":3083,"input_tokens":18101130,"output_tokens":5021297,"cache_read_tokens":838957155,"cache_write_tokens":0,"total_tokens":862079582,"cache_hit_pct":97.9,"avg_output_per_turn":1628},{"harness":"cursor","model":"claude-opus-5-thinking-high-fast","provider":"Anthropic","sessions":173,"turns":6296,"input_tokens":119649658,"output_tokens":2833200,"cache_read_tokens":678014543,"cache_write_tokens":0,"total_tokens":800497401,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"gpt-5.5","provider":"OpenAI","sessions":103,"turns":6784,"input_tokens":106968445,"output_tokens":3052800,"cache_read_tokens":606154265,"cache_write_tokens":0,"total_tokens":716175510,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-fable-5","provider":"Anthropic","sessions":109,"turns":5324,"input_tokens":98787637,"output_tokens":2395800,"cache_read_tokens":559796409,"cache_write_tokens":0,"total_tokens":660979846,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-4.6-opus-max-thinking","provider":"Anthropic","sessions":141,"turns":4345,"input_tokens":71057422,"output_tokens":1955250,"cache_read_tokens":402658397,"cache_write_tokens":0,"total_tokens":475671069,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"gpt-5.6-sol-high-fast","provider":"OpenAI","sessions":156,"turns":4863,"input_tokens":68809844,"output_tokens":2188350,"cache_read_tokens":389922021,"cache_write_tokens":0,"total_tokens":460920215,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"cursor-grok-4.6-high-fast","provider":"xAI","sessions":152,"turns":4228,"input_tokens":50691020,"output_tokens":1902600,"cache_read_tokens":287248721,"cache_write_tokens":0,"total_tokens":339842341,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-opus-4-7","provider":"Anthropic","sessions":32,"turns":2526,"input_tokens":49788456,"output_tokens":1136700,"cache_read_tokens":282134532,"cache_write_tokens":0,"total_tokens":333059688,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"openresearch-gemini","model":"gemini-pro-orchestrator-neon","provider":"Google","sessions":18,"turns":1331,"input_tokens":36353880,"output_tokens":3788462,"cache_read_tokens":252701020,"cache_write_tokens":0,"total_tokens":292843362,"cache_hit_pct":87.4,"avg_output_per_turn":2846},{"harness":"openresearch-codex","model":"gpt-rosalind-5.5","provider":"OpenAI","sessions":6,"turns":2100,"input_tokens":21375765,"output_tokens":3520988,"cache_read_tokens":266535040,"cache_write_tokens":0,"total_tokens":291431793,"cache_hit_pct":92.6,"avg_output_per_turn":1676},{"harness":"cursor","model":"claude-4.6-opus-high-thinking","provider":"Anthropic","sessions":58,"turns":2284,"input_tokens":37593164,"output_tokens":1027800,"cache_read_tokens":213027792,"cache_write_tokens":0,"total_tokens":251648756,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"openresearch-codex","model":"gpt-6.2-astra","provider":"OpenAI","sessions":2,"turns":1521,"input_tokens":3543326,"output_tokens":833533,"cache_read_tokens":237811840,"cache_write_tokens":0,"total_tokens":242188699,"cache_hit_pct":98.5,"avg_output_per_turn":548},{"harness":"cursor","model":"gpt-5.6-sol-xhigh-fast","provider":"OpenAI","sessions":22,"turns":1353,"input_tokens":20775519,"output_tokens":608850,"cache_read_tokens":117727887,"cache_write_tokens":0,"total_tokens":139112256,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-opus-4-7-thinking-max","provider":"Anthropic","sessions":21,"turns":1219,"input_tokens":20599579,"output_tokens":548550,"cache_read_tokens":116730904,"cache_write_tokens":0,"total_tokens":137879033,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-fable-5-thinking-high","provider":"Anthropic","sessions":47,"turns":1078,"input_tokens":19063687,"output_tokens":485100,"cache_read_tokens":108027475,"cache_write_tokens":0,"total_tokens":127576262,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"gpt-5.6-sol-xhigh","provider":"OpenAI","sessions":30,"turns":976,"input_tokens":18028211,"output_tokens":439200,"cache_read_tokens":102159821,"cache_write_tokens":0,"total_tokens":120627232,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"claude-code","model":"claude-fable-5-2","provider":"Anthropic","sessions":9,"turns":789,"input_tokens":1602,"output_tokens":926502,"cache_read_tokens":106081880,"cache_write_tokens":6983215,"total_tokens":113993199,"cache_hit_pct":93.8,"avg_output_per_turn":1174},{"harness":"cursor","model":"gpt-5.4","provider":"OpenAI","sessions":10,"turns":837,"input_tokens":12087955,"output_tokens":376650,"cache_read_tokens":68498373,"cache_write_tokens":0,"total_tokens":80962978,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"codex","model":"gpt-6.2-sol","provider":"OpenAI","sessions":41,"turns":897,"input_tokens":3961318,"output_tokens":314490,"cache_read_tokens":70832512,"cache_write_tokens":0,"total_tokens":75108320,"cache_hit_pct":94.7,"avg_output_per_turn":350},{"harness":"cursor","model":"gpt-5.6-sol-max-fast","provider":"OpenAI","sessions":21,"turns":812,"input_tokens":10467871,"output_tokens":365400,"cache_read_tokens":59317898,"cache_write_tokens":0,"total_tokens":70151169,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"grok-4.5","provider":"xAI","sessions":29,"turns":850,"input_tokens":9645872,"output_tokens":382500,"cache_read_tokens":54659875,"cache_write_tokens":0,"total_tokens":64688247,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-opus-4-8","provider":"Anthropic","sessions":6,"turns":508,"input_tokens":8678625,"output_tokens":228600,"cache_read_tokens":49178875,"cache_write_tokens":0,"total_tokens":58086100,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"gpt-5.6-sol-high","provider":"OpenAI","sessions":17,"turns":429,"input_tokens":7946913,"output_tokens":193050,"cache_read_tokens":45032495,"cache_write_tokens":0,"total_tokens":53172458,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-opus-5-thinking-max-fast","provider":"Anthropic","sessions":12,"turns":342,"input_tokens":6458889,"output_tokens":153900,"cache_read_tokens":36600351,"cache_write_tokens":0,"total_tokens":43213140,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"codex","model":"gpt-6-astra","provider":"OpenAI","sessions":1,"turns":289,"input_tokens":1139729,"output_tokens":35371,"cache_read_tokens":36601728,"cache_write_tokens":0,"total_tokens":37776828,"cache_hit_pct":97.0,"avg_output_per_turn":122},{"harness":"cursor","model":"gpt-5.5-extra-high-fast","provider":"OpenAI","sessions":27,"turns":433,"input_tokens":5053090,"output_tokens":194850,"cache_read_tokens":28634108,"cache_write_tokens":0,"total_tokens":33882048,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"cursor-auto","provider":"Cursor","sessions":23,"turns":819,"input_tokens":3677270,"output_tokens":368550,"cache_read_tokens":20837851,"cache_write_tokens":0,"total_tokens":24883671,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-opus-4-6","provider":"Anthropic","sessions":2,"turns":180,"input_tokens":3712500,"output_tokens":81000,"cache_read_tokens":21037500,"cache_write_tokens":0,"total_tokens":24831000,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-4.5-opus-high-thinking","provider":"Anthropic","sessions":2,"turns":320,"input_tokens":3439334,"output_tokens":144000,"cache_read_tokens":19489556,"cache_write_tokens":0,"total_tokens":23072890,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-4.6-opus-max-thinking-fast","provider":"Anthropic","sessions":4,"turns":160,"input_tokens":3031236,"output_tokens":72000,"cache_read_tokens":17177004,"cache_write_tokens":0,"total_tokens":20280240,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-opus-4-8-thinking-max-fast","provider":"Anthropic","sessions":3,"turns":145,"input_tokens":2924488,"output_tokens":65250,"cache_read_tokens":16572096,"cache_write_tokens":0,"total_tokens":19561834,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"grok-4.7","provider":"xAI","sessions":11,"turns":208,"input_tokens":2344341,"output_tokens":93600,"cache_read_tokens":13284574,"cache_write_tokens":0,"total_tokens":15722515,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"gpt-5.5-extra-high","provider":"OpenAI","sessions":9,"turns":153,"input_tokens":2153666,"output_tokens":68850,"cache_read_tokens":12204085,"cache_write_tokens":0,"total_tokens":14426601,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"claude-code","model":"claude-haiku-5-5","provider":"Anthropic","sessions":17,"turns":322,"input_tokens":586,"output_tokens":558592,"cache_read_tokens":9029886,"cache_write_tokens":4752252,"total_tokens":14341316,"cache_hit_pct":65.5,"avg_output_per_turn":1734},{"harness":"t3-antigravity","model":"claude-opus-5-5-high","provider":"Anthropic","sessions":5,"turns":113,"input_tokens":1013642,"output_tokens":151855,"cache_read_tokens":13069905,"cache_write_tokens":0,"total_tokens":14235402,"cache_hit_pct":92.8,"avg_output_per_turn":1343},{"harness":"cursor","model":"claude-fable-5-1","provider":"Anthropic","sessions":6,"turns":141,"input_tokens":2055604,"output_tokens":63450,"cache_read_tokens":11648404,"cache_write_tokens":0,"total_tokens":13767458,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"composer-2-fast","provider":"Cursor","sessions":71,"turns":589,"input_tokens":2016601,"output_tokens":265050,"cache_read_tokens":11427206,"cache_write_tokens":0,"total_tokens":13708857,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-fable-5-thinking-max","provider":"Anthropic","sessions":4,"turns":95,"input_tokens":1774432,"output_tokens":42750,"cache_read_tokens":10055106,"cache_write_tokens":0,"total_tokens":11872288,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"t3-antigravity","model":"gemini-4-hydrogen-tiered-xhigh","provider":"Google","sessions":3,"turns":68,"input_tokens":802971,"output_tokens":146518,"cache_read_tokens":8806483,"cache_write_tokens":0,"total_tokens":9755972,"cache_hit_pct":91.6,"avg_output_per_turn":2154},{"harness":"cursor-agent","model":"gemini-4-argon","provider":"Google","sessions":1,"turns":2,"input_tokens":915772,"output_tokens":38778,"cache_read_tokens":8036004,"cache_write_tokens":0,"total_tokens":8990554,"cache_hit_pct":89.8,"avg_output_per_turn":19389},{"harness":"cursor","model":"gpt-5.4-xhigh-fast","provider":"OpenAI","sessions":5,"turns":150,"input_tokens":1242045,"output_tokens":67500,"cache_read_tokens":7038241,"cache_write_tokens":0,"total_tokens":8347786,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"composer-1.5","provider":"Cursor","sessions":25,"turns":270,"input_tokens":1219236,"output_tokens":121500,"cache_read_tokens":6908912,"cache_write_tokens":0,"total_tokens":8249648,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"auto-smart","provider":"Cursor","sessions":12,"turns":137,"input_tokens":1051803,"output_tokens":61650,"cache_read_tokens":5960191,"cache_write_tokens":0,"total_tokens":7073644,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"gpt-5.4-medium","provider":"OpenAI","sessions":4,"turns":95,"input_tokens":995976,"output_tokens":42750,"cache_read_tokens":5643849,"cache_write_tokens":0,"total_tokens":6682575,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-opus-4-8-thinking-max","provider":"Anthropic","sessions":8,"turns":74,"input_tokens":894687,"output_tokens":33300,"cache_read_tokens":5069875,"cache_write_tokens":0,"total_tokens":5997862,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-fable-5-thinking-medium","provider":"Anthropic","sessions":4,"turns":51,"input_tokens":684081,"output_tokens":22950,"cache_read_tokens":3876448,"cache_write_tokens":0,"total_tokens":4583479,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"gpt-5.6-sol-medium","provider":"OpenAI","sessions":3,"turns":48,"input_tokens":610782,"output_tokens":21600,"cache_read_tokens":3461098,"cache_write_tokens":0,"total_tokens":4093480,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-fable-5-1-thinking-high","provider":"Anthropic","sessions":3,"turns":41,"input_tokens":576475,"output_tokens":18450,"cache_read_tokens":3266682,"cache_write_tokens":0,"total_tokens":3861607,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"grok-4.7-high-fast","provider":"xAI","sessions":4,"turns":65,"input_tokens":552850,"output_tokens":29250,"cache_read_tokens":3132804,"cache_write_tokens":0,"total_tokens":3714904,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-fable-5-1-thinking-medium","provider":"Anthropic","sessions":1,"turns":42,"input_tokens":528678,"output_tokens":18900,"cache_read_tokens":2995836,"cache_write_tokens":0,"total_tokens":3543414,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-fable-5-thinking-xhigh","provider":"Anthropic","sessions":2,"turns":32,"input_tokens":418888,"output_tokens":14400,"cache_read_tokens":2373688,"cache_write_tokens":0,"total_tokens":2806976,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"gemini-3.1-pro","provider":"Google","sessions":5,"turns":33,"input_tokens":304120,"output_tokens":14850,"cache_read_tokens":1723332,"cache_write_tokens":0,"total_tokens":2042302,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor-agent","model":"gemini-3.1-pro","provider":"Google","sessions":1,"turns":2,"input_tokens":272582,"output_tokens":31467,"cache_read_tokens":1597927,"cache_write_tokens":0,"total_tokens":1901976,"cache_hit_pct":85.4,"avg_output_per_turn":15733},{"harness":"cursor","model":"cursor-grok-4.5-high-fast","provider":"xAI","sessions":2,"turns":24,"input_tokens":246226,"output_tokens":10800,"cache_read_tokens":1395270,"cache_write_tokens":0,"total_tokens":1652296,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor-agent","model":"grok-4.7","provider":"xAI","sessions":1,"turns":1,"input_tokens":85614,"output_tokens":14331,"cache_read_tokens":1403776,"cache_write_tokens":0,"total_tokens":1503721,"cache_hit_pct":94.3,"avg_output_per_turn":14331},{"harness":"cursor","model":"cursor-grok-4.6-high","provider":"xAI","sessions":1,"turns":19,"input_tokens":218080,"output_tokens":8550,"cache_read_tokens":1235781,"cache_write_tokens":0,"total_tokens":1462411,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"antigravity-cli","model":"gemini-4-neon-low","provider":"Google","sessions":26,"turns":54,"input_tokens":636141,"output_tokens":16885,"cache_read_tokens":715248,"cache_write_tokens":0,"total_tokens":1368274,"cache_hit_pct":52.9,"avg_output_per_turn":312},{"harness":"cursor","model":"composer-2.5-fast","provider":"Cursor","sessions":3,"turns":31,"input_tokens":187290,"output_tokens":13950,"cache_read_tokens":1061295,"cache_write_tokens":0,"total_tokens":1262535,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"gpt-5.5-medium","provider":"OpenAI","sessions":2,"turns":26,"input_tokens":183332,"output_tokens":11700,"cache_read_tokens":1038875,"cache_write_tokens":0,"total_tokens":1233907,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor-agent","model":"claude-sonnet-5","provider":"Anthropic","sessions":12,"turns":21,"input_tokens":116,"output_tokens":46317,"cache_read_tokens":765295,"cache_write_tokens":315869,"total_tokens":1127597,"cache_hit_pct":70.8,"avg_output_per_turn":2205},{"harness":"cursor","model":"claude-4.5-sonnet","provider":"Anthropic","sessions":1,"turns":20,"input_tokens":136740,"output_tokens":9000,"cache_read_tokens":774860,"cache_write_tokens":0,"total_tokens":920600,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"gpt-5.4-high","provider":"OpenAI","sessions":4,"turns":21,"input_tokens":110250,"output_tokens":9450,"cache_read_tokens":624750,"cache_write_tokens":0,"total_tokens":744450,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"codex","model":"codex-auto-review","provider":"OpenAI","sessions":4,"turns":12,"input_tokens":116881,"output_tokens":2871,"cache_read_tokens":540800,"cache_write_tokens":0,"total_tokens":660552,"cache_hit_pct":82.2,"avg_output_per_turn":239},{"harness":"cursor","model":"composer-2","provider":"Cursor","sessions":8,"turns":26,"input_tokens":89175,"output_tokens":11700,"cache_read_tokens":505314,"cache_write_tokens":0,"total_tokens":606189,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"cursor","model":"claude-4.6-sonnet-medium-thinking","provider":"Anthropic","sessions":2,"turns":14,"input_tokens":67501,"output_tokens":6300,"cache_read_tokens":382499,"cache_write_tokens":0,"total_tokens":456300,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"openresearch-codex","model":"gpt-6-astra","provider":"OpenAI","sessions":1,"turns":9,"input_tokens":48337,"output_tokens":959,"cache_read_tokens":318208,"cache_write_tokens":0,"total_tokens":367504,"cache_hit_pct":86.8,"avg_output_per_turn":106},{"harness":"opencode","model":"google/gemini-3.1-pro-preview","provider":"Google","sessions":2,"turns":4,"input_tokens":124532,"output_tokens":1866,"cache_read_tokens":32136,"cache_write_tokens":0,"total_tokens":158534,"cache_hit_pct":20.5,"avg_output_per_turn":466},{"harness":"cursor","model":"gpt-5.6-sol-low-fast","provider":"OpenAI","sessions":1,"turns":6,"input_tokens":14081,"output_tokens":2700,"cache_read_tokens":79789,"cache_write_tokens":0,"total_tokens":96570,"cache_hit_pct":85.0,"avg_output_per_turn":450,"estimated":true},{"harness":"antigravity-cli","model":"gemini-4-neon-high","provider":"Google","sessions":1,"turns":3,"input_tokens":29133,"output_tokens":2390,"cache_read_tokens":45826,"cache_write_tokens":0,"total_tokens":77349,"cache_hit_pct":61.1,"avg_output_per_turn":796},{"harness":"t3-antigravity","model":"gemini-4-hydrogen-tiered-high","provider":"Google","sessions":1,"turns":4,"input_tokens":12237,"output_tokens":3419,"cache_read_tokens":19185,"cache_write_tokens":0,"total_tokens":34841,"cache_hit_pct":61.1,"avg_output_per_turn":854},{"harness":"cursor-agent","model":"gpt-5.4-mini","provider":"OpenAI","sessions":1,"turns":1,"input_tokens":6605,"output_tokens":661,"cache_read_tokens":16896,"cache_write_tokens":0,"total_tokens":24162,"cache_hit_pct":71.9,"avg_output_per_turn":661}]};
 
       const root = document.documentElement;
       const themeBtn = document.getElementById("themeToggle");
@@ -498,7 +488,8 @@ cbash analytics --opt-in</pre>
       }
 
       let activeData = SEED_DATA;
-      let activeFilter = "all";
+      let activeHarness = "all";
+      let activeProvider = "all";
       let activeSort = "total_tokens";
       let xMode = "total";
 
@@ -516,7 +507,7 @@ cbash analytics --opt-in</pre>
       function renderHarnesses() {
         const byH = {};
         activeData.models.forEach(function (m) {
-          if (!byH[m.harness]) byH[m.harness] = { harness: m.harness, total: 0, output: 0, sessions: 0, inAll: 0, cacheRd: 0, models: 0 };
+          if (!byH[m.harness]) byH[m.harness] = { harness: m.harness, total: 0, output: 0, sessions: 0, inAll: 0, cacheRd: 0, models: 0, estimated: Boolean(m.estimated) };
           const h = byH[m.harness];
           h.total += m.total_tokens;
           h.output += m.output_tokens;
@@ -526,26 +517,68 @@ cbash analytics --opt-in</pre>
           h.models += 1;
         });
         const list = Object.values(byH).sort(function (a, b) { return b.total - a.total; });
-        const maxSess = Math.max.apply(null, list.map(function (h) { return h.sessions; })) || 1;
+        const maxLog = Math.log10(Math.max(1000, list[0] ? list[0].total : 1000));
         const el = document.getElementById("harnessBars");
         el.innerHTML = list.map(function (h) {
           const cachePct = h.inAll ? ((100 * h.cacheRd) / h.inAll).toFixed(1) : "0.0";
-          const barW = Math.max(4, Math.round((100 * h.sessions) / maxSess));
-          const cls = h.harness === "claude-code" ? "" : "amber";
+          const barW = Math.max(6, Math.round((100 * Math.log10(Math.max(1000, h.total))) / maxLog));
+          const isGreen = h.harness === "claude-code" || h.harness.indexOf("gemini") !== -1 || h.harness.indexOf("antigravity") !== -1;
+          const cls = isGreen ? "" : "amber";
+          const estTag = h.estimated ? '<span class="est-tag">~est</span>' : '';
           return (
             '<div class="harness-card">' +
               '<div class="harness-top">' +
-                '<strong>' + h.harness + '</strong>' +
-                '<span style="color:' + (cls ? 'var(--amber)' : 'var(--green)') + ';">' + fmtTok(h.total) + ' tokens</span>' +
+                '<strong>' + h.harness + estTag + '</strong>' +
+                '<span style="color:' + (cls ? 'var(--amber)' : 'var(--green)') + ';">' + (h.estimated ? '~' : '') + fmtTok(h.total) + '</span>' +
               '</div>' +
               '<div class="bar-track"><div class="bar-fill ' + cls + '" style="width:' + barW + '%;"></div></div>' +
               '<div class="harness-meta">' +
-                '<span>' + h.sessions + ' sessions · ' + h.models + ' models</span>' +
-                '<span>Cache hit: ' + cachePct + '% · Out: ' + fmtTok(h.output) + '</span>' +
+                '<span>' + h.sessions.toLocaleString() + ' sess · ' + h.models + ' models</span>' +
+                '<span>Cache ' + cachePct + '% · Out ' + fmtTok(h.output) + '</span>' +
               '</div>' +
             '</div>'
           );
         }).join("");
+      }
+
+      function renderFilterPills() {
+        const provCounts = {};
+        const harnCounts = {};
+        activeData.models.forEach(function (m) {
+          provCounts[m.provider] = (provCounts[m.provider] || 0) + m.total_tokens;
+          harnCounts[m.harness] = (harnCounts[m.harness] || 0) + m.total_tokens;
+        });
+        const providers = Object.keys(provCounts).sort(function (a, b) { return provCounts[b] - provCounts[a]; });
+        const harnesses = Object.keys(harnCounts).sort(function (a, b) { return harnCounts[b] - harnCounts[a]; });
+
+        const pWrap = document.getElementById("providerPills");
+        pWrap.innerHTML =
+          '<button class="pill-btn ' + (activeProvider === "all" ? "active" : "") + '" type="button" data-provider="all">All Providers</button>' +
+          providers.map(function (p) {
+            return '<button class="pill-btn ' + (activeProvider === p ? "active" : "") + '" type="button" data-provider="' + p + '">' + p + ' (' + fmtTok(provCounts[p]) + ')</button>';
+          }).join("");
+
+        const hWrap = document.getElementById("filterPills");
+        hWrap.innerHTML =
+          '<button class="pill-btn ' + (activeHarness === "all" ? "active" : "") + '" type="button" data-filter="all">All Harnesses (' + activeData.models.length + ')</button>' +
+          harnesses.map(function (h) {
+            return '<button class="pill-btn ' + (activeHarness === h ? "active" : "") + '" type="button" data-filter="' + h + '">' + h + '</button>';
+          }).join("");
+
+        pWrap.querySelectorAll("[data-provider]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            activeProvider = btn.getAttribute("data-provider");
+            renderFilterPills();
+            renderTable();
+          });
+        });
+        hWrap.querySelectorAll("[data-filter]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            activeHarness = btn.getAttribute("data-filter");
+            renderFilterPills();
+            renderTable();
+          });
+        });
       }
 
       function renderPareto() {
@@ -565,8 +598,8 @@ cbash analytics --opt-in</pre>
         const xs = models.map(function (m) {
           return xMode === "total" ? Math.log10(Math.max(100, m.total_tokens)) : m.avg_output_per_turn;
         });
-        const minX = xMode === "total" ? 3 : 0;
-        const maxX = xMode === "total" ? Math.max(11.4, Math.ceil(Math.max.apply(null, xs))) : Math.max(1800, Math.max.apply(null, xs) * 1.1);
+        const minX = xMode === "total" ? 4 : 0;
+        const maxX = xMode === "total" ? Math.max(11.4, Math.ceil(Math.max.apply(null, xs))) : Math.max(3600, Math.max.apply(null, xs) * 1.1);
         const maxOutLog = Math.log10(Math.max.apply(null, models.map(function (m) { return Math.max(10, m.output_tokens); })));
 
         function px(val) { return padL + ((val - minX) / (maxX - minX)) * plotW; }
@@ -574,11 +607,10 @@ cbash analytics --opt-in</pre>
 
         const pts = models.map(function (m, i) {
           const xVal = xs[i];
-          const r = 5 + Math.max(0, (Math.log10(Math.max(10, m.output_tokens)) / maxOutLog)) * 13;
+          const r = 4.5 + Math.max(0, (Math.log10(Math.max(10, m.output_tokens)) / maxOutLog)) * 12;
           return { m: m, xVal: xVal, x: px(xVal), y: py(m.cache_hit_pct), r: r };
         });
 
-        // Compute non-dominated Pareto frontier (maximizing both xVal and cache_hit_pct)
         const frontier = pts.filter(function (p) {
           return !pts.some(function (q) {
             return q !== p && q.xVal >= p.xVal && q.m.cache_hit_pct >= p.m.cache_hit_pct && (q.xVal > p.xVal || q.m.cache_hit_pct > p.m.cache_hit_pct);
@@ -592,12 +624,12 @@ cbash analytics --opt-in</pre>
           out += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end" fill="' + cMuted + '" font-family="monospace" font-size="10.5">' + pct + '%</text>';
         });
 
-        const xTicks = xMode === "total" ? [3, 5, 7, 9, 11] : [0, 400, 800, 1200, 1600];
+        const xTicks = xMode === "total" ? [4, 6, 8, 10, 11] : [0, 900, 1800, 2700, 3600];
         xTicks.forEach(function (tick) {
           const x = px(tick);
           if (x < padL || x > W - padR) return;
           out += '<line x1="' + x + '" y1="' + padT + '" x2="' + x + '" y2="' + (H - padB) + '" stroke="' + cLine + '" stroke-width="1" stroke-dasharray="2 3" />';
-          const label = xMode === "total" ? (tick === 3 ? "1K" : tick === 5 ? "100K" : tick === 7 ? "10M" : tick === 9 ? "1B" : "100B") : String(tick);
+          const label = xMode === "total" ? (tick === 4 ? "10K" : tick === 6 ? "1M" : tick === 8 ? "100M" : tick === 10 ? "10B" : "100B") : String(tick);
           out += '<text x="' + x + '" y="' + (H - padB + 16) + '" text-anchor="middle" fill="' + cMuted + '" font-family="monospace" font-size="10.5">' + label + '</text>';
         });
 
@@ -610,26 +642,33 @@ cbash analytics --opt-in</pre>
           out += '<path d="' + d + '" fill="none" stroke="' + cGreen + '" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.85" />';
         }
 
-        pts.forEach(function (p, idx) {
+        const cBg = cs.getPropertyValue("--bg-subtle").trim() || "#080808";
+        const labelPlacements = {
+          "claude-code:claude-opus-5-5": { dx: -18, dy: 24, anchor: "end", label: "claude-opus-5-5" },
+          "claude-code:claude-fable-5-1": { dx: 18, dy: -6, anchor: "start", label: "claude-fable-5-1" },
+          "cursor:claude-opus-5": { dx: 16, dy: 16, anchor: "start", label: "claude-opus-5 (cursor)" },
+          "openresearch-codex:gpt-rosalind-astra": { dx: 0, dy: -16, anchor: "middle", label: "gpt-rosalind-astra" },
+          "openresearch-gemini:gemini-4-neon-xhigh": { dx: -24, dy: -10, anchor: "end", label: "gemini-4-neon-xhigh" },
+          "cursor:grok-4.6": { dx: -4, dy: 28, anchor: "middle", label: "grok-4.6 (cursor)" },
+          "claude-code:claude-haiku-5-5": { dx: 12, dy: 4, anchor: "start", label: "claude-haiku-5-5" }
+        };
+
+        pts.forEach(function (p) {
           const isAnthropic = p.m.provider === "Anthropic";
           const fill = isAnthropic ? cGreen : cAmber;
-          const shortName = p.m.model.replace("google/", "").replace("-contributor-free", "");
+          const dash = p.m.estimated ? ' stroke-dasharray="2.5 2"' : '';
+          const opacity = p.m.estimated ? "0.14" : "0.22";
           out += '<g>';
-          out += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r.toFixed(1) + '" fill="' + fill + '" fill-opacity="0.22" stroke="' + fill + '" stroke-width="1.75">' +
-            '<title>' + p.m.model + ' (' + p.m.harness + ')\nTotal: ' + fmtTok(p.m.total_tokens) + '\nOutput: ' + fmtTok(p.m.output_tokens) + '\nCache Hit: ' + p.m.cache_hit_pct + '%</title></circle>';
-          const labelPlacements = {
-            "claude-opus-5-5": { dx: -(p.r + 6), dy: -10, anchor: "end" },
-            "claude-fable-5-1": { dx: p.r + 6, dy: 16, anchor: "start" },
-            "claude-sonnet-5-5": { dx: -(p.r + 6), dy: 4, anchor: "end" },
-            "gpt-6.2-sol": { dx: p.r + 6, dy: 4, anchor: "start" },
-            "gpt-6-astra": { dx: -(p.r + 6), dy: 4, anchor: "end" },
-            "claude-haiku-5-5": { dx: p.r + 6, dy: 4, anchor: "start" }
-          };
-          const lp = labelPlacements[p.m.model];
-          if (lp) {
-            out += '<text x="' + (p.x + lp.dx).toFixed(1) + '" y="' + (p.y + lp.dy).toFixed(1) + '" text-anchor="' + lp.anchor + '" fill="' + cInk + '" font-family="monospace" font-size="10.5">' + shortName + '</text>';
-          }
+          out += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r.toFixed(1) + '" fill="' + fill + '" fill-opacity="' + opacity + '" stroke="' + fill + '" stroke-width="1.6"' + dash + '>' +
+            '<title>' + p.m.model + ' (' + p.m.harness + (p.m.estimated ? ', ~est' : '') + ')\nProvider: ' + p.m.provider + '\nTotal: ' + (p.m.estimated ? '~' : '') + fmtTok(p.m.total_tokens) + '\nOutput: ' + fmtTok(p.m.output_tokens) + '\nCache Hit: ' + p.m.cache_hit_pct + '%</title></circle>';
           out += '</g>';
+        });
+
+        pts.forEach(function (p) {
+          const lp = labelPlacements[p.m.harness + ":" + p.m.model];
+          if (lp && xMode === "total") {
+            out += '<text x="' + (p.x + lp.dx).toFixed(1) + '" y="' + (p.y + lp.dy).toFixed(1) + '" text-anchor="' + lp.anchor + '" fill="' + cInk + '" stroke="' + cBg + '" stroke-width="3.5" paint-order="stroke" font-family="monospace" font-size="10">' + lp.label + '</text>';
+          }
         });
 
         svg.innerHTML = out;
@@ -637,18 +676,21 @@ cbash analytics --opt-in</pre>
 
       function renderTable() {
         const filtered = activeData.models.filter(function (m) {
-          return activeFilter === "all" || m.harness === activeFilter;
+          const okH = activeHarness === "all" || m.harness === activeHarness;
+          const okP = activeProvider === "all" || m.provider === activeProvider;
+          return okH && okP;
         }).slice().sort(function (a, b) {
           return (b[activeSort] || 0) - (a[activeSort] || 0);
         });
 
         const tbody = document.getElementById("rankingBody");
         tbody.innerHTML = filtered.map(function (m, idx) {
-          const badgeCls = m.harness === "claude-code" ? "g" : "a";
+          const badgeCls = (m.harness === "claude-code" || m.harness.indexOf("gemini") !== -1 || m.harness.indexOf("antigravity") !== -1) ? "g" : "a";
+          const estTag = m.estimated ? '<span class="est-tag">~est</span>' : '';
           return (
             '<tr>' +
               '<td class="rank-num">' + String(idx + 1).padStart(2, "0") + '</td>' +
-              '<td class="model-name">' + m.model + '</td>' +
+              '<td class="model-name">' + m.model + estTag + '</td>' +
               '<td>' + m.provider + '</td>' +
               '<td><span class="badge ' + badgeCls + '">' + m.harness + '</span></td>' +
               '<td class="num">' + m.sessions.toLocaleString() + '</td>' +
@@ -657,7 +699,7 @@ cbash analytics --opt-in</pre>
               '<td class="num" style="color:' + (m.cache_hit_pct >= 80 ? 'var(--green)' : 'var(--amber)') + ';">' + Number(m.cache_hit_pct).toFixed(1) + '%</td>' +
               '<td class="num" style="color:var(--green);">' + fmtTok(m.output_tokens) + '</td>' +
               '<td class="num">' + m.avg_output_per_turn.toLocaleString() + '</td>' +
-              '<td class="num"><strong>' + fmtTok(m.total_tokens) + '</strong></td>' +
+              '<td class="num"><strong>' + (m.estimated ? '~' : '') + fmtTok(m.total_tokens) + '</strong></td>' +
             '</tr>'
           );
         }).join("");
@@ -668,14 +710,6 @@ cbash analytics --opt-in</pre>
           xMode = btn.getAttribute("data-xmode");
           document.querySelectorAll("[data-xmode]").forEach(function (b) { b.classList.toggle("active", b === btn); });
           renderPareto();
-        });
-      });
-
-      document.querySelectorAll("[data-filter]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          activeFilter = btn.getAttribute("data-filter");
-          document.querySelectorAll("[data-filter]").forEach(function (b) { b.classList.toggle("active", b === btn); });
-          renderTable();
         });
       });
 
@@ -701,6 +735,7 @@ cbash analytics --opt-in</pre>
       function renderAll() {
         renderKpis();
         renderHarnesses();
+        renderFilterPills();
         renderPareto();
         renderTable();
       }
