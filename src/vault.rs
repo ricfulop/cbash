@@ -30,8 +30,26 @@ pub const VAULT_KDF: &str = "argon2id";
 pub const DEFAULT_M_COST_KIB: u32 = 65_536;
 pub const DEFAULT_T_COST: u32 = 3;
 pub const DEFAULT_P_COST: u32 = 4;
+const MIN_M_COST_KIB: u32 = 8_192;
+const MAX_M_COST_KIB: u32 = 1_048_576;
+const MIN_T_COST: u32 = 1;
+const MAX_T_COST: u32 = 32;
+const MIN_P_COST: u32 = 1;
+const MAX_P_COST: u32 = 16;
 const SALT_LEN: usize = 16;
 const NONCE_LEN: usize = 24;
+
+fn validate_kdf_params(m_cost: u32, t_cost: u32, p_cost: u32) -> Result<(), SpecError> {
+    if !(MIN_M_COST_KIB..=MAX_M_COST_KIB).contains(&m_cost)
+        || !(MIN_T_COST..=MAX_T_COST).contains(&t_cost)
+        || !(MIN_P_COST..=MAX_P_COST).contains(&p_cost)
+    {
+        return Err(SpecError::Auth(format!(
+            "vault KDF parameters out of safe bounds (m={m_cost} KiB, t={t_cost}, p={p_cost})"
+        )));
+    }
+    Ok(())
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct VaultFile {
@@ -61,12 +79,15 @@ pub fn vault_status(state_dir: &Path) -> VaultCapability {
 fn build_aad(
     version: u32,
     kdf: &str,
+    cipher: &str,
     m_cost: u32,
     t_cost: u32,
     p_cost: u32,
     salt_b64: &str,
 ) -> String {
-    format!("cbash/vault/v{version}|{kdf}|m={m_cost}|t={t_cost}|p={p_cost}|salt={salt_b64}")
+    format!(
+        "cbash/vault/v{version}|{kdf}|{cipher}|m={m_cost}|t={t_cost}|p={p_cost}|salt={salt_b64}"
+    )
 }
 
 fn derive_key(
@@ -157,7 +178,15 @@ fn encrypt_and_save(
     let nonce = XNonce::from_slice(&nonce_bytes);
 
     let salt_b64 = BASE64.encode(salt);
-    let aad = build_aad(VAULT_VERSION, VAULT_KDF, m_cost, t_cost, p_cost, &salt_b64);
+    let aad = build_aad(
+        VAULT_VERSION,
+        VAULT_KDF,
+        VAULT_CIPHER,
+        m_cost,
+        t_cost,
+        p_cost,
+        &salt_b64,
+    );
 
     let plaintext =
         Zeroizing::new(serde_json::to_string(secrets).map_err(|err| {
@@ -213,6 +242,7 @@ fn load_and_decrypt(
             "vault header failed verification (unsupported version, kdf, or cipher)".to_string(),
         ));
     }
+    validate_kdf_params(file.m_cost, file.t_cost, file.p_cost)?;
 
     let salt_vec = BASE64
         .decode(file.salt.as_bytes())
@@ -237,6 +267,7 @@ fn load_and_decrypt(
     let aad = build_aad(
         file.version,
         &file.kdf,
+        &file.cipher,
         file.m_cost,
         file.t_cost,
         file.p_cost,
@@ -325,12 +356,14 @@ pub fn set_secret(
     let pass = Zeroizing::new(passphrase.to_string());
     let val = Zeroizing::new(value.to_string());
     let path = vault_path(state_dir);
-    let (file, salt, mut secrets) = load_and_decrypt(&path, &pass)?;
+    let (file, _old_salt, mut secrets) = load_and_decrypt(&path, &pass)?;
     secrets.0.insert(key.to_string(), val.as_str().to_string());
+    let mut fresh_salt = [0u8; SALT_LEN];
+    OsRng.fill_bytes(&mut fresh_salt);
     encrypt_and_save(
         &path,
         &pass,
-        &salt,
+        &fresh_salt,
         file.m_cost,
         file.t_cost,
         file.p_cost,
@@ -365,13 +398,15 @@ pub fn remove_secret(state_dir: &Path, passphrase: &str, key: &str) -> Result<bo
     validate_secret_key(key)?;
     let pass = Zeroizing::new(passphrase.to_string());
     let path = vault_path(state_dir);
-    let (file, salt, mut secrets) = load_and_decrypt(&path, &pass)?;
+    let (file, _old_salt, mut secrets) = load_and_decrypt(&path, &pass)?;
     let existed = secrets.0.remove(key).is_some();
     if existed {
+        let mut fresh_salt = [0u8; SALT_LEN];
+        OsRng.fill_bytes(&mut fresh_salt);
         encrypt_and_save(
             &path,
             &pass,
-            &salt,
+            &fresh_salt,
             file.m_cost,
             file.t_cost,
             file.p_cost,
@@ -514,5 +549,24 @@ mod tests {
         let tmp = TempDir::new().unwrap();
         let res = resolve_secret_ref(tmp.path(), "env:FOO").unwrap();
         assert!(res.is_none());
+    }
+
+    #[test]
+    fn vault_rotates_salt_and_nonce_on_update_and_rejects_dos_kdf_params() {
+        let tmp = TempDir::new().unwrap();
+        let path = init_vault(tmp.path(), "strong-passphrase-test").unwrap();
+        let doc0: VaultFile = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+
+        set_secret(tmp.path(), "strong-passphrase-test", "K1", "val-1").unwrap();
+        let doc1: VaultFile = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_ne!(doc0.salt, doc1.salt, "salt must rotate on every write");
+        assert_ne!(doc0.nonce, doc1.nonce, "nonce must rotate on every write");
+
+        // Tampered huge m_cost must fail fast before Argon2id tries to allocate gigabytes.
+        let mut dos_doc = doc1.clone();
+        dos_doc.m_cost = 8_000_000;
+        fs::write(&path, serde_json::to_vec_pretty(&dos_doc).unwrap()).unwrap();
+        let err = get_secret(tmp.path(), "strong-passphrase-test", "K1").unwrap_err();
+        assert_eq!(err.exit_code(), ExitCode::AuthError);
     }
 }
