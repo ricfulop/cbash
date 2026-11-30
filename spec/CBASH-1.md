@@ -2,7 +2,7 @@
 
 Status: Draft v0.4.0
 Spec URI: `cbash/v1`
-Copyright (c) 2026, written by Ric Fulop, MIT Center for Bits and Atoms. MIT License.
+Copyright (c) 2026, written by [Ric Fulop](https://pub.cba.mit.edu/ric.fulop/home/), MIT Center for Bits and Atoms. MIT License.
 
 This document defines a uniform command-line contract for AI CLIs, free open-model inference endpoints, compute and sandbox accounts, encrypted local secrets, and multi-agent orchestrators across macOS, Linux, and Windows terminals.
 

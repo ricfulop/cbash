@@ -194,4 +194,4 @@ cbash conformance ./my-custom-ai-cli --json
 
 ## License & Attribution
 
-MIT License — (c) 2026, written by Ric Fulop, MIT Center for Bits and Atoms. See [`LICENSE`](LICENSE).
+MIT License — (c) 2026, written by [Ric Fulop](https://pub.cba.mit.edu/ric.fulop/home/), MIT Center for Bits and Atoms. See [`LICENSE`](LICENSE).

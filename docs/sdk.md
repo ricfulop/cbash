@@ -2,7 +2,7 @@
 
 Connect your IDE extension, agent orchestrator, MCP server, or desktop/CLI app to every AI subscription and compute cluster already signed in on the user's machine — without asking for API keys, parsing vendor credential files, or breaking existing CLI configs.
 
-> Copyright (c) 2026, written by Ric Fulop, MIT Center for Bits and Atoms. MIT License.
+> Copyright (c) 2026, written by [Ric Fulop](https://pub.cba.mit.edu/ric.fulop/home/), MIT Center for Bits and Atoms. MIT License.
 
 ---
 
