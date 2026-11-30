@@ -1,191 +1,200 @@
 <p align="center">
-  <img src="assets/cbash-logo.svg" alt="cbash logo" width="560" />
+  <img src="assets/cbash-logo.svg" alt="cbash logo" width="540" />
 </p>
 
 <p align="center">
-  <strong>One fast POSIX CLI hub for every AI model, free inference endpoint, compute cluster, and encrypted secret.</strong>
+  <strong>One 8 ms Rust CLI &amp; Developer SDK for every AI model, multi-account login, GPU cluster, and 2FA encrypted vault on your machine.</strong>
 </p>
 
 <p align="center">
-  <a href="spec/CBASH-1.md">Specification (CBASH-1)</a>
-  &middot;
-  <a href="docs/oauth-and-identity.md">OAuth &amp; Rig Cards</a>
-  &middot;
-  <a href="docs/compute-and-free-inference.md">Free Inference &amp; Compute</a>
-  &middot;
-  <a href="docs/vault-security.md">Encrypted Vault</a>
-  &middot;
-  <a href="docs/orchestrator-integration.md">Orchestrator Integration</a>
-  &middot;
-  <a href="docs/sdk.md">Developer SDK</a>
+  <a href="https://github.com/ricfulop/cbash/releases/latest"><img src="https://img.shields.io/github/v/release/ricfulop/cbash?style=flat-square&color=00e676&labelColor=0a0a0a" alt="Latest Release" /></a>
+  <a href="https://github.com/ricfulop/cbash/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ricfulop/cbash/ci.yml?style=flat-square&label=CI&color=00e676&labelColor=0a0a0a" alt="CI Status" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ffb000?style=flat-square&labelColor=0a0a0a" alt="MIT License" /></a>
+  <a href="https://cbash.ai"><img src="https://img.shields.io/badge/site-cbash.ai-00e676?style=flat-square&labelColor=0a0a0a" alt="cbash.ai" /></a>
+  <a href="https://cbash.ai/tokenmaxxing/"><img src="https://img.shields.io/badge/leaderboard-tokenmaxxing-ffb000?style=flat-square&labelColor=0a0a0a" alt="Tokenmaxxing Leaderboard" /></a>
+</p>
+
+<p align="center">
+  <a href="https://cbash.ai">Website</a>
   &middot;
   <a href="https://cbash.ai/tokenmaxxing/">Tokenmaxxing Leaderboard</a>
   &middot;
-  <a href="docs/slopalitics-telemetry.md">Analytics &amp; Telemetry</a>
+  <a href="docs/sdk.md">Developer SDK</a>
+  &middot;
+  <a href="spec/CBASH-1.md">CBASH-1 Spec</a>
+  &middot;
+  <a href="docs/vault-security.md">2FA Vault &amp; Security</a>
+  &middot;
+  <a href="docs/compute-and-free-inference.md">Free Models &amp; GPUs</a>
 </p>
 
 ---
 
-AI CLIs disagree on every flag, auth directory, and exit code. Compute tools and sandboxes multiply the problem across Modal, Tinker, HF Jobs, Open Research, Kubernetes, Vercel Sandboxes, Prime Intellect, Slurm, and Ray.
+## Install in 10 Seconds
 
-`cbash` puts one fast Rust binary and one POSIX contract in front of all of them. Connect a coding tool or orchestrator once via `cbash capabilities --json` and expose:
-
-1. **Multi-account AI CLIs** (`claude`, `codex`, `grok`, `gemini`, `opencode`, `ollama`, `local`, `posix`) with isolated personal, edu, and business profiles.
-2. **Built-in free open-model inference** (`open-research`, `huggingface`, `openrouter`, and local `ollama`) discoverable out of the box via `cbash free`.
-3. **Compute and sandbox accounts** (`modal`, `tinker`, `hf-jobs`, `open-research`, `kubernetes`, `vercel-sandbox`, `prime-intellect`, `slurm`, `ray`) via `cbash compute`.
-4. **Encrypted local secret storage** (`cbash vault`) using Argon2id and XChaCha20-Poly1305 AEAD, loaded lazily so normal invocations stay fast.
-5. **Built-in CBASH-1 conformance suite** (`cbash conformance <binary>`) and opt-in anonymized telemetry (`cbash stats`) for backends such as slopalitics.
-
-## Connect once, use everything
+Every release binary is **SHA-256 verified (fail-closed)** and backed by **GitHub SLSA Build Provenance Attestations**.
 
 ```sh
-# Discover installed CLIs, free inference endpoints, compute accounts, and vault status in one call
-cbash capabilities --json
-
-# Pipe a diff to any subscription or free model with identical flags
-git diff | cbash run -P claude-work        "Review this diff for race conditions"
-git diff | cbash run -P claude-edu         "Review this diff for race conditions"
-git diff | cbash run -P codex-work         "Review this diff for race conditions"
-git diff | cbash run -P free-huggingface   "Review this diff for race conditions"
-git diff | cbash run -P free-open-research "Review this diff for race conditions"
-git diff | cbash run -P free-openrouter    "Review this diff for race conditions"
-
-# List built-in free inference connections and see which tokens are ready
-cbash free
-
-# Connect and target compute or sandbox accounts from the same hub
-cbash compute add slurm-lab --backend slurm --tier edu --partition gpu --gpu a100:1
-cbash compute add modal-dev --backend modal --tier personal
-cbash compute add prime-rl  --backend prime-intellect --tier personal
-cbash compute run -C slurm-lab --dry-run -- python train.py
-
-# Store inference keys encrypted locally (Argon2id + XChaCha20-Poly1305, 0600 permissions)
-cbash vault init
-cbash vault set HF_TOKEN --from-env HF_TOKEN
-cbash profile add hf-secure --provider huggingface --tier free --secret-ref vault:HF_TOKEN
-```
-
-## Quick start
-
-### One-line install (macOS, Linux, WSL, Windows)
-
-**macOS, Linux, and WSL:**
-
-```sh
+# macOS / Linux / WSL
 curl -fsSL https://cbash.ai/install.sh | sh
 ```
 
-**Windows (PowerShell):**
-
 ```powershell
+# Windows (PowerShell)
 irm https://cbash.ai/install.ps1 | iex
 ```
 
-Both installers download the SHA-256 verified release binary for your platform and fall back to building from source with `cargo` if no prebuilt archive matches. You can also run directly from GitHub (`curl -fsSL https://raw.githubusercontent.com/ricfulop/cbash/main/install.sh | sh`).
-
-### Update later
-
 ```sh
-cbash update --check   # check for a newer GitHub Release without downloading
-cbash update           # download, verify SHA-256, and atomically replace cbash (alias: upgrade)
+# From source (Rust 1.78+, thin LTO, stripped)
+cargo install --git https://github.com/ricfulop/cbash.git --locked
 ```
 
-### Build from source
+On install, `cbash` automatically scans known user CLI folders **read-only** (`cbash accounts`), turns on local model analytics by default, and asks whether you want to opt in to contributing anonymized model/token counts to the **[Tokenmaxxing Leaderboard](https://cbash.ai/tokenmaxxing/)**. Pass `--no-setup` (or `CBASH_NO_SETUP=1`) for headless CI installs.
 
-Requires Rust 1.78 or newer. Release builds enable thin LTO and symbol stripping for ~7-9 ms startup latency.
+---
 
+## Why `cbash` Exists
+
+Every AI coding CLI invented its own flags, JSON schema, auth directory, and error text — and every new agent app asks you to paste raw API keys even when you already pay for Claude, Codex, Gemini, Grok, Modal, or Prime Intellect.
+
+### Without `cbash`
 ```sh
-git clone https://github.com/ricfulop/cbash.git
-cd cbash
-cargo install --path .
+CLAUDE_CONFIG_DIR=~/.claude-2 claude -p --output-format stream-json --permission-mode plan "Review diff"
+CODEX_HOME=~/.codex-work codex exec --json --sandbox read-only "Review diff"
+GEMINI_CLI_HOME=~/.gemini-edu gemini -p --approval-mode default "Review diff"
+srun --partition=gpu --gres=gpu:a100:1 python train.py
 ```
 
-### Auto-detect installed CLIs, sign in via OAuth, and flex your rig
-
+### With `cbash`
 ```sh
-cbash discover              # read-only scan of ~/.claude*, ~/.codex*, ~/.gemini*, ~/.grok*, opencode
-cbash setup                 # auto-discover multi-account folders, wire free endpoints, print rig card
-cbash login --all           # sign into remaining services (skips already signed-in folders)
-cbash login open-research   # or sign into one provider at a time
-cbash whoami                # see every signed-in account (name, email, tier)
-cbash card                  # terminal flex card (alias: cbash flex)
-cbash card --svg my-rig.svg # shareable on-brand SVG card
+git diff | cbash run -P claude           --permission readonly -f ndjson "Review diff"
+git diff | cbash run -P claude-2         --permission readonly -f ndjson "Review diff"
+git diff | cbash run -P codex            --permission readonly -f ndjson "Review diff"
+git diff | cbash run -P free-huggingface --permission readonly -f ndjson "Review diff"
+cbash compute run -C slurm-lab -- python train.py
 ```
 
-`cbash setup` (and `cbash init`) scan `PATH` lazily in ~8 ms, detect installed AI and compute CLIs, and register ready-to-use free inference profiles (`free-open-research`, `free-huggingface`, `free-openrouter`) in:
+- **Zero logouts across multiple Claude accounts:** `cbash` detects `~/.claude`, `~/.claude-2`, `~/.claude-3` read-only and respects Claude Code's native macOS Keychain behavior (`CLAUDE_CONFIG_DIR` unset for default `~/.claude`, isolated for secondary profiles).
+- **11 AI backends, 4 built-in free open-model endpoints, 9 compute clusters:** Claude, Codex, Gemini, Grok, OpenCode, Ollama, Local OpenAI-compatible HTTP, Open Research, Hugging Face, OpenRouter, POSIX — plus Modal, Tinker, HF Jobs, Open Research, Kubernetes, Vercel Sandboxes, Prime Intellect, Slurm, and Ray.
+- **Zero daemon, ~8 ms cold start:** Single stripped Rust binary, synchronous `ureq` HTTP, no Node/Python runtime.
 
-- macOS and Linux: `$XDG_CONFIG_HOME/cbash/config.toml` (defaults to `~/.config/cbash/config.toml`)
-- Windows: `%APPDATA%\cbash\config.toml`
-- Override anywhere: `CBASH_CONFIG=/path/to/config.toml`
+---
 
-## Provider translation matrix
+## See Every Account on Your Machine (Read-Only)
 
-| Concept | `cbash` (CBASH-1) | `claude` | `codex` | `gemini` | `opencode` | `huggingface` / `openrouter` / `open-research` |
-| --- | --- | --- | --- | --- | --- | --- |
-| One-shot prompt | `cbash run "<prompt>"` | `claude -p "<prompt>"` | `codex exec "<prompt>"` | `gemini -p "<prompt>"` | `opencode run "<prompt>"` | `POST /v1/chat/completions` |
-| Model | `-m <id>` | `--model <id>` | `-m <id>` | `-m <id>` | `-m <id>` | `"model": "<id>"` |
-| Structured stream | `-f ndjson` | `--output-format stream-json` | `--json` | `--output-format stream-json` | `--format json` | Wrapped in `cbash/v1` |
-| Permission policy | `--permission readonly` | `--permission-mode plan` | `--sandbox read-only` | `--approval-mode default` | Default guarded | N/A |
-| Account isolation | `-P <profile>` | `CLAUDE_CONFIG_DIR` | `CODEX_HOME` | `GEMINI_CLI_HOME` | `XDG_CONFIG_HOME` | `api_key_env` or `vault:<KEY>` |
+```sh
+cbash accounts
+```
 
-## Compute and sandbox backends
+```text
+cbash accounts  CBASH.AI
+────────────────────────────────────────────────────────────────────────
+AI & INFERENCE (6 logged in)
+  ACCOUNT   PROVIDER  TIER      IDENTITY                                        SOURCE
+  claude    claude    personal  ricfulop@gmail.com [max]                        ~/.claude
+  claude-2  claude    business  General Flash <ricfulop@generalflash.com> [team] ~/.claude-2
+  claude-3  claude    business  General Flash <yoloneercode1@generalflash.com>  ~/.claude-3
+  codex     codex     business  Ric Fulop <ricfulop@generalflash.com>           ~/.codex
+  gemini    gemini    personal  Ricardo Fulop <ricfulop@gmail.com>              ~/.gemini
+  grok      grok      personal  signed in                                       ~/.grok
 
-| Backend | Category | CLI or transport | Auth or isolation |
-| --- | --- | --- | --- |
-| `modal` | Serverless | `modal` | `MODAL_PROFILE`, `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET` |
-| `tinker` | Training | `tinker` | `TINKER_API_KEY` |
-| `hf-jobs` | Serverless | `hf jobs run` | `HF_TOKEN` |
-| `open-research` | Cluster | Open Research API / CLI | `OPEN_RESEARCH_API_KEY` |
-| `kubernetes` | Cluster | `kubectl` | `KUBECONFIG`, `--context`, `--namespace` |
-| `vercel-sandbox` | Sandbox | `vercel` | `VERCEL_TOKEN` |
-| `prime-intellect` | Sandbox | `prime` | `PRIME_API_KEY` |
-| `slurm` | Cluster | `srun` / `sbatch` | Partition, account, GPU spec, optional SSH target |
-| `ray` | Cluster | `ray job submit` | `RAY_ADDRESS` |
+COMPUTE & PLATFORMS (4 logged in)
+  SERVICE          CATEGORY  TIER      IDENTITY                              SOURCE
+  github           platform  personal  ricfulop (github.com)                 ~/.config/gh/hosts.yml
+  modal            compute   personal  ricfulop (active)                     ~/.modal.toml
+  prime-intellect  compute   business  Ric Fulop (Generalflash)              ~/.prime/config.json
+  gcloud           platform  business  ricfulop@generalflash.com (yoloneer)  ~/.config/gcloud
+────────────────────────────────────────────────────────────────────────
+Total: 10 logged-in account(s) (6 inference, 4 compute/platform)
+```
 
-See [`docs/compute-and-free-inference.md`](docs/compute-and-free-inference.md) for examples.
+Then wire up your config, log in across remaining services, or self-update anytime:
 
-## Semantic exit codes
+```sh
+cbash setup          # save discovered accounts into ~/.config/cbash/config.toml (never edits vendor folders)
+cbash login --all    # sign in across services (PKCE / GitHub Device Flow / vendor CLI)
+cbash card           # render your shareable terminal / Markdown / SVG rig card
+cbash update         # SHA-256 verified atomic self-update
+```
 
-Orchestrators branch on stable POSIX exit codes instead of scraping vendor stderr strings.
+---
+
+## Security & Zero-Trust Architecture
+
+`cbash` is designed to withstand serious security scrutiny:
+
+| Layer | Guarantee |
+| --- | --- |
+| **Encrypted Vault (`cbash vault`)** | **Argon2id v0x13** (`64 MiB`, `t=3`, `p=4`, bounded against KDF DoS) + **XChaCha20-Poly1305 AEAD** with AAD header binding (version, KDF, cipher, 2FA mode, salt), fresh 128-bit `OsRng` salt + 192-bit `OsRng` nonce rotated on **every write**, `Zeroizing` RAM wipes, atomic `0600` writes, and zero `vault get` plaintext dump command. `0 ms` KDF tax on normal runs. |
+| **Opt-In 2FA Vault Wrapping** | `cbash vault init --hardware-key --generate-passphrase` (or `--keyfile <path>`) mixes a random 256-bit OS Keychain / keyfile secret with Argon2id — blocking offline cracking even if `vault.json` is stolen. |
+| **Per-App SDK Capability Grants** | `cbash sdk grant <app> --profiles claude --max-permission readonly --daily-limit 50` issues a SHA-256-hashed `cbash_app_...` token. Untrusted apps can **only** see and invoke approved profiles and never see work or GPU accounts. Enable `cbash sdk policy --strict-auth true` to require tokens for all non-interactive callers. |
+| **Supply Chain & Updates** | Fail-closed SHA-256 checks in `install.sh` / `install.ps1`, GitHub SLSA Build Provenance Attestations on every release, and locked-down HTTPS `cbash update`. |
+| **Strictly Read-Only Discovery** | Never edits `~/.claude*`, `~/.codex`, `~/.gemini`, `~/.grok`, or `~/.config/gh`; temporary credential reads wipe via `Zeroizing`. `config.toml`, `sdk-grants.json`, and `stats.ndjson` write atomically with `0600`/`0700`. |
+
+---
+
+## Developer SDK (`cbash-sdk/v1`) for Agentic Apps
+
+Stop asking users to paste API keys into your IDE extension, MCP server, or coding agent. Discover and invoke the subscriptions already authenticated on their machine in 5 lines — with scoped per-app grants so users stay in control:
+
+```sh
+# User grants your app read-only access to one profile (work & GPU accounts stay hidden)
+cbash sdk grant my-agent --profiles claude,free-openrouter --max-permission readonly --daily-limit 50
+
+# Your app discovers only what it was granted (zero secrets returned)
+CBASH_APP_TOKEN=cbash_app_... cbash sdk discover --json
+
+# Print drop-in snippets for TypeScript, Python, Rust, Go, or MCP
+cbash sdk snippet ts
+```
+
+```ts
+import { execFileSync, spawn } from "node:child_process";
+
+const { subscriptions } = JSON.parse(
+  execFileSync("cbash", ["sdk", "discover", "--json"], { encoding: "utf8" })
+);
+const [bin, ...args] = subscriptions[0].invoke.argv;
+const child = spawn(bin, [...args, "--permission", "readonly", "Review diff"]);
+```
+
+See [`docs/sdk.md`](docs/sdk.md) for full TypeScript, Python, Rust, Go, and MCP integration guides.
+
+---
+
+## Local Model Analytics & Tokenmaxxing Leaderboard
+
+Local model analytics is **on by default** and never leaves your machine unless you explicitly opt in (`cbash analytics --opt-in`). Zero prompts, zero file paths, zero emails — only model IDs and integer token/cache counts.
+
+```sh
+cbash analytics                 # inspect local token & cache efficiency across Claude, Codex, and cbash
+cbash analytics --json          # audit exact anonymized tokenmaxxing/v1 payload
+cbash analytics --opt-in        # opt in to https://cbash.ai/tokenmaxxing/ (--opt-out anytime)
+```
+
+Live leaderboard seeded with 108.5B real tokens: **[https://cbash.ai/tokenmaxxing/](https://cbash.ai/tokenmaxxing/)**
+
+---
+
+## Semantic POSIX Exit Codes
+
+Branch failover deterministically on `$?` instead of grepping vendor stderr:
 
 | Exit code | Name | Meaning |
 | --- | --- | --- |
 | `0` | `OK` | Command succeeded |
 | `2` | `USAGE_ERROR` | Invalid flags, missing prompt, or invalid config |
 | `10` | `PROVIDER_NOT_FOUND` | Provider binary or endpoint missing |
-| `11` | `AUTH_ERROR` | Expired credentials or failed vault decryption |
-| `12` | `RATE_LIMITED` | Quota exhausted (fail over to next account profile) |
-| `13` | `UNSUPPORTED` | Flag or model unsupported by backend |
+| `11` | `AUTH_ERROR` | Expired credentials, revoked SDK token, or failed vault decryption |
+| `12` | `RATE_LIMITED` | Quota or app daily limit exhausted (fail over to next profile) |
+| `13` | `UNSUPPORTED` | Flag or `--permission readonly` unsupported (fail-closed) |
 | `14` | `CONTEXT_EXCEEDED` | Input exceeded context window |
-| `15` | `PERMISSION_DENIED` | Blocked by permission or sandbox policy |
+| `15` | `PERMISSION_DENIED` | Blocked by permission policy or SDK profile grant |
 | `16` | `TIMEOUT` | Exceeded `--timeout` |
 | `17` | `NETWORK_ERROR` | Transport or upstream error |
 | `130` | `INTERRUPTED` | Cancelled by `SIGINT` |
 
-## Developer SDK (`cbash-sdk/v1`)
-
-Embed `cbash` in IDE extensions, agent orchestrators, MCP servers, or CLI apps to discover every signed-in AI subscription and compute cluster on the user's machine with zero API keys stored in your app:
-
-```sh
-cbash sdk discover --json
-cbash sdk snippet ts      # ts, python, rust, go, mcp
-```
-
-See [`docs/sdk.md`](docs/sdk.md) for the schema, security guarantees, and language snippets.
-
-## Model Analytics & Tokenmaxxing Leaderboard
-
-Local model analytics (`cbash analytics` / `cbash tokenmaxxing`) is **on by default** and stays 100% local unless you explicitly opt in during install or via `cbash analytics --opt-in` to contribute anonymized model & token counts (zero prompts, paths, or emails) to **[https://cbash.ai/tokenmaxxing/](https://cbash.ai/tokenmaxxing/)**.
-
-```sh
-cbash analytics                 # inspect local model usage across Claude, Codex, and cbash
-cbash analytics --json          # audit exact anonymized tokenmaxxing/v1 payload
-cbash analytics --opt-in        # opt in to the Tokenmaxxing Leaderboard (--opt-out anytime)
-```
-
-See [`docs/slopalitics-telemetry.md`](docs/slopalitics-telemetry.md) for the privacy contract and collector schema.
-
-## Conformance testing
+## Conformance Testing
 
 ```sh
 cbash conformance cbash

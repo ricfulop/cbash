@@ -112,6 +112,12 @@ pub struct OAuthClientConfig {
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SdkConfig {
+    #[serde(default)]
+    pub strict_auth: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Config {
     #[serde(default)]
     pub default_profile: Option<String>,
@@ -119,6 +125,8 @@ pub struct Config {
     pub default_compute: Option<String>,
     #[serde(default)]
     pub telemetry: TelemetryConfig,
+    #[serde(default)]
+    pub sdk: SdkConfig,
     #[serde(default)]
     pub profiles: BTreeMap<String, ProfileConfig>,
     #[serde(default)]

@@ -2878,3 +2878,184 @@ fn accounts_command_lists_inference_and_platform_services_without_leaking_secret
     assert_eq!(adoc["local_analytics_enabled"], true);
     assert_eq!(adoc["leaderboard_opt_in"], true);
 }
+
+#[test]
+fn sdk_grants_scope_discovery_enforce_run_caps_and_strict_auth() {
+    let tmp = TempDir::new().unwrap();
+    let home = tmp.path().join("home");
+    fs::create_dir_all(&home).unwrap();
+    let cfg = tmp.path().join("config.toml");
+    let home_str = home.to_str().unwrap();
+
+    // Create two profiles: personal (granted) and work (ungranted).
+    assert_eq!(
+        run_cbash(
+            &cfg,
+            &[
+                "profile",
+                "add",
+                "claude-personal",
+                "--provider",
+                "claude",
+                "--tier",
+                "personal",
+            ],
+            &[("CBASH_HOME", home_str)],
+            None,
+        )
+        .code,
+        0
+    );
+    assert_eq!(
+        run_cbash(
+            &cfg,
+            &[
+                "profile",
+                "add",
+                "claude-work",
+                "--provider",
+                "claude",
+                "--tier",
+                "business",
+            ],
+            &[("CBASH_HOME", home_str)],
+            None,
+        )
+        .code,
+        0
+    );
+
+    // Grant app access ONLY to claude-personal with readonly cap.
+    let granted = run_cbash(
+        &cfg,
+        &[
+            "sdk",
+            "grant",
+            "demo-agent",
+            "--profiles",
+            "claude-personal",
+            "--max-permission",
+            "readonly",
+            "--daily-limit",
+            "5",
+            "--json",
+        ],
+        &[("CBASH_HOME", home_str)],
+        None,
+    );
+    assert_eq!(granted.code, 0, "stderr: {}", granted.stderr);
+    let gdoc: Value = serde_json::from_str(&granted.stdout).unwrap();
+    let token = gdoc["token"].as_str().unwrap().to_string();
+    assert!(token.starts_with("cbash_app_"));
+
+    // Scoped discovery with CBASH_APP_TOKEN sees ONLY claude-personal (claude-work hidden).
+    let disc = run_cbash(
+        &cfg,
+        &["sdk", "discover", "--cached", "--all", "--json"],
+        &[("CBASH_HOME", home_str), ("CBASH_APP_TOKEN", &token)],
+        None,
+    );
+    assert_eq!(disc.code, 0, "stderr: {}", disc.stderr);
+    let ddoc: Value = serde_json::from_str(&disc.stdout).unwrap();
+    let sub_ids: Vec<&str> = ddoc["subscriptions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(sub_ids, vec!["claude-personal"]);
+
+    // Invoking ungranted profile exits 15 (PermissionDenied).
+    let denied_prof = run_cbash(
+        &cfg,
+        &["run", "-P", "claude-work", "--dry-run", "hi"],
+        &[("CBASH_HOME", home_str), ("CBASH_APP_TOKEN", &token)],
+        None,
+    );
+    assert_eq!(denied_prof.code, 15, "stderr: {}", denied_prof.stderr);
+
+    // Requesting --permission yolo when capped at readonly exits 15.
+    let denied_perm = run_cbash(
+        &cfg,
+        &[
+            "run",
+            "-P",
+            "claude-personal",
+            "--permission",
+            "yolo",
+            "--dry-run",
+            "hi",
+        ],
+        &[("CBASH_HOME", home_str), ("CBASH_APP_TOKEN", &token)],
+        None,
+    );
+    assert_eq!(denied_perm.code, 15, "stderr: {}", denied_perm.stderr);
+
+    // Invoking granted profile without explicit permission auto-caps to readonly (--permission-mode plan for claude).
+    let ok_run = run_cbash(
+        &cfg,
+        &["run", "-P", "claude-personal", "--dry-run", "hi"],
+        &[("CBASH_HOME", home_str), ("CBASH_APP_TOKEN", &token)],
+        None,
+    );
+    assert_eq!(ok_run.code, 0, "stderr: {}", ok_run.stderr);
+    assert!(ok_run.stdout.contains("plan"));
+
+    // Enable strict_auth -> non-interactive discover without CBASH_APP_TOKEN exits 11 (AuthError).
+    let pol = run_cbash(
+        &cfg,
+        &["sdk", "policy", "--strict-auth", "true", "--json"],
+        &[("CBASH_HOME", home_str)],
+        None,
+    );
+    assert_eq!(pol.code, 0, "stderr: {}", pol.stderr);
+    let blocked = run_cbash(
+        &cfg,
+        &["sdk", "discover", "--cached", "--json"],
+        &[("CBASH_HOME", home_str)],
+        None,
+    );
+    assert_eq!(blocked.code, 11, "stderr: {}", blocked.stderr);
+
+    // Revoking app immediately invalidates token (exit 11).
+    let rev = run_cbash(
+        &cfg,
+        &["sdk", "revoke", "demo-agent", "--json"],
+        &[("CBASH_HOME", home_str)],
+        None,
+    );
+    assert_eq!(rev.code, 0, "stderr: {}", rev.stderr);
+    let after_rev = run_cbash(
+        &cfg,
+        &["sdk", "discover", "--cached", "--json"],
+        &[("CBASH_HOME", home_str), ("CBASH_APP_TOKEN", &token)],
+        None,
+    );
+    assert_eq!(after_rev.code, 11, "stderr: {}", after_rev.stderr);
+
+    // 2FA keyfile vault init via CLI with --generate-passphrase reports two_factor = "keyfile".
+    let keyfile = tmp.path().join("vault-2fa.key");
+    let vinit = run_cbash(
+        &cfg,
+        &[
+            "vault",
+            "init",
+            "--generate-passphrase",
+            "--keyfile",
+            keyfile.to_str().unwrap(),
+        ],
+        &[("CBASH_HOME", home_str)],
+        None,
+    );
+    assert_eq!(vinit.code, 0, "stderr: {}", vinit.stderr);
+    assert!(keyfile.is_file());
+    let vstat = run_cbash(
+        &cfg,
+        &["vault", "status", "--json"],
+        &[("CBASH_HOME", home_str)],
+        None,
+    );
+    assert_eq!(vstat.code, 0, "stderr: {}", vstat.stderr);
+    let vsdoc: Value = serde_json::from_str(&vstat.stdout).unwrap();
+    assert_eq!(vsdoc["two_factor"], "keyfile");
+}

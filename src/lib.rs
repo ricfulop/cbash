@@ -10,6 +10,7 @@ pub mod domain;
 pub mod path_index;
 pub mod providers;
 pub mod runner;
+pub mod sdk_grants;
 pub mod telemetry;
 pub mod update;
 pub mod ux;

@@ -189,8 +189,15 @@ func Discover() (*DiscoverDoc, error) {
 
 ---
 
-## Security Guarantees for App Developers
+## Security Guarantees & Per-App Capability Grants
 
-- **Zero secret exposure:** `cbash sdk discover --json` never outputs API keys, OAuth tokens, refresh tokens, or vendor credential files.
+- **Scoped per-app capability tokens (`cbash sdk grant`):** Users can issue least-privilege `cbash_app_...` tokens (stored only as SHA-256 hashes in `0600` `sdk-grants.json`) restricting which profiles, compute services, maximum permission mode (`readonly`, `ask`, `auto`, `yolo`), and daily turn limit an app may use:
+  ```sh
+  cbash sdk grant my-agent --profiles claude,free-openrouter --max-permission readonly --daily-limit 50
+  cbash sdk grants
+  cbash sdk policy --strict-auth true   # require CBASH_APP_TOKEN for all non-interactive callers
+  cbash sdk revoke my-agent             # instant revocation
+  ```
+- **Zero secret exposure:** `cbash sdk discover --json` never outputs API keys, OAuth tokens, refresh tokens, or vendor credential files. Ungranted work and GPU accounts are completely invisible to scoped tokens.
 - **Strictly read-only discovery:** User `~/.claude*`, `~/.codex`, `~/.gemini`, `~/.grok`, `~/.modal.toml`, `~/.prime`, and `~/.config/gh` directories are never modified.
 - **Isolated execution:** Multi-account Claude profiles (`.claude`, `.claude-2`, `.claude-3`) run with the exact native environment semantics (`CLAUDE_CONFIG_DIR` unset for default `~/.claude`, isolated for secondary profiles) so your app never logs the user out of their other sessions.

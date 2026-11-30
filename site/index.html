@@ -1769,7 +1769,7 @@
         <a href="#install">Install</a>
         <a href="#collapser">Collapser</a>
         <a href="#matrix">Matrix</a>
-        <a href="#security">Contract</a>
+        <a href="#security">Security</a>
         <a href="#sdk">SDK</a>
         <a href="tokenmaxxing/">Tokenmaxxing</a>
         <a href="#open-source">Open Source</a>
@@ -1780,7 +1780,7 @@
           Black
         </button>
         <a class="btn btn-primary btn-sm" href="https://github.com/ricfulop/cbash" target="_blank" rel="noopener noreferrer">
-          Star on GitHub
+          Star on GitHub<span id="ghStars" style="margin-left:6px;opacity:0.85;"></span>
         </a>
       </div>
     </div>
@@ -2318,50 +2318,69 @@ git diff | <span class="grn">cbash</span> run <span class="grn">-P</span> free-h
     <section id="security" class="section">
       <div class="wrap">
         <div class="section-header">
-          <div class="section-idx">04 / CONTRACT</div>
+          <div class="section-idx">04 / SECURITY</div>
           <div>
-            <h2>Encrypted Local Vault and Semantic Exit Codes</h2>
+            <h2>Zero-Trust Security, 2FA Vault, and Semantic Exit Codes</h2>
             <p class="section-desc">
-              Keep keys out of dotfiles without paying a KDF tax on normal CLI invocations, and branch failover logic on exit codes instead of parsing stderr text.
+              Hardened for security-conscious developers: Argon2id + XChaCha20-Poly1305 with optional 2FA OS Keychain/keyfile wrapping, scoped per-app SDK capability tokens, fail-closed SHA-256 + SLSA provenance releases, and zero daemon.
             </p>
+          </div>
+        </div>
+
+        <div class="proof-grid" style="margin-bottom:20px;">
+          <div class="proof-cell">
+            <div class="proof-val" style="color:var(--brand-blue);">2FA VAULT</div>
+            <p class="proof-label">Optional <code>--hardware-key</code> (OS Keychain) or <code>--keyfile</code> mixes a random 256-bit machine secret with Argon2id, blocking offline password cracking even if <code>vault.json</code> is stolen.</p>
+          </div>
+          <div class="proof-cell">
+            <div class="proof-val" style="color:var(--brand-red);">SCOPED SDK GRANTS</div>
+            <p class="proof-label">Issue per-app <code>cbash_app_...</code> tokens (SHA-256 hashed at rest) capping allowed profiles, <code>--max-permission readonly</code>, and daily turn limits. Work and GPU accounts stay hidden.</p>
+          </div>
+          <div class="proof-cell">
+            <div class="proof-val" style="color:var(--brand-blue);">SLSA + SHA-256</div>
+            <p class="proof-label">Fail-closed installer checksum verification, GitHub SLSA Build Provenance Attestations, locked-down HTTPS <code>cbash update</code>, and atomic <code>0600</code>/<code>0700</code> config writes.</p>
+          </div>
+          <div class="proof-cell">
+            <div class="proof-val" style="color:var(--brand-red);">READ-ONLY + ZERO DAEMON</div>
+            <p class="proof-label">Never modifies <code>~/.claude*</code>, <code>~/.codex</code>, or <code>~/.gemini</code>. Temporary credential reads wipe via <code>Zeroizing</code>. No background server and zero prompt logging.</p>
           </div>
         </div>
 
         <div class="split-grid">
           <article class="spec-card">
-            <h3>Argon2id + XChaCha20-Poly1305 Vault</h3>
+            <h3>Argon2id + XChaCha20-Poly1305 + Opt-In 2FA Vault</h3>
             <p>
               <code>cbash vault</code> encrypts API tokens inside <code>vault.json</code> beside <code>config.toml</code>. Normal commands never open the vault unless a profile sets <code>vault:&lt;KEY&gt;</code>.
             </p>
 
             <ul class="kv-list">
               <li>
-                <span class="kv-key">KDF</span>
-                <span class="kv-val">Argon2id (<code>v0x13</code>): <code>64 MiB</code> memory, <code>3</code> iterations, <code>4</code> lanes, 16-byte <code>OsRng</code> salt</span>
+                <span class="kv-key">KDF + 2FA</span>
+                <span class="kv-val">Argon2id (<code>v0x13</code>, <code>64 MiB</code>, <code>t=3</code>, <code>p=4</code>, bounded against DoS) + optional 256-bit OS Keychain or keyfile second factor + <code>--generate-passphrase</code></span>
               </li>
               <li>
                 <span class="kv-key">AEAD cipher</span>
-                <span class="kv-val"><code>XChaCha20-Poly1305</code> with 256-bit key and 192-bit random nonce per save</span>
+                <span class="kv-val"><code>XChaCha20-Poly1305</code> with 256-bit key, fresh 128-bit <code>OsRng</code> salt, and fresh 192-bit random nonce rotated on every write</span>
               </li>
               <li>
                 <span class="kv-key">Tamper check</span>
-                <span class="kv-val">Header metadata is bound via AAD; Poly1305 authenticates both ciphertext and header. Any 1-bit edit fails with exit <code>11</code>.</span>
+                <span class="kv-val">Version, KDF params, cipher, 2FA mode, and salt are bound via AAD. Any 1-bit header, nonce, or ciphertext edit fails with exit <code>11</code>.</span>
               </li>
               <li>
                 <span class="kv-key">Memory &amp; I/O</span>
-                <span class="kv-val"><code>zeroize::Zeroizing</code> wipes keys on drop. Atomic temp rename with <code>0600</code> Unix mode.</span>
+                <span class="kv-val"><code>zeroize::Zeroizing</code> wipes keys and decrypted maps on drop. Atomic temp rename with <code>0600</code> Unix mode. No raw <code>vault get</code> CLI dump.</span>
               </li>
               <li>
                 <span class="kv-key">Normal-run tax</span>
-                <span class="kv-val"><code>0 ms</code> KDF cost when executing subscription CLIs or env-var profiles.</span>
+                <span class="kv-val"><code>0 ms</code> KDF cost when executing subscription CLIs (~8 ms cold start).</span>
               </li>
             </ul>
 
             <div class="cmd-box">
-<span class="bin">cbash</span> vault init
+<span class="bin">cbash</span> vault init <span class="flag">--hardware-key --generate-passphrase</span>
 <span class="bin">cbash</span> vault set HF_TOKEN <span class="flag">--from-env</span> HF_TOKEN
-<span class="bin">cbash</span> profile add hf-vault <span class="flag">--provider</span> huggingface <span class="flag">--secret-ref</span> vault:HF_TOKEN
-<span class="bin">cbash</span> run <span class="flag">-P</span> hf-vault <span class="flag">--dry-run</span> "Verify redaction"</div>
+<span class="bin">cbash</span> sdk grant my-agent <span class="flag">--profiles</span> claude <span class="flag">--max-permission</span> readonly <span class="flag">--daily-limit</span> 50
+<span class="bin">cbash</span> sdk policy <span class="flag">--strict-auth</span> true</div>
           </article>
 
           <article class="spec-card">
@@ -2468,7 +2487,7 @@ const child = spawn(bin, [...args, "--permission", "readonly", "Review diff"]);<
             <div class="card-kicker" style="color:var(--brand-red);">CBASH-SDK/V1 DISCOVERY PAYLOAD</div>
             <h3>One Machine Contract for Every Agent Tool</h3>
             <p>
-              Emails are masked by default (<code>r***@gmail.com</code>), raw tokens and vendor credential files are never returned, and exit code <code>12</code> lets your agent fail over to the next subscription automatically.
+              Emails are masked by default (<code>r***@gmail.com</code>), raw tokens and vendor credential files are never returned, and per-app grants (<code>cbash sdk grant &lt;app&gt; --profiles claude --max-permission readonly</code>) keep your work and GPU accounts invisible to untrusted apps.
             </p>
 
             <div class="install-card" style="margin-top:14px;">
@@ -2799,6 +2818,19 @@ cbash conformance cbash</pre>
           });
         });
       });
+
+      /* Live GitHub star badge (graceful fallback if offline) */
+      const ghStarsEl = document.getElementById('ghStars');
+      if (ghStarsEl && typeof fetch === 'function') {
+        fetch('https://api.github.com/repos/ricfulop/cbash')
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (d && typeof d.stargazers_count === 'number' && d.stargazers_count > 0) {
+              ghStarsEl.textContent = '★ ' + d.stargazers_count.toLocaleString();
+            }
+          })
+          .catch(function () {});
+      }
 
       /* Live Command Collapser + Flag Roulette */
       const PROVIDER_KEYS = ['claude', 'codex', 'gemini', 'opencode', 'huggingface', 'slurm', 'modal'];

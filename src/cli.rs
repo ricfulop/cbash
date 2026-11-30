@@ -33,6 +33,7 @@ use crate::providers::{
     ChatRequest,
 };
 use crate::runner::{execute_and_emit, run_interactive_chat};
+use crate::sdk_grants::{self, APP_TOKEN_ENV};
 use crate::telemetry::{build_record, record_run, remote_enabled, sample_payload, summarize_stats};
 use crate::update::{normalize_tag, run_update, UpdateOptions, UpdateReport, UpdateStatus};
 use crate::ux::{self, RigCard, VoiceMode};
@@ -315,6 +316,22 @@ pub enum VaultAction {
         passphrase_env: String,
         #[arg(long = "passphrase-stdin")]
         passphrase_stdin: bool,
+        /// Generate a high-entropy 6-word diceware passphrase via OsRng
+        #[arg(long = "generate-passphrase")]
+        generate_passphrase: bool,
+        /// Enable 2-factor hardware/OS Keychain key wrapping (macOS Keychain / Linux Secret Service)
+        #[arg(
+            long = "hardware-key",
+            alias = "two-factor",
+            conflicts_with = "keyfile"
+        )]
+        hardware_key: bool,
+        /// Enable 2-factor wrapping with a random 256-bit 0600 keyfile at <PATH>
+        #[arg(long = "keyfile", conflicts_with = "hardware_key")]
+        keyfile: Option<PathBuf>,
+        /// Allow passphrases shorter than 12 characters
+        #[arg(long = "allow-weak-passphrase")]
+        allow_weak_passphrase: bool,
         #[arg(long)]
         force: bool,
     },
@@ -550,6 +567,44 @@ pub enum SdkAction {
         #[arg(default_value = "ts")]
         lang: String,
     },
+    /// Issue a scoped per-app capability token (cbash_app_...) restricting profiles, permissions, and daily turns
+    Grant {
+        /// Unique app identifier (e.g. cursor, t3-code, my-agent)
+        app: String,
+        /// Comma-separated profile IDs this app is allowed to discover and invoke
+        #[arg(long = "profiles", value_delimiter = ',')]
+        profiles: Vec<String>,
+        /// Optional comma-separated compute/platform services this app may see
+        #[arg(long = "compute", value_delimiter = ',')]
+        compute: Vec<String>,
+        /// Maximum permission level allowed for this app (default: readonly)
+        #[arg(long = "max-permission", default_value = "readonly")]
+        max_permission: PermissionMode,
+        /// Optional maximum runs per UTC day for this app
+        #[arg(long = "daily-limit")]
+        daily_limit: Option<u64>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// List active per-app SDK capability grants
+    Grants {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Immediately revoke an app's SDK capability token
+    Revoke {
+        app: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// View or toggle strict SDK auth policy (require CBASH_APP_TOKEN for non-interactive SDK/run calls)
+    Policy {
+        /// Require CBASH_APP_TOKEN for non-interactive calls (true/false)
+        #[arg(long = "strict-auth")]
+        strict_auth: Option<bool>,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Debug, Args)]
@@ -677,6 +732,8 @@ struct VaultStatusDoc {
     path: String,
     cipher: String,
     kdf: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    two_factor: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -790,7 +847,7 @@ pub fn run_cli(cli: Cli) -> ExitCode {
 
     match cli.command {
         Command::Run(args) => handle_run(args, &config_path, &state_dir),
-        Command::Chat(args) => handle_chat(args, &config_path),
+        Command::Chat(args) => handle_chat(args, &config_path, &state_dir),
         Command::Profile(args) => handle_profile(args, &config_path),
         Command::Free(args) => handle_free(args),
         Command::Compute(args) => handle_compute(args, &config_path, &state_dir),
@@ -1017,9 +1074,53 @@ fn handle_run(
         }
     };
 
-    let permission = args
+    let requested_permission = args
         .permission
         .or_else(|| profile_cfg.as_ref().and_then(|p| p.permission));
+
+    let app_token = env::var(APP_TOKEN_ENV)
+        .ok()
+        .filter(|v| !v.trim().is_empty());
+    let permission = if let Some(raw_token) = app_token {
+        let Some(ref prof_id) = profile_name else {
+            let err = SpecError::PermissionDenied(
+                "CBASH_APP_TOKEN requires an explicit granted --profile <id>".to_string(),
+            );
+            return emit_preflight_error(format, None, Some(provider), args.model.as_deref(), &err);
+        };
+        match sdk_grants::enforce_and_record_run(
+            state_dir,
+            &raw_token,
+            prof_id,
+            requested_permission,
+            !args.dry_run,
+        ) {
+            Ok(effective_perm) => Some(effective_perm),
+            Err(err) => {
+                return emit_preflight_error(
+                    format,
+                    profile_name.as_deref(),
+                    Some(provider),
+                    args.model.as_deref(),
+                    &err,
+                );
+            }
+        }
+    } else if config.sdk.strict_auth && !io::stdin().is_terminal() && !io::stdout().is_terminal() {
+        let err = SpecError::Auth(
+            "strict SDK auth is enabled; non-interactive callers must provide CBASH_APP_TOKEN (issue via `cbash sdk grant <app> --profiles ...`)"
+                .to_string(),
+        );
+        return emit_preflight_error(
+            format,
+            profile_name.as_deref(),
+            Some(provider),
+            args.model.as_deref(),
+            &err,
+        );
+    } else {
+        requested_permission
+    };
     let model = args
         .model
         .or_else(|| profile_cfg.as_ref().and_then(|p| p.model.clone()));
@@ -1086,7 +1187,11 @@ fn handle_run(
     outcome.exit_code
 }
 
-fn handle_chat(args: ChatArgs, config_path: &std::path::Path) -> ExitCode {
+fn handle_chat(
+    args: ChatArgs,
+    config_path: &std::path::Path,
+    state_dir: &std::path::Path,
+) -> ExitCode {
     let config = match Config::load(config_path) {
         Ok(c) => c,
         Err(err) => {
@@ -1104,9 +1209,44 @@ fn handle_chat(args: ChatArgs, config_path: &std::path::Path) -> ExitCode {
             }
         };
 
-    let permission = args
+    let requested_permission = args
         .permission
         .or_else(|| profile_cfg.as_ref().and_then(|p| p.permission));
+
+    let app_token = env::var(APP_TOKEN_ENV)
+        .ok()
+        .filter(|v| !v.trim().is_empty());
+    let permission = if let Some(raw_token) = app_token {
+        let Some(ref prof_id) = profile_name else {
+            let err = SpecError::PermissionDenied(
+                "CBASH_APP_TOKEN requires an explicit granted --profile <id>".to_string(),
+            );
+            eprintln!("{err}");
+            return err.exit_code();
+        };
+        match sdk_grants::enforce_and_record_run(
+            state_dir,
+            &raw_token,
+            prof_id,
+            requested_permission,
+            true,
+        ) {
+            Ok(effective_perm) => Some(effective_perm),
+            Err(err) => {
+                eprintln!("{err}");
+                return err.exit_code();
+            }
+        }
+    } else if config.sdk.strict_auth && !io::stdin().is_terminal() && !io::stdout().is_terminal() {
+        let err = SpecError::Auth(
+            "strict SDK auth is enabled; non-interactive callers must provide CBASH_APP_TOKEN (issue via `cbash sdk grant <app> --profiles ...`)"
+                .to_string(),
+        );
+        eprintln!("{err}");
+        return err.exit_code();
+    } else {
+        requested_permission
+    };
     let model = args
         .model
         .or_else(|| profile_cfg.as_ref().and_then(|p| p.model.clone()));
@@ -1744,11 +1884,13 @@ fn handle_vault(args: VaultArgs, state_dir: &Path) -> ExitCode {
     match args.action {
         VaultAction::Status { json } => {
             let status = vault::vault_status(state_dir);
+            let two_factor = vault::vault_two_factor_mode(state_dir);
             let doc = VaultStatusDoc {
                 initialized: status.initialized,
                 path: vault::vault_path(state_dir).display().to_string(),
                 cipher: status.cipher,
                 kdf: status.kdf,
+                two_factor,
             };
             if json {
                 write_json_pretty(&doc);
@@ -1762,25 +1904,67 @@ fn handle_vault(args: VaultArgs, state_dir: &Path) -> ExitCode {
                         "not initialized"
                     }
                 );
-                println!("Cipher: {}  KDF: {}", doc.cipher, doc.kdf);
+                println!(
+                    "Cipher: {}  KDF: {}  2FA: {}",
+                    doc.cipher,
+                    doc.kdf,
+                    doc.two_factor.as_deref().unwrap_or("none")
+                );
             }
             ExitCode::Ok
         }
         VaultAction::Init {
             passphrase_env,
             passphrase_stdin,
+            generate_passphrase,
+            hardware_key,
+            keyfile,
+            allow_weak_passphrase,
             force,
         } => {
-            let pass = match read_vault_passphrase(&passphrase_env, passphrase_stdin) {
-                Ok(p) => p,
-                Err(err) => {
-                    eprintln!("{err}");
-                    return err.exit_code();
+            let pass = if generate_passphrase {
+                let generated = vault::generate_diceware_passphrase();
+                eprintln!(
+                    "Generated vault passphrase (save it now; shown once): {}",
+                    generated.as_str()
+                );
+                generated
+            } else {
+                match read_vault_passphrase(&passphrase_env, passphrase_stdin) {
+                    Ok(p) => p,
+                    Err(err) => {
+                        eprintln!("{err}");
+                        return err.exit_code();
+                    }
                 }
             };
-            match vault::init_vault_with_options(state_dir, &pass, force) {
+            let two_factor = if hardware_key {
+                vault::TwoFactorMode::Keychain
+            } else if let Some(kf) = keyfile {
+                vault::TwoFactorMode::Keyfile(kf)
+            } else {
+                vault::TwoFactorMode::None
+            };
+            let opts = vault::VaultInitOptions {
+                force,
+                two_factor: two_factor.clone(),
+                allow_weak_passphrase,
+            };
+            match vault::init_vault_with_full_options(state_dir, &pass, &opts) {
                 Ok(path) => {
-                    println!("Initialized encrypted vault at {}", path.display());
+                    let tf_label = match two_factor {
+                        vault::TwoFactorMode::None => "passphrase-only".to_string(),
+                        vault::TwoFactorMode::Keychain => {
+                            "2FA (OS Keychain + Argon2id)".to_string()
+                        }
+                        vault::TwoFactorMode::Keyfile(p) => {
+                            format!("2FA (keyfile {} + Argon2id)", p.display())
+                        }
+                    };
+                    println!(
+                        "Initialized encrypted vault at {} [{tf_label}]",
+                        path.display()
+                    );
                     ExitCode::Ok
                 }
                 Err(err) => {
@@ -4026,6 +4210,161 @@ cbash run -P <subscription.id> --permission readonly -f ndjson "Summarize git di
 
 fn handle_sdk(args: SdkArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
     match args.action {
+        SdkAction::Grant {
+            app,
+            profiles,
+            compute,
+            max_permission,
+            daily_limit,
+            json,
+        } => {
+            match sdk_grants::grant_app(
+                state_dir,
+                &app,
+                profiles,
+                compute,
+                max_permission,
+                daily_limit,
+            ) {
+                Ok((grant, token)) => {
+                    if json {
+                        let out = serde_json::json!({
+                            "app": grant.app,
+                            "token": token.as_str(),
+                            "token_prefix": grant.token_prefix,
+                            "profiles": grant.profiles,
+                            "compute_services": grant.compute_services,
+                            "max_permission": grant.max_permission,
+                            "daily_limit": grant.daily_limit,
+                            "created_at": grant.created_at,
+                        });
+                        write_json_pretty(&out);
+                    } else {
+                        let use_color = brand::color_enabled_stdout();
+                        println!(
+                            "{} sdk grant  {}",
+                            brand::styled_name(use_color),
+                            brand::amber("SCOPED APP CAPABILITY", use_color)
+                        );
+                        println!("  App:            {}", grant.app);
+                        println!(
+                            "  Profiles:       {}",
+                            if grant.profiles.is_empty() {
+                                "-".to_string()
+                            } else {
+                                grant.profiles.join(", ")
+                            }
+                        );
+                        println!(
+                            "  Compute:        {}",
+                            if grant.compute_services.is_empty() {
+                                "none".to_string()
+                            } else {
+                                grant.compute_services.join(", ")
+                            }
+                        );
+                        println!("  Max permission: {}", grant.max_permission.as_str());
+                        if let Some(lim) = grant.daily_limit {
+                            println!("  Daily limit:    {lim} turn(s)/day");
+                        }
+                        println!(
+                            "  Token (shown once): {}",
+                            brand::green(token.as_str(), use_color)
+                        );
+                        println!(
+                            "Pass via CBASH_APP_TOKEN=<token>. Revoke anytime: `cbash sdk revoke {}`",
+                            grant.app
+                        );
+                    }
+                    ExitCode::Ok
+                }
+                Err(err) => {
+                    eprintln!("{err}");
+                    err.exit_code()
+                }
+            }
+        }
+        SdkAction::Grants { json } => match sdk_grants::list_grants(state_dir) {
+            Ok(grants) => {
+                if json {
+                    write_json_pretty(&serde_json::json!({ "grants": grants }));
+                } else if grants.is_empty() {
+                    println!("No active SDK app grants. Create one with `cbash sdk grant <app> --profiles <p1,p2>`.");
+                } else {
+                    let use_color = brand::color_enabled_stdout();
+                    println!(
+                        "{} sdk grants  {}",
+                        brand::styled_name(use_color),
+                        brand::amber("CBASH.AI", use_color)
+                    );
+                    for g in &grants {
+                        let limit_str = g
+                            .daily_limit
+                            .map(|l| format!("{}/{l} today", g.used_today))
+                            .unwrap_or_else(|| format!("{} today", g.used_today));
+                        println!(
+                            "  {:<18} {}  profiles=[{}]  max={}  {}",
+                            g.app,
+                            brand::muted(&g.token_prefix, use_color),
+                            g.profiles.join(","),
+                            brand::amber(g.max_permission.as_str(), use_color),
+                            limit_str
+                        );
+                    }
+                }
+                ExitCode::Ok
+            }
+            Err(err) => {
+                eprintln!("{err}");
+                err.exit_code()
+            }
+        },
+        SdkAction::Revoke { app, json } => match sdk_grants::revoke_app(state_dir, &app) {
+            Ok(existed) => {
+                if json {
+                    write_json_pretty(&serde_json::json!({ "app": app, "revoked": existed }));
+                } else if existed {
+                    println!("Revoked SDK grant for '{app}'.");
+                } else {
+                    println!("No SDK grant found for '{app}'.");
+                }
+                ExitCode::Ok
+            }
+            Err(err) => {
+                eprintln!("{err}");
+                err.exit_code()
+            }
+        },
+        SdkAction::Policy { strict_auth, json } => {
+            let mut config = match Config::load(config_path) {
+                Ok(c) => c,
+                Err(err) => {
+                    eprintln!("{err}");
+                    return err.exit_code();
+                }
+            };
+            if let Some(enabled) = strict_auth {
+                config.sdk.strict_auth = enabled;
+                if let Err(err) = config.save(config_path) {
+                    eprintln!("{err}");
+                    return err.exit_code();
+                }
+            }
+            if json {
+                write_json_pretty(&serde_json::json!({ "strict_auth": config.sdk.strict_auth }));
+            } else {
+                println!(
+                    "SDK strict_auth: {} (non-interactive apps {} CBASH_APP_TOKEN)",
+                    config.sdk.strict_auth,
+                    if config.sdk.strict_auth {
+                        "require"
+                    } else {
+                        "do not require"
+                    }
+                );
+            }
+            ExitCode::Ok
+        }
         SdkAction::Snippet { lang } => match sdk_snippet_for(&lang) {
             Some(code) => {
                 print!("{code}");
@@ -4049,6 +4388,31 @@ fn handle_sdk(args: SdkArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
                 Err(err) => {
                     eprintln!("{err}");
                     return err.exit_code();
+                }
+            };
+
+            let active_grant = match env::var(APP_TOKEN_ENV)
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+            {
+                Some(raw_token) => match sdk_grants::authenticate_token(state_dir, &raw_token) {
+                    Ok(g) => Some(g),
+                    Err(err) => {
+                        eprintln!("{err}");
+                        return err.exit_code();
+                    }
+                },
+                None => {
+                    if config.sdk.strict_auth
+                        && !io::stdin().is_terminal()
+                        && !io::stdout().is_terminal()
+                    {
+                        eprintln!(
+                            "AUTH_ERROR: strict SDK auth is enabled; pass CBASH_APP_TOKEN (issue via `cbash sdk grant <app> --profiles ...`)"
+                        );
+                        return ExitCode::AuthError;
+                    }
+                    None
                 }
             };
             let home_dir = resolve_home_dir();
@@ -4181,7 +4545,8 @@ fn handle_sdk(args: SdkArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
                 );
             }
 
-            let compute_services: Vec<SdkComputeService> = home_dir
+            let mut subscriptions: Vec<SdkSubscription> = by_id.into_values().collect();
+            let mut compute_services: Vec<SdkComputeService> = home_dir
                 .as_deref()
                 .map(|home| discover_service_accounts(home, xdg_dir.as_deref()))
                 .unwrap_or_default()
@@ -4195,11 +4560,17 @@ fn handle_sdk(args: SdkArgs, config_path: &Path, state_dir: &Path) -> ExitCode {
                 })
                 .collect();
 
+            if let Some(ref grant) = active_grant {
+                subscriptions.retain(|sub| grant.profiles.iter().any(|p| p == &sub.id));
+                compute_services
+                    .retain(|svc| grant.compute_services.iter().any(|c| c == &svc.service));
+            }
+
             let doc = SdkDiscoverDoc {
                 sdk_version: "cbash-sdk/v1".to_string(),
                 spec_version: SPEC_VERSION.to_string(),
                 cbash_version: TOOL_VERSION.to_string(),
-                subscriptions: by_id.into_values().collect(),
+                subscriptions,
                 compute_services,
                 free_endpoints: free_catalog_capabilities(&index),
             };
